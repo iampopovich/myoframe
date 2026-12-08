@@ -25,8 +25,8 @@ android {
         // 28: MediaPipe Tasks Vision 1.3 requires it (also gives getFramesAtIndex).
         minSdk = 28
         targetSdk = 37
-        versionCode = 9
-        versionName = "0.9.0"
+        versionCode = 10
+        versionName = "0.10.0"
 
         // 64-bit only: Xiaomi 14T Pro has no AArch32, MediaPipe ships native libs.
         ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
@@ -100,6 +100,8 @@ dependencies {
     implementation(libs.mediapipe.tasks.vision)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)
+    implementation(libs.androidx.media3.transformer)
+    implementation(libs.androidx.media3.effect)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

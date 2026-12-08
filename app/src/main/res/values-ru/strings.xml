@@ -183,4 +183,11 @@
     <string name="metric_back_knee">заднее колено</string>
     <string name="metric_ankle">голеностоп</string>
     <string name="metric_standing_knee">опорное колено</string>
+    <string name="overlay_behind">(сзади)</string>
+    <string name="overlay_rep">Повтор</string>
+    <string name="export_video">Экспорт видео с накладкой</string>
+    <string name="export_running">Экспорт… %1$d %%</string>
+    <string name="export_saved">Сохранено в Movies/Myoframe</string>
+    <string name="export_share">Поделиться</string>
+    <string name="export_failed">Ошибка экспорта: %1$s</string>
 </resources>

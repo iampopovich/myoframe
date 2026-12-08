@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.iampopovich.myoframe.overlay.OverlayExporter
+import io.github.iampopovich.myoframe.overlay.OverlayScene
 import io.github.iampopovich.myoframe.pose.IncomingVideos
 import io.github.iampopovich.myoframe.catalog.model.Exercise
 import io.github.iampopovich.myoframe.pose.analysis.PoseAnalysis
@@ -32,11 +34,23 @@ sealed interface ReviewUiState {
 }
 
 /** Thin screen adapter over [ReviewSession]; holds no results itself. */
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @HiltViewModel
 class ReviewViewModel @Inject constructor(
     private val session: ReviewSession,
     private val incoming: IncomingVideos,
+    private val exporter: OverlayExporter,
 ) : ViewModel() {
+    val exportState: StateFlow<OverlayExporter.State> = exporter.state
+
+    fun exportVideo(scene: OverlayScene) {
+        val ready = state.value as? ReviewUiState.Ready ?: return
+        exporter.export(ready.videoUri, scene)
+    }
+
+    fun cancelExport() = exporter.cancel()
+    fun dismissExport() = exporter.dismiss()
+
 
     val state: StateFlow<ReviewUiState> = session.state
 

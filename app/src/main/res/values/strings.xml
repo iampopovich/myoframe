@@ -185,4 +185,11 @@
     <string name="metric_back_knee">back knee</string>
     <string name="metric_ankle">ankle</string>
     <string name="metric_standing_knee">standing knee</string>
+    <string name="overlay_behind">(behind)</string>
+    <string name="overlay_rep">Rep</string>
+    <string name="export_video">Export video with overlay</string>
+    <string name="export_running">Exporting… %1$d %%</string>
+    <string name="export_saved">Saved to Movies/Myoframe</string>
+    <string name="export_share">Share</string>
+    <string name="export_failed">Export failed: %1$s</string>
 </resources>

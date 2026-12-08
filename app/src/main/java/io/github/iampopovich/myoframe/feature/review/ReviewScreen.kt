@@ -37,15 +37,24 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.iampopovich.myoframe.R
+import android.content.Intent
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalContext
+import io.github.iampopovich.myoframe.catalog.ui.CatalogLabels
+import io.github.iampopovich.myoframe.catalog.ui.catalogLanguage
+import io.github.iampopovich.myoframe.overlay.OverlayExporter
+import io.github.iampopovich.myoframe.overlay.OverlayScene
 import io.github.iampopovich.myoframe.pose.analysis.Angle
 import io.github.iampopovich.myoframe.pose.analysis.Hold
 import io.github.iampopovich.myoframe.pose.analysis.Side
 import java.io.File
 import java.util.Locale
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun ReviewRoute(modifier: Modifier = Modifier, viewModel: ReviewViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val export by viewModel.exportState.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         uri?.let(viewModel::onVideoPicked)
     }
@@ -54,6 +63,10 @@ fun ReviewRoute(modifier: Modifier = Modifier, viewModel: ReviewViewModel = hilt
         onPickVideo = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
         onExportPose = viewModel::exportPose,
         onSelectRepSpec = viewModel::selectRepSpec,
+        export = export,
+        onExportVideo = viewModel::exportVideo,
+        onCancelExport = viewModel::cancelExport,
+        onDismissExport = viewModel::dismissExport,
         modifier = modifier,
     )
 }
@@ -64,6 +77,10 @@ fun ReviewScreen(
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit = {},
+    export: OverlayExporter.State = OverlayExporter.State.Idle,
+    onExportVideo: (OverlayScene) -> Unit = {},
+    onCancelExport: () -> Unit = {},
+    onDismissExport: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -79,7 +96,7 @@ fun ReviewScreen(
             Text(stringResource(R.string.review_failed, state.message), textAlign = TextAlign.Center)
             Button(onClick = onPickVideo) { Text(stringResource(R.string.review_pick_video)) }
         }
-        is ReviewUiState.Ready -> ReadyContent(state, onPickVideo, onExportPose, onSelectRepSpec, modifier)
+        is ReviewUiState.Ready -> ReadyContent(state, onPickVideo, onExportPose, onSelectRepSpec, export, onExportVideo, onCancelExport, onDismissExport, modifier)
     }
 }
 
@@ -89,10 +106,29 @@ private fun ReadyContent(
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit,
+    export: OverlayExporter.State,
+    onExportVideo: (OverlayScene) -> Unit,
+    onCancelExport: () -> Unit,
+    onDismissExport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Seek requests from the hold list; the player reacts to every new value.
     val seekTo = remember(state.videoUri) { mutableLongStateOf(-1L) }
+    val context = LocalContext.current
+    val lang = catalogLanguage()
+    val behind = stringResource(R.string.overlay_behind)
+    val rep = stringResource(R.string.overlay_rep)
+    val scene = remember(state.analysis, state.technique, state.exercises, lang) {
+        OverlayScene(
+            track = state.analysis.smoothed,
+            technique = state.technique,
+            exercises = state.exercises,
+            exerciseName = { it.name[lang] },
+            muscleName = { context.getString(CatalogLabels.muscle(it)) },
+            behindLabel = behind,
+            repLabel = rep,
+        )
+    }
     // One layout for both orientations: video and details side by side when the screen is wider
     // than tall, stacked otherwise. Both halves get equal space, the video keeps its aspect ratio.
     BoxWithConstraints(modifier.fillMaxSize().padding(8.dp)) {
@@ -100,7 +136,7 @@ private fun ReadyContent(
         val player = @Composable { m: Modifier ->
             PoseVideoPlayer(
                 uri = state.videoUri,
-                track = state.analysis.smoothed,
+                scene = scene,
                 seekToMs = seekTo.longValue,
                 modifier = m,
                 features = state.analysis.features,
@@ -108,7 +144,10 @@ private fun ReadyContent(
             )
         }
         val details = @Composable { m: Modifier ->
-            AnalysisDetails(state, onSeek = { seekTo.longValue = it }, onPickVideo, onExportPose, onSelectRepSpec, m)
+            Column(m) {
+                ExportBar(export, onExport = { onExportVideo(scene) }, onCancelExport, onDismissExport)
+                AnalysisDetails(state, onSeek = { seekTo.longValue = it }, onPickVideo, onExportPose, onSelectRepSpec, Modifier.weight(1f).fillMaxWidth())
+            }
         }
         if (wide) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -198,6 +237,36 @@ private fun HoldRow(number: Int, hold: Hold, onClick: () -> Unit, modifier: Modi
             ),
             style = MaterialTheme.typography.bodySmall,
         )
+    }
+}
+
+@Composable
+private fun ExportBar(state: OverlayExporter.State, onExport: () -> Unit, onCancel: () -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    when (state) {
+        OverlayExporter.State.Idle -> OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.export_video))
+        }
+        is OverlayExporter.State.Running -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.export_running, (state.progress * 100).toInt()), style = MaterialTheme.typography.bodyMedium)
+                LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.fillMaxWidth())
+            }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+        }
+        is OverlayExporter.State.Done -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.export_saved), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            TextButton(onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("video/mp4").putExtra(Intent.EXTRA_STREAM, state.uri)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.startActivity(Intent.createChooser(send, null))
+            }) { Text(stringResource(R.string.export_share)) }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) }
+        }
+        is OverlayExporter.State.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.export_failed, state.message), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.ok)) }
+        }
     }
 }
 

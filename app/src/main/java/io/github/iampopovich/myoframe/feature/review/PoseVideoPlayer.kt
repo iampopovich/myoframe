@@ -4,6 +4,10 @@ import android.net.Uri
 import android.view.LayoutInflater
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import io.github.iampopovich.myoframe.overlay.OverlayRenderer
+import io.github.iampopovich.myoframe.overlay.OverlayScene
 import io.github.iampopovich.myoframe.pose.analysis.FeatureFrame
 import io.github.iampopovich.myoframe.pose.analysis.Hold
 import androidx.compose.foundation.layout.Column
@@ -55,7 +59,7 @@ private const val MIN_VISIBILITY = 0.5f
 @Composable
 fun PoseVideoPlayer(
     uri: Uri,
-    track: PoseTrack,
+    scene: OverlayScene,
     seekToMs: Long,
     modifier: Modifier = Modifier,
     features: List<FeatureFrame> = emptyList(),
@@ -77,6 +81,7 @@ fun PoseVideoPlayer(
         while (true) withFrameNanos { positionMs = player.currentPosition }
     }
 
+    val track = scene.track
     val aspect = if (track.height > 0) track.width.toFloat() / track.height else 9f / 16f
     var speed by remember(player) { mutableFloatStateOf(1f) }
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -91,18 +96,9 @@ fun PoseVideoPlayer(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
-            val frame = remember(positionMs, track) { frameAt(track, positionMs) }
+            val renderer = remember(scene) { OverlayRenderer(scene) }
             Canvas(Modifier.fillMaxSize()) {
-                val lms = frame?.landmarks ?: return@Canvas
-                fun p(i: Int) = Offset(lms[i].x * size.width, lms[i].y * size.height)
-                for ((a, b) in BlazePose.BONES) {
-                    if (lms[a].visibility < MIN_VISIBILITY || lms[b].visibility < MIN_VISIBILITY) continue
-                    drawLine(BoneColor, p(a), p(b), strokeWidth = 4f, cap = StrokeCap.Round)
-                }
-                for (i in BlazePose.JOINTS) {
-                    if (lms[i].visibility < MIN_VISIBILITY) continue
-                    drawCircle(Color.White, radius = 5f, center = p(i))
-                }
+                drawIntoCanvas { renderer.draw(it.nativeCanvas, size.width.toInt(), size.height.toInt(), positionMs) }
             }
         }
     }
@@ -132,15 +128,3 @@ fun PoseVideoPlayer(
 /** One frame at 30 fps. */
 private const val FRAME_MS = 33L
 
-/** Nearest analysed frame not later than [timeMs] (binary search, frames are sorted by time). */
-private fun frameAt(track: PoseTrack, timeMs: Long): PoseFrame? {
-    val frames = track.frames
-    if (frames.isEmpty()) return null
-    var lo = 0
-    var hi = frames.lastIndex
-    while (lo < hi) {
-        val mid = (lo + hi + 1) / 2
-        if (frames[mid].timeMs <= timeMs) lo = mid else hi = mid - 1
-    }
-    return frames[lo]
-}
