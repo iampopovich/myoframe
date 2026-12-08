@@ -1,6 +1,7 @@
 package io.github.iampopovich.myoframe.feature.review
 
 import android.net.Uri
+import android.view.LayoutInflater
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,7 +23,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.MediaItem
 import androidx.media3.exoplayer.ExoPlayer
-import androidx.media3.ui.AspectRatioFrameLayout
+import io.github.iampopovich.myoframe.R
 import androidx.media3.ui.PlayerView
 import io.github.iampopovich.myoframe.pose.analysis.BlazePose
 import io.github.iampopovich.myoframe.pose.analysis.PoseFrame
@@ -58,9 +59,9 @@ fun PoseVideoPlayer(uri: Uri, track: PoseTrack, seekToMs: Long, modifier: Modifi
         Box(Modifier.aspectRatio(aspect)) {
             AndroidView(
                 factory = { ctx ->
-                    PlayerView(ctx).apply {
+                    // Inflated from XML: the surface type can only be set there.
+                    (LayoutInflater.from(ctx).inflate(R.layout.pose_player_view, null) as PlayerView).apply {
                         this.player = player
-                        resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
