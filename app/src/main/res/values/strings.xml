@@ -11,4 +11,16 @@
     <string name="review_placeholder">Video with skeleton, angle charts and findings will live here.</string>
     <string name="plan_placeholder">Weekly plan and progression rules will live here.</string>
     <string name="body_placeholder">Muscle map, records and activity heatmap will live here.</string>
+    <string name="review_pick_video">Import video</string>
+    <string name="review_pick_other">Another video</string>
+    <string name="review_export_pose">Export pose JSON</string>
+    <string name="review_analyzing">Analysing pose… %1$d %%</string>
+    <string name="review_failed">Could not analyse the video: %1$s</string>
+    <string name="review_summary">%1$d frames at %2$.1f fps · person found in %3$.0f %% · %4$.1f s</string>
+    <string name="review_holds_title">Holds: %1$d</string>
+    <string name="review_hold_angles">knees L %1$s R %2$s · hips L %3$s R %4$s · torso %5$s</string>
+    <string name="review_exported">Saved: %1$s</string>
+    <string name="side_left">left</string>
+    <string name="side_right">right</string>
+    <string name="side_both">both</string>
 </resources>

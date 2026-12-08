@@ -7,6 +7,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -25,9 +29,20 @@ import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
  * every feature is entered through its stateless-for-the-caller Route.
  */
 @Composable
-fun MyoframeNavHost(modifier: Modifier = Modifier) {
+fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltViewModel()) {
     val backStack = rememberNavBackStack(TopLevel.Today)
     val current = backStack.lastOrNull() as? TopLevel ?: TopLevel.Today
+
+    fun open(dest: TopLevel) {
+        if (dest == current) return
+        // Top-level switch: keep a flat stack [Today, dest] so Back returns to Today.
+        backStack.clear()
+        backStack.add(TopLevel.Today)
+        if (dest != TopLevel.Today) backStack.add(dest)
+    }
+
+    val hasIncomingVideo by shell.hasIncomingVideo.collectAsStateWithLifecycle()
+    LaunchedEffect(hasIncomingVideo) { if (hasIncomingVideo) open(TopLevel.Review) }
 
     Scaffold(
         modifier = modifier,
@@ -36,14 +51,7 @@ fun MyoframeNavHost(modifier: Modifier = Modifier) {
                 TopLevel.entries.forEach { dest ->
                     NavigationBarItem(
                         selected = dest == current,
-                        onClick = {
-                            if (dest != current) {
-                                // Top-level switch: keep a flat stack [Today, dest] so Back returns to Today.
-                                backStack.clear()
-                                backStack.add(TopLevel.Today)
-                                if (dest != TopLevel.Today) backStack.add(dest)
-                            }
-                        },
+                        onClick = { open(dest) },
                         icon = { Icon(dest.icon, contentDescription = null) },
                         label = { Text(stringResource(dest.label)) },
                     )

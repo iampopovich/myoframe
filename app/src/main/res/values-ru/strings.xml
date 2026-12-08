@@ -10,4 +10,16 @@
     <string name="review_placeholder">Здесь будут видео со скелетом, графики углов и находки.</string>
     <string name="plan_placeholder">Здесь будут недельный план и правила прогрессии.</string>
     <string name="body_placeholder">Здесь будут карта мышц, рекорды и тепловая карта.</string>
+    <string name="review_pick_video">Выбрать видео</string>
+    <string name="review_pick_other">Другое видео</string>
+    <string name="review_export_pose">Экспорт позы (JSON)</string>
+    <string name="review_analyzing">Анализ позы… %1$d %%</string>
+    <string name="review_failed">Не удалось разобрать видео: %1$s</string>
+    <string name="review_summary">%1$d кадров при %2$.1f к/с · человек найден в %3$.0f %% · %4$.1f с</string>
+    <string name="review_holds_title">Удержания: %1$d</string>
+    <string name="review_hold_angles">колени Л %1$s П %2$s · бёдра Л %3$s П %4$s · корпус %5$s</string>
+    <string name="review_exported">Сохранено: %1$s</string>
+    <string name="side_left">левая</string>
+    <string name="side_right">правая</string>
+    <string name="side_both">обе</string>
 </resources>

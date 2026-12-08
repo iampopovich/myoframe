@@ -1,17 +1,163 @@
 package io.github.iampopovich.myoframe.feature.review
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.iampopovich.myoframe.R
-import io.github.iampopovich.myoframe.ui.components.ScreenPlaceholder
+import io.github.iampopovich.myoframe.pose.analysis.Angle
+import io.github.iampopovich.myoframe.pose.analysis.Hold
+import io.github.iampopovich.myoframe.pose.analysis.Side
+import java.util.Locale
 
 @Composable
-fun ReviewRoute(modifier: Modifier = Modifier) {
-    ReviewScreen(modifier = modifier)
+fun ReviewRoute(modifier: Modifier = Modifier, viewModel: ReviewViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        uri?.let(viewModel::onVideoPicked)
+    }
+    ReviewScreen(
+        state = state,
+        onPickVideo = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
+        onExportPose = viewModel::exportPose,
+        modifier = modifier,
+    )
 }
 
 @Composable
-fun ReviewScreen(modifier: Modifier = Modifier) {
-    ScreenPlaceholder(stringResource(R.string.review_placeholder), modifier)
+fun ReviewScreen(
+    state: ReviewUiState,
+    onPickVideo: () -> Unit,
+    onExportPose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (state) {
+        ReviewUiState.Empty -> Centered(modifier) {
+            Text(stringResource(R.string.review_placeholder), textAlign = TextAlign.Center)
+            Button(onClick = onPickVideo) { Text(stringResource(R.string.review_pick_video)) }
+        }
+        is ReviewUiState.Analyzing -> Centered(modifier) {
+            Text(stringResource(R.string.review_analyzing, (state.progress * 100).toInt()))
+            LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth())
+        }
+        is ReviewUiState.Failed -> Centered(modifier) {
+            Text(stringResource(R.string.review_failed, state.message), textAlign = TextAlign.Center)
+            Button(onClick = onPickVideo) { Text(stringResource(R.string.review_pick_video)) }
+        }
+        is ReviewUiState.Ready -> ReadyContent(state, onPickVideo, onExportPose, modifier)
+    }
+}
+
+@Composable
+private fun ReadyContent(
+    state: ReviewUiState.Ready,
+    onPickVideo: () -> Unit,
+    onExportPose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val analysis = state.analysis
+    // Seek requests from the hold list; the player reacts to every new value.
+    val seekTo = remember(state.videoUri) { mutableLongStateOf(-1L) }
+    Row(modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PoseVideoPlayer(
+            uri = state.videoUri,
+            track = analysis.smoothed,
+            seekToMs = seekTo.longValue,
+            modifier = Modifier.weight(1f).fillMaxSize(),
+        )
+        Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                stringResource(
+                    R.string.review_summary,
+                    analysis.raw.frames.size,
+                    analysis.raw.fps,
+                    analysis.detectionRate * 100,
+                    state.elapsedMs / 1000f,
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(stringResource(R.string.review_holds_title, analysis.holds.size), style = MaterialTheme.typography.titleMedium)
+            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                itemsIndexed(analysis.holds) { i, hold ->
+                    HoldRow(i + 1, hold, onClick = { seekTo.longValue = hold.startMs })
+                    HorizontalDivider()
+                }
+            }
+            state.exportedPath?.let {
+                Text(stringResource(R.string.review_exported, it), style = MaterialTheme.typography.bodySmall)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onPickVideo) { Text(stringResource(R.string.review_pick_other)) }
+                OutlinedButton(onClick = onExportPose) { Text(stringResource(R.string.review_export_pose)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HoldRow(number: Int, hold: Hold, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val side = when (hold.side) {
+        Side.LEFT -> stringResource(R.string.side_left)
+        Side.RIGHT -> stringResource(R.string.side_right)
+        null -> stringResource(R.string.side_both)
+    }
+    Column(modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)) {
+        Text(
+            "$number. ${formatTime(hold.startMs)}-${formatTime(hold.endMs)} · %.1f s · %s".format(Locale.getDefault(), hold.durationMs / 1000f, side),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            stringResource(
+                R.string.review_hold_angles,
+                hold.mean(Angle.LEFT_KNEE).fmt(), hold.mean(Angle.RIGHT_KNEE).fmt(),
+                hold.mean(Angle.LEFT_HIP).fmt(), hold.mean(Angle.RIGHT_HIP).fmt(),
+                hold.mean(Angle.TORSO_LEAN).fmt(),
+            ),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun Centered(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            content()
+        }
+    }
+}
+
+private fun Float.fmt(): String = if (isNaN()) "—" else "%.0f°".format(Locale.getDefault(), this)
+
+internal fun formatTime(ms: Long): String {
+    val s = ms / 1000f
+    return "%d:%04.1f".format(Locale.US, (s / 60).toInt(), s % 60)
 }

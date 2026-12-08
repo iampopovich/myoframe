@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -14,10 +16,11 @@ android {
 
     defaultConfig {
         applicationId = "io.github.iampopovich.myoframe"
-        minSdk = 26
+        // 28: MediaPipe Tasks Vision 1.3 requires it (also gives getFramesAtIndex).
+        minSdk = 28
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
 
         // 64-bit only: Xiaomi 14T Pro has no AArch32, MediaPipe ships native libs.
         ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
@@ -38,8 +41,26 @@ android {
     }
     androidResources {
         generateLocaleConfig = true
+        // MediaPipe maps the model straight from the APK: it must be stored uncompressed.
+        noCompress += "task"
     }
 }
+
+// MediaPipe Pose Landmarker model (Apache-2.0, ~9 MB). Downloaded once into assets, git-ignored.
+val poseModelFile = layout.projectDirectory.file("src/main/assets/models/pose_landmarker_full.task")
+val downloadPoseModel = tasks.register("downloadPoseModel") {
+    val target = poseModelFile.asFile
+    outputs.file(target)
+    onlyIf { !target.exists() }
+    doLast {
+        val url = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task"
+        target.parentFile.mkdirs()
+        val tmp = File(target.parentFile, target.name + ".part")
+        URI(url).toURL().openStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        check(tmp.renameTo(target)) { "Cannot move $tmp to $target" }
+    }
+}
+tasks.named("preBuild") { dependsOn(downloadPoseModel) }
 
 dependencies {
     implementation(libs.androidx.core.ktx)
@@ -59,6 +80,10 @@ dependencies {
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(project(":pose:analysis"))
+    implementation(libs.mediapipe.tasks.vision)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.ui)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
