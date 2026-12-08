@@ -1,0 +1,80 @@
+{
+ "exercise": "bodyweight_squat",
+ "kind": "reps",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "knee",
+  "side": "visible"
+ },
+ "rep": {
+  "down": "<100",
+  "up": ">160",
+  "require": [
+   {
+    "expr": "min(knee)",
+    "cond": "<110"
+   },
+   {
+    "expr": "min(knee_other)",
+    "cond": "<120"
+   },
+   {
+    "expr": "min(hip)",
+    "cond": "<140"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "depth",
+   "expr": "min(hip)",
+   "good": "<=90",
+   "warn": "<=110"
+  },
+  {
+   "id": "torso_lean",
+   "expr": "max(torso)",
+   "good": "<=45",
+   "warn": "<=55"
+  },
+  {
+   "id": "lockout",
+   "expr": "max(knee)",
+   "good": ">=165",
+   "warn": ">=155"
+  },
+  {
+   "id": "rep_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "depth.warn": {
+   "en": "Sit a bit deeper: hips down to knee level",
+   "ru": "Садись глубже: таз до уровня колена"
+  },
+  "depth.bad": {
+   "en": "Too shallow: the hip barely bends",
+   "ru": "Слишком мелко: таз почти не опускается"
+  },
+  "torso_lean.warn": {
+   "en": "Chest falls forward, keep it up",
+   "ru": "Корпус заваливается вперёд, держи грудь выше"
+  },
+  "torso_lean.bad": {
+   "en": "Torso folds forward a lot: keep the chest up, weight mid-foot",
+   "ru": "Сильный наклон корпуса: грудь выше, вес на середину стопы"
+  },
+  "lockout.warn": {
+   "en": "Stand all the way up between reps",
+   "ru": "Выпрямляйся полностью между повторами"
+  },
+  "lockout.bad": {
+   "en": "Knees stay bent at the top",
+   "ru": "Колени не выпрямляются вверху"
+  }
+ }
+}

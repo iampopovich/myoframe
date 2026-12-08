@@ -1,0 +1,81 @@
+{
+ "exercise": "pullups",
+ "kind": "reps",
+ "view": [
+  "side",
+  "front"
+ ],
+ "primary": {
+  "joint": "elbow",
+  "side": "visible"
+ },
+ "rep": {
+  "down": "<90",
+  "up": ">150",
+  "require": [
+   {
+    "expr": "min(elbow)",
+    "cond": "<100"
+   },
+   {
+    "expr": "mean(torso)",
+    "cond": "<40"
+   },
+   {
+    "expr": "max(shoulder)",
+    "cond": ">140"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "top",
+   "expr": "min(elbow)",
+   "good": "<=70",
+   "warn": "<=90"
+  },
+  {
+   "id": "dead_hang",
+   "expr": "max(elbow)",
+   "good": ">=160",
+   "warn": ">=145"
+  },
+  {
+   "id": "swing",
+   "expr": "range(hip)",
+   "good": "<=20",
+   "warn": "<=35"
+  },
+  {
+   "id": "rep_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "top.warn": {
+   "en": "Pull a bit higher: chin over the bar",
+   "ru": "Тянись выше: подбородок над перекладиной"
+  },
+  "top.bad": {
+   "en": "The top is far from the bar",
+   "ru": "Верхняя точка далеко от перекладины"
+  },
+  "dead_hang.warn": {
+   "en": "Lower to straight arms between reps",
+   "ru": "Опускайся до прямых рук между повторами"
+  },
+  "dead_hang.bad": {
+   "en": "Arms never straighten: the rep range is cut",
+   "ru": "Руки не выпрямляются: амплитуда урезана"
+  },
+  "swing.warn": {
+   "en": "Some body swing: keep the legs still",
+   "ru": "Корпус раскачивается: держи ноги неподвижно"
+  },
+  "swing.bad": {
+   "en": "Strong kipping: the legs drive the rep",
+   "ru": "Сильный мах: повтор делают ноги"
+  }
+ }
+}

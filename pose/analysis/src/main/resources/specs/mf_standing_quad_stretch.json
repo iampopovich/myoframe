@@ -1,0 +1,89 @@
+{
+ "exercise": "mf_standing_quad_stretch",
+ "kind": "hold",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "knee",
+  "side": "bent"
+ },
+ "hold": {
+  "targetS": 20,
+  "pose": [
+   {
+    "expr": "mean(knee)",
+    "cond": "<80"
+   },
+   {
+    "expr": "mean(hip)",
+    "cond": ">120"
+   },
+   {
+    "expr": "mean(torso)",
+    "cond": "<45"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "hold_time",
+   "expr": "duration()",
+   "good": ">=20",
+   "warn": ">=10",
+   "unit": "s"
+  },
+  {
+   "id": "knee_flexion",
+   "expr": "mean(knee)",
+   "good": "<=50",
+   "warn": "<=70"
+  },
+  {
+   "id": "hip_extension",
+   "expr": "mean(hip)",
+   "good": ">=160",
+   "warn": ">=145"
+  },
+  {
+   "id": "torso",
+   "expr": "mean(torso)",
+   "good": "<=15",
+   "warn": "<=30"
+  }
+ ],
+ "cues": {
+  "hold_time.warn": {
+   "en": "Aim for 20–30 s per leg",
+   "ru": "Цель — 20–30 секунд на ногу"
+  },
+  "hold_time.bad": {
+   "en": "Short hold",
+   "ru": "Короткое удержание"
+  },
+  "knee_flexion.warn": {
+   "en": "Pull the heel closer to the glute",
+   "ru": "Подтяни пятку ближе к ягодице"
+  },
+  "knee_flexion.bad": {
+   "en": "The knee is barely bent",
+   "ru": "Колено почти не согнуто"
+  },
+  "hip_extension.warn": {
+   "en": "The knee drifts forward: push the hip forward, knee points down",
+   "ru": "Колено уходит вперёд: подай таз вперёд, колено смотрит вниз"
+  },
+  "hip_extension.bad": {
+   "en": "Knee far in front of the hip: the front of the thigh hardly stretches",
+   "ru": "Колено сильно впереди таза: передняя поверхность бедра почти не тянется"
+  },
+  "torso.warn": {
+   "en": "Stand taller",
+   "ru": "Стой ровнее"
+  },
+  "torso.bad": {
+   "en": "Leaning forward a lot: hold a wall and stand up straight",
+   "ru": "Сильный наклон вперёд: держись за стену и выпрямись"
+  }
+ }
+}

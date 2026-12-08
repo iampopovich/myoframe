@@ -1,0 +1,62 @@
+{
+ "exercise": "bodyweight_walking_lunge",
+ "kind": "reps",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "knee",
+  "side": "visible"
+ },
+ "rep": {
+  "down": "<110",
+  "up": ">150",
+  "require": [
+   {
+    "expr": "min(knee)",
+    "cond": "<120"
+   },
+   {
+    "expr": "min(knee_other)",
+    "cond": "<140"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "depth",
+   "expr": "min(knee)",
+   "good": "<=95",
+   "warn": "<=110"
+  },
+  {
+   "id": "torso_lean",
+   "expr": "max(torso)",
+   "good": "<=20",
+   "warn": "<=35"
+  },
+  {
+   "id": "rep_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "depth.warn": {
+   "en": "Step lower: front knee to about 90°",
+   "ru": "Опускайся ниже: переднее колено около 90°"
+  },
+  "depth.bad": {
+   "en": "Too shallow a lunge",
+   "ru": "Слишком мелкий выпад"
+  },
+  "torso_lean.warn": {
+   "en": "Keep the torso more upright",
+   "ru": "Держи корпус вертикальнее"
+  },
+  "torso_lean.bad": {
+   "en": "Torso leans far forward",
+   "ru": "Корпус сильно наклоняется вперёд"
+  }
+ }
+}

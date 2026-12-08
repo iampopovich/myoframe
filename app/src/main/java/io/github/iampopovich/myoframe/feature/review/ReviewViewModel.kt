@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.iampopovich.myoframe.pose.IncomingVideos
+import io.github.iampopovich.myoframe.catalog.model.Exercise
 import io.github.iampopovich.myoframe.pose.analysis.PoseAnalysis
+import io.github.iampopovich.myoframe.pose.analysis.spec.SpecResult
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -19,6 +21,12 @@ sealed interface ReviewUiState {
         val analysis: PoseAnalysis,
         val elapsedMs: Long,
         val exportedPath: String? = null,
+        /** Hold specs that matched, plus the chosen rep spec (spec 4.5, step 7). */
+        val technique: List<SpecResult> = emptyList(),
+        /** Selected rep-based exercise, null = holds and stretches only. */
+        val repSpec: String? = null,
+        val repOptions: List<String> = emptyList(),
+        val exercises: Map<String, Exercise> = emptyMap(),
     ) : ReviewUiState
     data class Failed(val message: String) : ReviewUiState
 }
@@ -41,4 +49,6 @@ class ReviewViewModel @Inject constructor(
     fun onVideoPicked(uri: Uri) = session.analyze(uri)
 
     fun exportPose() = session.exportPose()
+
+    fun selectRepSpec(id: String?) = session.selectRepSpec(id)
 }

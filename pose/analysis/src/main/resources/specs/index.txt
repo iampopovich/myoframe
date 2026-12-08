@@ -1,0 +1,10 @@
+# Technique specs bundled with the app (spec 4.5). One file per line.
+bodyweight_squat.json
+pushups.json
+pullups.json
+bodyweight_walking_lunge.json
+plank.json
+mf_standing_forward_fold.json
+mf_standing_quad_stretch.json
+mf_wall_calf_stretch.json
+mf_standing_knee_to_chest.json

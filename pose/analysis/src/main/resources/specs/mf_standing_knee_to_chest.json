@@ -1,0 +1,81 @@
+{
+ "exercise": "mf_standing_knee_to_chest",
+ "kind": "hold",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "hip",
+  "side": "bent"
+ },
+ "hold": {
+  "targetS": 20,
+  "pose": [
+   {
+    "expr": "mean(hip)",
+    "cond": "<70"
+   },
+   {
+    "expr": "mean(torso)",
+    "cond": "<25"
+   },
+   {
+    "expr": "mean(knee_other)",
+    "cond": ">150"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "hold_time",
+   "expr": "duration()",
+   "good": ">=20",
+   "warn": ">=10",
+   "unit": "s"
+  },
+  {
+   "id": "hip_flexion",
+   "expr": "mean(hip)",
+   "good": "<=60",
+   "warn": "<=80"
+  },
+  {
+   "id": "torso",
+   "expr": "mean(torso)",
+   "good": "<=10",
+   "warn": "<=20"
+  },
+  {
+   "id": "standing_knee",
+   "expr": "mean(knee_other)",
+   "good": ">=165",
+   "warn": ">=150"
+  }
+ ],
+ "cues": {
+  "hold_time.warn": {
+   "en": "Aim for 20 s per leg",
+   "ru": "Цель — 20 секунд на ногу"
+  },
+  "hold_time.bad": {
+   "en": "Short hold",
+   "ru": "Короткое удержание"
+  },
+  "hip_flexion.warn": {
+   "en": "Pull the knee closer to the chest",
+   "ru": "Подтяни колено ближе к груди"
+  },
+  "torso.warn": {
+   "en": "Stand tall, don't round toward the knee",
+   "ru": "Стой прямо, не тянись к колену спиной"
+  },
+  "torso.bad": {
+   "en": "Rounding toward the knee: bring the knee up instead",
+   "ru": "Сгибаешься к колену: лучше подтяни колено"
+  },
+  "standing_knee.warn": {
+   "en": "Keep the standing leg straight",
+   "ru": "Опорная нога прямая"
+  }
+ }
+}

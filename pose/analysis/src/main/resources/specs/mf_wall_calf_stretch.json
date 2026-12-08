@@ -1,0 +1,79 @@
+{
+ "exercise": "mf_wall_calf_stretch",
+ "kind": "hold",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "knee",
+  "side": "visible"
+ },
+ "hold": {
+  "targetS": 30,
+  "pose": [
+   {
+    "expr": "mean(knee)",
+    "cond": ">150"
+   },
+   {
+    "expr": "mean(hip)",
+    "cond": ">150"
+   },
+   {
+    "expr": "mean(torso)",
+    "cond": "15..50"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "hold_time",
+   "expr": "duration()",
+   "good": ">=30",
+   "warn": ">=15",
+   "unit": "s"
+  },
+  {
+   "id": "body_line",
+   "expr": "mean(hip)",
+   "good": ">=165",
+   "warn": ">=150"
+  },
+  {
+   "id": "back_knee",
+   "expr": "mean(knee)",
+   "good": ">=165",
+   "warn": ">=155"
+  },
+  {
+   "id": "ankle",
+   "expr": "mean(ankle)"
+  }
+ ],
+ "cues": {
+  "hold_time.warn": {
+   "en": "Stay 30 s per leg",
+   "ru": "Держи 30 секунд на ногу"
+  },
+  "hold_time.bad": {
+   "en": "Short hold",
+   "ru": "Короткое удержание"
+  },
+  "body_line.warn": {
+   "en": "Hips bend: keep the body in one line to the wall",
+   "ru": "Таз сгибается: держи тело одной линией к стене"
+  },
+  "body_line.bad": {
+   "en": "Hips piked: the calf hardly stretches",
+   "ru": "Таз сильно согнут: икра почти не тянется"
+  },
+  "back_knee.warn": {
+   "en": "Straighten the back knee for the gastrocnemius",
+   "ru": "Выпрями заднее колено, чтобы тянуть икроножную"
+  },
+  "back_knee.bad": {
+   "en": "Back knee bent: this stretches the soleus, not the gastrocnemius",
+   "ru": "Заднее колено согнуто: так тянется камбаловидная, а не икроножная"
+  }
+ }
+}

@@ -1,0 +1,76 @@
+{
+ "exercise": "pushups",
+ "kind": "reps",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "elbow",
+  "side": "visible"
+ },
+ "rep": {
+  "down": "<100",
+  "up": ">150",
+  "require": [
+   {
+    "expr": "min(elbow)",
+    "cond": "<110"
+   },
+   {
+    "expr": "mean(torso)",
+    "cond": ">55"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "depth",
+   "expr": "min(elbow)",
+   "good": "<=90",
+   "warn": "<=110"
+  },
+  {
+   "id": "body_line",
+   "expr": "min(hip)",
+   "good": ">=160",
+   "warn": ">=150"
+  },
+  {
+   "id": "lockout",
+   "expr": "max(elbow)",
+   "good": ">=160",
+   "warn": ">=150"
+  },
+  {
+   "id": "rep_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "depth.warn": {
+   "en": "Go lower: elbows to 90°",
+   "ru": "Опускайся ниже: локти до 90°"
+  },
+  "depth.bad": {
+   "en": "Half reps: the chest stays high",
+   "ru": "Неполная амплитуда: грудь остаётся высоко"
+  },
+  "body_line.warn": {
+   "en": "Hips break the line: brace the abs and glutes",
+   "ru": "Таз выходит из линии: напряги пресс и ягодицы"
+  },
+  "body_line.bad": {
+   "en": "Hips sag or pike: keep head-hips-heels in one line",
+   "ru": "Таз провисает или задран: голова, таз и пятки на одной линии"
+  },
+  "lockout.warn": {
+   "en": "Straighten the arms fully at the top",
+   "ru": "Выпрямляй руки полностью вверху"
+  },
+  "lockout.bad": {
+   "en": "Arms stay bent at the top",
+   "ru": "Руки не выпрямляются вверху"
+  }
+ }
+}

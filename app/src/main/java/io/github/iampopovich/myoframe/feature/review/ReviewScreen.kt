@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +53,7 @@ fun ReviewRoute(modifier: Modifier = Modifier, viewModel: ReviewViewModel = hilt
         state = state,
         onPickVideo = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
         onExportPose = viewModel::exportPose,
+        onSelectRepSpec = viewModel::selectRepSpec,
         modifier = modifier,
     )
 }
@@ -61,6 +63,7 @@ fun ReviewScreen(
     state: ReviewUiState,
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
+    onSelectRepSpec: (String?) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     when (state) {
@@ -76,7 +79,7 @@ fun ReviewScreen(
             Text(stringResource(R.string.review_failed, state.message), textAlign = TextAlign.Center)
             Button(onClick = onPickVideo) { Text(stringResource(R.string.review_pick_video)) }
         }
-        is ReviewUiState.Ready -> ReadyContent(state, onPickVideo, onExportPose, modifier)
+        is ReviewUiState.Ready -> ReadyContent(state, onPickVideo, onExportPose, onSelectRepSpec, modifier)
     }
 }
 
@@ -85,6 +88,7 @@ private fun ReadyContent(
     state: ReviewUiState.Ready,
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
+    onSelectRepSpec: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Seek requests from the hold list; the player reacts to every new value.
@@ -104,7 +108,7 @@ private fun ReadyContent(
             )
         }
         val details = @Composable { m: Modifier ->
-            AnalysisDetails(state, onHoldClick = { seekTo.longValue = it.startMs }, onPickVideo, onExportPose, m)
+            AnalysisDetails(state, onSeek = { seekTo.longValue = it }, onPickVideo, onExportPose, onSelectRepSpec, m)
         }
         if (wide) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -123,9 +127,10 @@ private fun ReadyContent(
 @Composable
 private fun AnalysisDetails(
     state: ReviewUiState.Ready,
-    onHoldClick: (Hold) -> Unit,
+    onSeek: (Long) -> Unit,
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
+    onSelectRepSpec: (String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val analysis = state.analysis
@@ -140,10 +145,16 @@ private fun AnalysisDetails(
             ),
             style = MaterialTheme.typography.bodyMedium,
         )
-        Text(stringResource(R.string.review_holds_title, analysis.holds.size), style = MaterialTheme.typography.titleMedium)
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            item {
+                Text(stringResource(R.string.technique_title), style = MaterialTheme.typography.titleMedium)
+                RepSpecChooser(state, onSelectRepSpec)
+            }
+            items(state.technique, key = { it.spec.exercise }) { TechniqueCard(it, state, onSeek) }
+            if (state.technique.isEmpty()) item { Text(stringResource(R.string.technique_none), style = MaterialTheme.typography.bodySmall) }
+            item { Text(stringResource(R.string.review_holds_title, analysis.holds.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
             itemsIndexed(analysis.holds) { i, hold ->
-                HoldRow(i + 1, hold, onClick = { onHoldClick(hold) })
+                HoldRow(i + 1, hold, onClick = { onSeek(hold.startMs) })
                 HorizontalDivider()
             }
         }

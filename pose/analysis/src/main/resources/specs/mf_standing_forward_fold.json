@@ -1,0 +1,85 @@
+{
+ "exercise": "mf_standing_forward_fold",
+ "kind": "hold",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "hip",
+  "side": "visible"
+ },
+ "hold": {
+  "targetS": 30,
+  "pose": [
+   {
+    "expr": "mean(hip)",
+    "cond": "<80"
+   },
+   {
+    "expr": "mean(torso)",
+    "cond": ">70"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "hold_time",
+   "expr": "duration()",
+   "good": ">=30",
+   "warn": ">=15",
+   "unit": "s"
+  },
+  {
+   "id": "hip_flexion",
+   "expr": "mean(hip)",
+   "good": "<=45",
+   "warn": "<=60"
+  },
+  {
+   "id": "knees",
+   "expr": "mean(knee)",
+   "good": ">=160",
+   "warn": ">=130"
+  },
+  {
+   "id": "stability",
+   "expr": "std(hip)",
+   "good": "<=4",
+   "warn": "<=8"
+  }
+ ],
+ "cues": {
+  "hold_time.warn": {
+   "en": "Stay 30 s: the hamstrings release slowly",
+   "ru": "Держи 30 секунд: задняя поверхность бедра отпускает не сразу"
+  },
+  "hold_time.bad": {
+   "en": "Short hold",
+   "ru": "Короткое удержание"
+  },
+  "hip_flexion.warn": {
+   "en": "Fold from the hips, not the lower back",
+   "ru": "Наклоняйся из тазобедренных, а не за счёт поясницы"
+  },
+  "hip_flexion.bad": {
+   "en": "Little hip flexion: the back does the bending",
+   "ru": "Мало сгибания в тазу: гнётся спина"
+  },
+  "knees.warn": {
+   "en": "Knees are bent: fine for comfort, straighter stretches the hamstrings more",
+   "ru": "Колени согнуты: так легче, прямее — сильнее тянет бицепс бедра"
+  },
+  "knees.bad": {
+   "en": "Knees bent a lot: the stretch moves off the hamstrings",
+   "ru": "Колени сильно согнуты: растяжение уходит с задней поверхности"
+  },
+  "stability.warn": {
+   "en": "Bouncing: hold still instead",
+   "ru": "Пружинишь: лучше статично"
+  },
+  "stability.bad": {
+   "en": "Strong bouncing",
+   "ru": "Сильное пружинение"
+  }
+ }
+}

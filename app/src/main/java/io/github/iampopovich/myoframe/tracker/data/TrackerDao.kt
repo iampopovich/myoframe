@@ -67,6 +67,7 @@ interface TrackerDao {
     @Query("UPDATE media SET setId = :setId WHERE sessionId = :sessionId AND exerciseId = :exerciseId AND setId IS NULL")
     suspend fun attachMedia(sessionId: Long, exerciseId: String, setId: Long)
     @Query("SELECT * FROM media WHERE id = :id") suspend fun media(id: Long): MediaEntity?
+    @Query("SELECT * FROM media WHERE path = :path LIMIT 1") suspend fun mediaByPath(path: String): MediaEntity?
 
     // Export
     @Query("SELECT * FROM routine") suspend fun allRoutines(): List<RoutineEntity>

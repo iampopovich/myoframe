@@ -17,6 +17,10 @@ import io.github.iampopovich.myoframe.pose.AnalysisWorker
 import io.github.iampopovich.myoframe.pose.PoseStore
 import io.github.iampopovich.myoframe.pose.analysis.PoseAnalyzer
 import io.github.iampopovich.myoframe.pose.analysis.PoseTrackJson
+import io.github.iampopovich.myoframe.pose.analysis.spec.SpecEngine
+import io.github.iampopovich.myoframe.pose.analysis.spec.TechniqueSpec
+import io.github.iampopovich.myoframe.catalog.search.LibraryIndex
+import io.github.iampopovich.myoframe.tracker.data.TrackerRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,7 +48,11 @@ class ReviewSession @Inject constructor(
     @ApplicationContext private val context: Context,
     @ApplicationScope private val scope: CoroutineScope,
     private val store: PoseStore,
+    private val repo: TrackerRepository,
+    private val index: LibraryIndex,
 ) {
+    private val specs by lazy { TechniqueSpec.bundled() }
+    private var repSpec: String? = null
     private val _state = MutableStateFlow<ReviewUiState>(ReviewUiState.Empty)
     val state: StateFlow<ReviewUiState> = _state.asStateFlow()
 
@@ -67,6 +75,7 @@ class ReviewSession @Inject constructor(
         observer?.cancel()
         _state.value = ReviewUiState.Analyzing(0f)
         observer = scope.launch {
+            repSpec = hintedSpec(uri)
             if (showStored(uri)) return@launch
             val tag = TAG_PREFIX + uri
             val running = work.getWorkInfosByTagFlow(tag).first().any { !it.state.isFinished }
@@ -102,8 +111,37 @@ class ReviewSession @Inject constructor(
     private suspend fun showStored(uri: Uri): Boolean {
         val stored = store.load(uri.toString()) ?: return false
         val analysis = withContext(Dispatchers.Default) { PoseAnalyzer().analyze(stored.track) }
-        _state.value = ReviewUiState.Ready(uri, analysis, stored.analysisMs)
+        _state.value = withTechnique(ReviewUiState.Ready(uri, analysis, stored.analysisMs))
         return true
+    }
+
+    /** Rep-based spec chosen by the user ("which exercise is this?"); holds are recognised alone. */
+    fun selectRepSpec(id: String?) {
+        repSpec = id
+        val ready = _state.value as? ReviewUiState.Ready ?: return
+        scope.launch { _state.value = withTechnique(ready) }
+    }
+
+    private suspend fun withTechnique(ready: ReviewUiState.Ready): ReviewUiState.Ready = withContext(Dispatchers.Default) {
+        val a = ready.analysis
+        val holdResults = specs.filter { it.kind == TechniqueSpec.Kind.hold }
+            .map { SpecEngine.evaluate(it, a.features, a.holds) }
+            .filter { it.segments.isNotEmpty() }
+            .sortedBy { it.segments.first().startMs }
+        val repResult = specs.firstOrNull { it.exercise == repSpec }?.let { SpecEngine.evaluate(it, a.features, a.holds) }
+        ready.copy(
+            technique = listOfNotNull(repResult) + holdResults,
+            repSpec = repSpec,
+            repOptions = specs.filter { it.kind == TechniqueSpec.Kind.reps }.map { it.exercise },
+            exercises = index.get().exercises.filter { e -> specs.any { it.exercise == e.id } }.associateBy { it.id },
+        )
+    }
+
+    /** A video recorded for a set already says which exercise it is. */
+    private suspend fun hintedSpec(uri: Uri): String? {
+        if (uri.scheme != "file") return null
+        val id = repo.mediaByPath(uri.path ?: return null)?.exerciseId ?: return null
+        return specs.firstOrNull { it.exercise == id && it.kind == TechniqueSpec.Kind.reps }?.exercise
     }
 
     /**

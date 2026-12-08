@@ -87,6 +87,7 @@ class TrackerRepository @Inject constructor(
     // Media
     fun mediaOfSession(sessionId: Long) = dao.mediaOfSession(sessionId)
     suspend fun media(id: Long) = dao.media(id)
+    suspend fun mediaByPath(path: String) = dao.mediaByPath(path)
     suspend fun addRecording(path: String, sessionId: Long?, exerciseId: String?, durationMs: Long): Long =
         dao.insertMedia(MediaEntity(path = path, sessionId = sessionId, exerciseId = exerciseId, durationMs = durationMs, createdAt = now()))
 
