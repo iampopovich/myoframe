@@ -32,7 +32,7 @@ class HoldSegmenter(
     private val minHoldMs: Long = 2000,
     private val windowMs: Long = 1000,
     private val maxStdDeg: Float = 10f,
-    private val releaseStdDeg: Float = 14f,
+    private val releaseStdDeg: Float = 16f,
     private val motionRank: Int = 3,
     private val maxDriftDeg: Float = 30f,
     private val mergeGapMs: Long = 400,
