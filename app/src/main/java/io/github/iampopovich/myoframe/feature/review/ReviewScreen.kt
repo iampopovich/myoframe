@@ -7,6 +7,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -36,6 +39,7 @@ import io.github.iampopovich.myoframe.R
 import io.github.iampopovich.myoframe.pose.analysis.Angle
 import io.github.iampopovich.myoframe.pose.analysis.Hold
 import io.github.iampopovich.myoframe.pose.analysis.Side
+import java.io.File
 import java.util.Locale
 
 @Composable
@@ -83,40 +87,78 @@ private fun ReadyContent(
     onExportPose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val analysis = state.analysis
     // Seek requests from the hold list; the player reacts to every new value.
     val seekTo = remember(state.videoUri) { mutableLongStateOf(-1L) }
-    Row(modifier.fillMaxSize().padding(8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PoseVideoPlayer(
-            uri = state.videoUri,
-            track = analysis.smoothed,
-            seekToMs = seekTo.longValue,
-            modifier = Modifier.weight(1f).fillMaxSize(),
-        )
-        Column(Modifier.weight(1f).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                stringResource(
-                    R.string.review_summary,
-                    analysis.raw.frames.size,
-                    analysis.raw.fps,
-                    analysis.detectionRate * 100,
-                    state.elapsedMs / 1000f,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
+    // One layout for both orientations: video and details side by side when the screen is wider
+    // than tall, stacked otherwise. Both halves get equal space, the video keeps its aspect ratio.
+    BoxWithConstraints(modifier.fillMaxSize().padding(8.dp)) {
+        val wide = maxWidth > maxHeight
+        val player = @Composable { m: Modifier ->
+            PoseVideoPlayer(
+                uri = state.videoUri,
+                track = state.analysis.smoothed,
+                seekToMs = seekTo.longValue,
+                modifier = m,
             )
-            Text(stringResource(R.string.review_holds_title, analysis.holds.size), style = MaterialTheme.typography.titleMedium)
-            LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-                itemsIndexed(analysis.holds) { i, hold ->
-                    HoldRow(i + 1, hold, onClick = { seekTo.longValue = hold.startMs })
-                    HorizontalDivider()
-                }
+        }
+        val details = @Composable { m: Modifier ->
+            AnalysisDetails(state, onHoldClick = { seekTo.longValue = it.startMs }, onPickVideo, onExportPose, m)
+        }
+        if (wide) {
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                player(Modifier.weight(1f).fillMaxHeight())
+                details(Modifier.weight(1f).fillMaxHeight())
             }
-            state.exportedPath?.let {
-                Text(stringResource(R.string.review_exported, it), style = MaterialTheme.typography.bodySmall)
+        } else {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                player(Modifier.weight(1f).fillMaxWidth())
+                details(Modifier.weight(1f).fillMaxWidth())
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onPickVideo) { Text(stringResource(R.string.review_pick_other)) }
-                OutlinedButton(onClick = onExportPose) { Text(stringResource(R.string.review_export_pose)) }
+        }
+    }
+}
+
+@Composable
+private fun AnalysisDetails(
+    state: ReviewUiState.Ready,
+    onHoldClick: (Hold) -> Unit,
+    onPickVideo: () -> Unit,
+    onExportPose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val analysis = state.analysis
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(
+                R.string.review_summary,
+                analysis.raw.frames.size,
+                analysis.raw.fps,
+                analysis.detectionRate * 100,
+                state.elapsedMs / 1000f,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(stringResource(R.string.review_holds_title, analysis.holds.size), style = MaterialTheme.typography.titleMedium)
+        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+            itemsIndexed(analysis.holds) { i, hold ->
+                HoldRow(i + 1, hold, onClick = { onHoldClick(hold) })
+                HorizontalDivider()
+            }
+        }
+        state.exportedPath?.let {
+            Text(
+                stringResource(R.string.review_exported, File(it).name),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onPickVideo, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.review_pick_other), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            OutlinedButton(onClick = onExportPose, modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.review_export_pose), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
