@@ -1,6 +1,10 @@
 package io.github.iampopovich.myoframe.navigation
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -14,11 +18,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
+import androidx.navigation3.runtime.EntryProviderScope
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.iampopovich.myoframe.catalog.model.Muscle
 import io.github.iampopovich.myoframe.feature.body.BodyRoute
+import io.github.iampopovich.myoframe.feature.library.ExerciseDetailRoute
+import io.github.iampopovich.myoframe.feature.library.LibraryRoute
 import io.github.iampopovich.myoframe.feature.plan.PlanRoute
 import io.github.iampopovich.myoframe.feature.review.ReviewRoute
 import io.github.iampopovich.myoframe.feature.today.TodayRoute
@@ -31,10 +41,11 @@ import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
 @Composable
 fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltViewModel()) {
     val backStack = rememberNavBackStack(TopLevel.Today)
-    val current = backStack.lastOrNull() as? TopLevel ?: TopLevel.Today
+    // The selected tab is the last top-level key; library and exercise pages sit on top of it.
+    val current = backStack.lastOrNull { it is TopLevel } as? TopLevel ?: TopLevel.Today
 
     fun open(dest: TopLevel) {
-        if (dest == current) return
+        if (dest == current && backStack.last() == dest) return
         // Top-level switch: keep a flat stack [Today, dest] so Back returns to Today.
         backStack.clear()
         backStack.add(TopLevel.Today)
@@ -44,11 +55,11 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
     val hasIncomingVideo by shell.hasIncomingVideo.collectAsStateWithLifecycle()
     LaunchedEffect(hasIncomingVideo) { if (hasIncomingVideo) open(TopLevel.Review) }
 
-    Scaffold(
-        modifier = modifier,
-        bottomBar = {
+    val navigation = @Composable { horizontal: Boolean ->
+        val items: @Composable (@Composable (TopLevel) -> Unit) -> Unit = { item -> TopLevel.entries.forEach { item(it) } }
+        if (horizontal) {
             NavigationBar {
-                TopLevel.entries.forEach { dest ->
+                items { dest ->
                     NavigationBarItem(
                         selected = dest == current,
                         onClick = { open(dest) },
@@ -57,27 +68,64 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
                     )
                 }
             }
-        },
-    ) { padding ->
+        } else {
+            NavigationRail {
+                items { dest ->
+                    NavigationRailItem(
+                        selected = dest == current,
+                        onClick = { open(dest) },
+                        icon = { Icon(dest.icon, contentDescription = null) },
+                        label = { Text(stringResource(dest.label)) },
+                    )
+                }
+            }
+        }
+    }
+    val content = @Composable { m: Modifier ->
         NavDisplay(
             backStack = backStack,
-            modifier = Modifier.padding(padding),
+            modifier = m,
             onBack = { backStack.removeLastOrNull() },
             entryDecorators = listOf(
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-            entryProvider = entryProvider {
-                entry<TopLevel> { key ->
-                    when (key) {
-                        TopLevel.Today -> TodayRoute()
-                        TopLevel.Workout -> WorkoutRoute()
-                        TopLevel.Review -> ReviewRoute()
-                        TopLevel.Plan -> PlanRoute()
-                        TopLevel.Body -> BodyRoute()
-                    }
-                }
-            },
+            entryProvider = entryProvider { destinations(backStack) },
         )
+    }
+    // Landscape: a navigation rail on the side keeps the full height for content.
+    BoxWithConstraints(modifier) {
+        if (maxWidth > maxHeight) {
+            Scaffold { padding ->
+                Row(Modifier.padding(padding)) {
+                    navigation(false)
+                    content(Modifier.weight(1f))
+                }
+            }
+        } else {
+            Scaffold(bottomBar = { navigation(true) }) { padding -> content(Modifier.padding(padding)) }
+        }
+    }
+}
+
+private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavKey>) {
+    entry<TopLevel> { key ->
+        when (key) {
+            TopLevel.Today -> TodayRoute()
+            TopLevel.Workout -> WorkoutRoute()
+            TopLevel.Review -> ReviewRoute()
+            TopLevel.Plan -> PlanRoute()
+            TopLevel.Body -> BodyRoute(onOpenLibrary = { m -> backStack.add(LibraryKey(m?.id)) })
+        }
+    }
+    entry<LibraryKey> { key ->
+        LibraryRoute(
+            initialMuscle = key.muscle?.let(Muscle::fromId),
+            onOpenExercise = { backStack.add(ExerciseKey(it)) },
+            onBack = { backStack.removeLastOrNull() },
+        )
+    }
+    entry<ExerciseKey> { key ->
+        ExerciseDetailRoute(exerciseId = key.id, onBack = { backStack.removeLastOrNull() })
     }
 }

@@ -47,3 +47,4 @@ app/src/main/assets/models/
 *.task
 *.tflite
 **/fixtures/private/
+tools/catalog/.cache/

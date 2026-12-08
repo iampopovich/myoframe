@@ -21,3 +21,9 @@ enum class TopLevel(@StringRes val label: Int, val icon: ImageVector) : NavKey {
     Plan(R.string.tab_plan, Icons.Outlined.CalendarMonth),
     Body(R.string.tab_body, Icons.Outlined.AccessibilityNew),
 }
+/** Exercise library, optionally filtered by a muscle id. */
+@Serializable
+data class LibraryKey(val muscle: String? = null) : NavKey
+
+@Serializable
+data class ExerciseKey(val id: String) : NavKey
