@@ -33,3 +33,17 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Local dev artifacts (spec, research, plans, datasets): never committed
+.local/
+
+# Downloaded at build time (MediaPipe pose model, Apache-2.0), not versioned
+app/src/main/assets/models/
+
+# Videos, frames and pose fixtures of real people: never committed
+*.mp4
+*.mov
+*.webm
+*.task
+*.tflite
+**/fixtures/private/

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_today">Сегодня</string>
+    <string name="tab_workout">Тренировка</string>
+    <string name="tab_review">Разбор</string>
+    <string name="tab_plan">План</string>
+    <string name="tab_body">Тело</string>
+    <string name="today_placeholder">Здесь будут сегодняшняя сессия, мини-карта мышц и вес тела.</string>
+    <string name="workout_placeholder">Здесь будут подходы, таймер отдыха и кнопка «Снять подход».</string>
+    <string name="review_placeholder">Здесь будут видео со скелетом, графики углов и находки.</string>
+    <string name="plan_placeholder">Здесь будут недельный план и правила прогрессии.</string>
+    <string name="body_placeholder">Здесь будут карта мышц, рекорды и тепловая карта.</string>
+</resources>

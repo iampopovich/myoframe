@@ -1,0 +1,20 @@
+Myoframe
+Copyright (C) 2026 Alex Popov (iampopovich)
+
+This program is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version. See LICENSE.
+
+Additional permission under GNU GPL version 3 section 7 (app stores):
+If you convey this program through an application store (for example Google Play) whose terms
+impose restrictions that conflict with the GPL (such as limits on the number of installs or on
+redistribution), the copyright holder grants you permission to convey the program through
+that store, provided that the Corresponding Source remains available to every recipient under
+the terms of the GPL.
+
+Third-party components
+----------------------
+- MediaPipe Tasks Vision and the Pose Landmarker model (BlazePose GHUM), Google LLC,
+  Apache License 2.0. The model file is downloaded at build time and is not stored in this
+  repository.
+- AndroidX, Jetpack Compose, Dagger/Hilt, Kotlin: Apache License 2.0.

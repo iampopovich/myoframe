@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Skeleton figure: head, torso, limbs (pose landmarks style) -->
+    <path
+        android:fillColor="#FF7CF5C4"
+        android:pathData="M54,30m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
+    <path
+        android:strokeColor="#FF7CF5C4"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,38 L54,58 M54,42 L42,52 L38,62 M54,42 L66,50 L74,44 M54,58 L46,70 L44,80 M54,58 L64,68 L72,74" />
+</vector>

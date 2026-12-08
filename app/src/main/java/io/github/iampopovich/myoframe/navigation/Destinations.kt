@@ -1,0 +1,23 @@
+package io.github.iampopovich.myoframe.navigation
+
+import androidx.annotation.StringRes
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AccessibilityNew
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Today
+import androidx.compose.material.icons.outlined.VideoLibrary
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation3.runtime.NavKey
+import io.github.iampopovich.myoframe.R
+import kotlinx.serialization.Serializable
+
+/** The five top-level screens (spec section 5). New features live inside them, not in new tabs. */
+@Serializable
+enum class TopLevel(@StringRes val label: Int, val icon: ImageVector) : NavKey {
+    Today(R.string.tab_today, Icons.Outlined.Today),
+    Workout(R.string.tab_workout, Icons.Outlined.FitnessCenter),
+    Review(R.string.tab_review, Icons.Outlined.VideoLibrary),
+    Plan(R.string.tab_plan, Icons.Outlined.CalendarMonth),
+    Body(R.string.tab_body, Icons.Outlined.AccessibilityNew),
+}
