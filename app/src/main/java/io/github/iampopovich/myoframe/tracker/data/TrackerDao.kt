@@ -61,6 +61,13 @@ interface TrackerDao {
     @Query("SELECT * FROM body_weight ORDER BY epochDay DESC LIMIT :limit") fun bodyWeights(limit: Int): Flow<List<BodyWeightEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putBodyWeight(b: BodyWeightEntity)
 
+    // Media
+    @Insert suspend fun insertMedia(m: MediaEntity): Long
+    @Query("SELECT * FROM media WHERE sessionId = :sessionId") fun mediaOfSession(sessionId: Long): Flow<List<MediaEntity>>
+    @Query("UPDATE media SET setId = :setId WHERE sessionId = :sessionId AND exerciseId = :exerciseId AND setId IS NULL")
+    suspend fun attachMedia(sessionId: Long, exerciseId: String, setId: Long)
+    @Query("SELECT * FROM media WHERE id = :id") suspend fun media(id: Long): MediaEntity?
+
     // Export
     @Query("SELECT * FROM routine") suspend fun allRoutines(): List<RoutineEntity>
     @Query("SELECT * FROM routine_slot") suspend fun allSlots(): List<RoutineSlotEntity>

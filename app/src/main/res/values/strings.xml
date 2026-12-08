@@ -147,4 +147,13 @@
     <string name="body_balance_hint">Colour: work sets in the last 7 days. Tap a muscle for its exercises</string>
     <string name="export_data">Export</string>
     <string name="export_done">Data exported</string>
+    <string name="record_set">Record set</string>
+    <string name="record_open">Open video</string>
+    <string name="record_need_camera">Recording a set needs the camera.</string>
+    <string name="record_allow">Allow camera</string>
+    <string name="record_hint">Whole body inside the frame</string>
+    <string name="record_start">Start recording</string>
+    <string name="record_stop">Stop recording</string>
+    <string name="player_frame_back">Frame back</string>
+    <string name="player_frame_forward">Frame forward</string>
 </resources>

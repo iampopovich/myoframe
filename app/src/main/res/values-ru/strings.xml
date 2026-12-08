@@ -145,4 +145,13 @@
     <string name="body_balance_hint">Цвет: рабочие подходы за 7 дней. Нажмите на мышцу, чтобы увидеть упражнения</string>
     <string name="export_data">Экспорт</string>
     <string name="export_done">Данные выгружены</string>
+    <string name="record_set">Снять подход</string>
+    <string name="record_open">Открыть видео</string>
+    <string name="record_need_camera">Для съёмки подхода нужна камера.</string>
+    <string name="record_allow">Разрешить камеру</string>
+    <string name="record_hint">Всё тело внутри рамки</string>
+    <string name="record_start">Начать запись</string>
+    <string name="record_stop">Остановить запись</string>
+    <string name="player_frame_back">Кадр назад</string>
+    <string name="player_frame_forward">Кадр вперёд</string>
 </resources>

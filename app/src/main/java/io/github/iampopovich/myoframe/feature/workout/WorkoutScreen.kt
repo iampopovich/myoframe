@@ -15,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -56,7 +58,12 @@ import io.github.iampopovich.myoframe.ui.components.formatKg
 import kotlinx.coroutines.delay
 
 @Composable
-fun WorkoutRoute(onPickExercise: () -> Unit, modifier: Modifier = Modifier, viewModel: WorkoutViewModel = hiltViewModel()) {
+fun WorkoutRoute(
+    onPickExercise: () -> Unit,
+    onRecord: (sessionId: Long, exerciseId: String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: WorkoutViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     when (val s = state) {
         WorkoutUiState.Loading -> Box(modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
@@ -70,6 +77,8 @@ fun WorkoutRoute(onPickExercise: () -> Unit, modifier: Modifier = Modifier, view
             onStopRest = viewModel::stopRest,
             onFinish = viewModel::finish,
             onDiscard = viewModel::discard,
+            onRecord = { onRecord(s.session.id, it) },
+            onOpenVideo = viewModel::openVideo,
             modifier = modifier,
         )
     }
@@ -98,6 +107,8 @@ private fun ActiveWorkout(
     onStopRest: () -> Unit,
     onFinish: () -> Unit,
     onDiscard: () -> Unit,
+    onRecord: (String) -> Unit,
+    onOpenVideo: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // The screen stays on during a workout (spec 4.3).
@@ -119,7 +130,7 @@ private fun ActiveWorkout(
         state.rest?.let { RestBar(it, now, onAdjustRest, onStopRest) }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.blocks, key = { it.exerciseId }) { block ->
-                ExerciseCard(block, state.records, onLog, onDeleteSet)
+                ExerciseCard(block, state.records, state.videos, onLog, onDeleteSet, onRecord, onOpenVideo)
             }
             item {
                 OutlinedButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
@@ -161,15 +172,21 @@ private fun RestBar(rest: WorkoutState.Rest, now: Long, onAdjust: (Int) -> Unit,
 private fun ExerciseCard(
     block: ExerciseBlock,
     records: Set<Long>,
+    videos: Map<Long, String>,
     onLog: (ExerciseBlock, Double?, Int?, Int?, Boolean) -> Unit,
     onDeleteSet: (SetEntity) -> Unit,
+    onRecord: (String) -> Unit,
+    onOpenVideo: (String) -> Unit,
 ) {
     val lang = catalogLanguage()
     val unit = stringResource(if (block.hold) R.string.unit_s_short else R.string.unit_reps_short)
     val sec = stringResource(R.string.unit_s_short)
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(block.exercise?.name?.get(lang) ?: block.exerciseId, style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(block.exercise?.name?.get(lang) ?: block.exerciseId, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                IconButton(onClick = { onRecord(block.exerciseId) }) { Icon(Icons.Outlined.Videocam, stringResource(R.string.record_set)) }
+            }
             block.target?.let {
                 Text(stringResource(R.string.workout_target, it.sets, it.repsMin, it.repsMax, unit), style = MaterialTheme.typography.bodySmall)
             }
@@ -187,6 +204,9 @@ private fun ExerciseCard(
                     val rir = s.rir?.let { " · RIR $it" } ?: ""
                     val pr = if (s.id in records) "  🏆 ${stringResource(R.string.workout_record)}" else ""
                     Text("${i + 1}. ${setText(s, sec)}$rir$warm$pr", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    videos[s.id]?.let { path ->
+                        IconButton(onClick = { onOpenVideo(path) }) { Icon(Icons.Outlined.PlayCircle, stringResource(R.string.record_open)) }
+                    }
                     IconButton(onClick = { onDeleteSet(s) }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
                 }
             }

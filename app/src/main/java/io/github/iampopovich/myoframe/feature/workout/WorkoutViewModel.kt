@@ -7,6 +7,7 @@ import io.github.iampopovich.myoframe.catalog.ExercisePicker
 import io.github.iampopovich.myoframe.catalog.PickTarget
 import io.github.iampopovich.myoframe.catalog.model.Exercise
 import io.github.iampopovich.myoframe.catalog.search.LibraryIndex
+import io.github.iampopovich.myoframe.pose.IncomingVideos
 import io.github.iampopovich.myoframe.tracker.StartWorkout
 import io.github.iampopovich.myoframe.tracker.WorkoutState
 import io.github.iampopovich.myoframe.tracker.data.RoutineEntity
@@ -48,6 +49,8 @@ sealed interface WorkoutUiState {
         val blocks: List<ExerciseBlock>,
         val rest: WorkoutState.Rest?,
         val records: Set<Long>,
+        /** Set id -> video file of that set. */
+        val videos: Map<Long, String> = emptyMap(),
     ) : WorkoutUiState
 }
 
@@ -58,6 +61,7 @@ class WorkoutViewModel @Inject constructor(
     private val workout: WorkoutState,
     private val picker: ExercisePicker,
     private val startWorkout: StartWorkout,
+    private val incoming: IncomingVideos,
     index: LibraryIndex,
 ) : ViewModel() {
     private val catalog = flow { emit(index.get().exercises.associateBy { it.id }) }
@@ -83,6 +87,8 @@ class WorkoutViewModel @Inject constructor(
                 )
             }
             WorkoutUiState.Active(session, blocks, rest, records)
+        }.combine(repo.mediaOfSession(session.id)) { active, media ->
+            active.copy(videos = media.mapNotNull { m -> m.setId?.let { it to m.path } }.toMap())
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorkoutUiState.Loading)
 
@@ -101,6 +107,9 @@ class WorkoutViewModel @Inject constructor(
             workout.startRest()
         }
     }
+
+    /** Opens a set video in Review (same path as "Share -> Myoframe"). */
+    fun openVideo(path: String) = incoming.post(android.net.Uri.fromFile(java.io.File(path)))
 
     fun deleteSet(set: SetEntity) = viewModelScope.launch { repo.deleteSet(set) }
     fun requestExercise() = picker.request(PickTarget.Workout)

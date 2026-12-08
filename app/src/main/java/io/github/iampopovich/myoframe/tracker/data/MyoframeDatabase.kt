@@ -1,6 +1,7 @@
 package io.github.iampopovich.myoframe.tracker.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -14,10 +15,11 @@ import javax.inject.Singleton
 @Database(
     entities = [
         RoutineEntity::class, RoutineSlotEntity::class, WeekPlanEntity::class,
-        SessionEntity::class, SetEntity::class, BodyWeightEntity::class,
+        SessionEntity::class, SetEntity::class, BodyWeightEntity::class, MediaEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class MyoframeDatabase : RoomDatabase() {
     abstract fun tracker(): TrackerDao

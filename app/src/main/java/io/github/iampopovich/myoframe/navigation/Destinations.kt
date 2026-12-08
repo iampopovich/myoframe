@@ -28,5 +28,9 @@ data class LibraryKey(val muscle: String? = null, val pick: Boolean = false) : N
 @Serializable
 data class RoutineKey(val id: Long) : NavKey
 
+/** Camera for a set of [exerciseId] in [sessionId]. */
+@Serializable
+data class RecordKey(val sessionId: Long, val exerciseId: String) : NavKey
+
 @Serializable
 data class ExerciseKey(val id: String) : NavKey

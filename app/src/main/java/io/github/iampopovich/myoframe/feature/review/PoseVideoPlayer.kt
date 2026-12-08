@@ -4,6 +4,20 @@ import android.net.Uri
 import android.view.LayoutInflater
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SkipNext
+import androidx.compose.material.icons.outlined.SkipPrevious
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -55,8 +69,10 @@ fun PoseVideoPlayer(uri: Uri, track: PoseTrack, seekToMs: Long, modifier: Modifi
     }
 
     val aspect = if (track.height > 0) track.width.toFloat() / track.height else 9f / 16f
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Box(Modifier.aspectRatio(aspect)) {
+    var speed by remember(player) { mutableFloatStateOf(1f) }
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Box(Modifier.aspectRatio(aspect, matchHeightConstraintsFirst = true)) {
             AndroidView(
                 factory = { ctx ->
                     // Inflated from XML: the surface type can only be set there.
@@ -81,7 +97,28 @@ fun PoseVideoPlayer(uri: Uri, track: PoseTrack, seekToMs: Long, modifier: Modifi
             }
         }
     }
+    // Technique review controls (spec 4.4): slow motion and frame-by-frame steps.
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = { player.pause(); player.seekTo((player.currentPosition - FRAME_MS).coerceAtLeast(0)) }) {
+            Icon(Icons.Outlined.SkipPrevious, stringResource(R.string.player_frame_back))
+        }
+        listOf(0.25f, 0.5f, 1f).forEach { s ->
+            FilterChip(
+                selected = speed == s,
+                onClick = { speed = s; player.setPlaybackSpeed(s) },
+                label = { Text(if (s == 1f) "1×" else "$s×") },
+                modifier = Modifier.padding(horizontal = 2.dp),
+            )
+        }
+        IconButton(onClick = { player.pause(); player.seekTo(player.currentPosition + FRAME_MS) }) {
+            Icon(Icons.Outlined.SkipNext, stringResource(R.string.player_frame_forward))
+        }
+    }
+    }
 }
+
+/** One frame at 30 fps. */
+private const val FRAME_MS = 33L
 
 /** Nearest analysed frame not later than [timeMs] (binary search, frames are sorted by time). */
 private fun frameAt(track: PoseTrack, timeMs: Long): PoseFrame? {

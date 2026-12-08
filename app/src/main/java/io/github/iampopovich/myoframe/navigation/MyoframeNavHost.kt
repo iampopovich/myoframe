@@ -31,6 +31,7 @@ import io.github.iampopovich.myoframe.feature.library.ExerciseDetailRoute
 import io.github.iampopovich.myoframe.feature.library.LibraryRoute
 import io.github.iampopovich.myoframe.feature.plan.PlanRoute
 import io.github.iampopovich.myoframe.feature.plan.RoutineRoute
+import io.github.iampopovich.myoframe.feature.record.RecordRoute
 import io.github.iampopovich.myoframe.feature.review.ReviewRoute
 import io.github.iampopovich.myoframe.feature.today.TodayRoute
 import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
@@ -113,7 +114,10 @@ private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavK
     entry<TopLevel> { key ->
         when (key) {
             TopLevel.Today -> TodayRoute(onOpenWorkout = { open(TopLevel.Workout) })
-            TopLevel.Workout -> WorkoutRoute(onPickExercise = { backStack.add(LibraryKey(pick = true)) })
+            TopLevel.Workout -> WorkoutRoute(
+                onPickExercise = { backStack.add(LibraryKey(pick = true)) },
+                onRecord = { session, exercise -> backStack.add(RecordKey(session, exercise)) },
+            )
             TopLevel.Review -> ReviewRoute()
             TopLevel.Plan -> PlanRoute(onOpenRoutine = { backStack.add(RoutineKey(it)) })
             TopLevel.Body -> BodyRoute(onOpenLibrary = { m -> backStack.add(LibraryKey(m?.id)) })
@@ -126,6 +130,9 @@ private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavK
             onOpenExercise = { backStack.add(ExerciseKey(it)) },
             onBack = { backStack.removeLastOrNull() },
         )
+    }
+    entry<RecordKey> { key ->
+        RecordRoute(sessionId = key.sessionId, exerciseId = key.exerciseId, onDone = { backStack.removeLastOrNull() })
     }
     entry<RoutineKey> { key ->
         RoutineRoute(

@@ -17,6 +17,7 @@ class RoiPoseTracker(private val landmarker: PoseLandmarker) {
     private var roi: Box? = null
     private var lastSeen: Box? = null
     private var lostFrames = 0
+    private var failedSearches = 0
     private var inferences = 0
     private var searches = 0
 
@@ -39,12 +40,17 @@ class RoiPoseTracker(private val landmarker: PoseLandmarker) {
             roi = null
             lostFrames = 0
         }
-        val search = lostFrames % SEARCH_EVERY == 0
+        // A tile search costs ~20 inferences: search every few frames right after losing the
+        // person, back off when nobody has been seen for a while (empty frame, camera test).
+        val every = if (failedSearches < 3) SEARCH_EVERY else SEARCH_EVERY_IDLE
+        val search = lostFrames % every == 0
         lostFrames++
         if (!search) return null
         searches++
         val candidates = Roi.searchTiles(w, h).mapNotNull { detectIn(frame, it) }
-        val best = Roi.pick(candidates, w, h, lastSeen)?.takeIf { Roi.score(it) >= FIND_SCORE } ?: return null
+        val best = Roi.pick(candidates, w, h, lastSeen)?.takeIf { Roi.score(it) >= FIND_SCORE }
+        if (best == null) { failedSearches++; return null }
+        failedSearches = 0
         follow(best, w, h)
         return best
     }
@@ -81,6 +87,7 @@ class RoiPoseTracker(private val landmarker: PoseLandmarker) {
         const val TRACK_SCORE = 0.5f
         const val FIND_SCORE = 0.6f
         const val SEARCH_EVERY = 3
+        const val SEARCH_EVERY_IDLE = 15
         const val MAX_INPUT_SIDE = 320
     }
 }

@@ -74,3 +74,21 @@ data class BodyWeightEntity(
     @PrimaryKey val epochDay: Long,
     val kg: Double,
 )
+/**
+ * A video file in app-specific storage. Recorded from a workout it belongs to the session and
+ * the exercise, and gets [setId] when the next set of that exercise is logged.
+ */
+@Entity(
+    tableName = "media",
+    foreignKeys = [ForeignKey(SessionEntity::class, ["id"], ["sessionId"], onDelete = ForeignKey.SET_NULL)],
+    indices = [Index("sessionId"), Index("setId")],
+)
+data class MediaEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val path: String,
+    val sessionId: Long? = null,
+    val exerciseId: String? = null,
+    val setId: Long? = null,
+    val durationMs: Long = 0,
+    val createdAt: Long,
+)

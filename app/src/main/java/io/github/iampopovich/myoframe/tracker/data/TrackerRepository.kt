@@ -77,10 +77,18 @@ class TrackerRepository @Inject constructor(
                     weight = weight, reps = reps, durationS = durationS, rir = rir, createdAt = now(),
                 ),
             )
+            // A video recorded for this exercise since the last set belongs to this set.
+            dao.attachMedia(sessionId, exerciseId, id)
             id to Strength.isRecord(SetResult(weight, reps, warmup), history)
         }
 
     suspend fun deleteSet(s: SetEntity) = dao.deleteSet(s)
+
+    // Media
+    fun mediaOfSession(sessionId: Long) = dao.mediaOfSession(sessionId)
+    suspend fun media(id: Long) = dao.media(id)
+    suspend fun addRecording(path: String, sessionId: Long?, exerciseId: String?, durationMs: Long): Long =
+        dao.insertMedia(MediaEntity(path = path, sessionId = sessionId, exerciseId = exerciseId, durationMs = durationMs, createdAt = now()))
 
     // Body weight
     val bodyWeights: Flow<List<BodyWeightEntity>> = dao.bodyWeights(30)
