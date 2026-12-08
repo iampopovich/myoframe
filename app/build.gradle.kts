@@ -6,6 +6,12 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.room)
+}
+
+room {
+    // Exported schemas are versioned: migrations are tested against them.
+    schemaDirectory("$projectDir/schemas")
 }
 
 android {
@@ -19,8 +25,8 @@ android {
         // 28: MediaPipe Tasks Vision 1.3 requires it (also gives getFramesAtIndex).
         minSdk = 28
         targetSdk = 37
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
 
         // 64-bit only: Xiaomi 14T Pro has no AArch32, MediaPipe ships native libs.
         ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
@@ -81,6 +87,9 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(project(":pose:analysis"))
+    implementation(libs.room.runtime)
+    implementation(libs.room.ktx)
+    ksp(libs.room.compiler)
     implementation(libs.mediapipe.tasks.vision)
     implementation(libs.androidx.media3.exoplayer)
     implementation(libs.androidx.media3.ui)

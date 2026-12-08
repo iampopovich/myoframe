@@ -46,6 +46,7 @@ data class LibraryUiState(
 class LibraryViewModel @AssistedInject constructor(
     @Assisted initialMuscle: Muscle?,
     private val libraryIndex: LibraryIndex,
+    private val picker: io.github.iampopovich.myoframe.catalog.ExercisePicker,
 ) : ViewModel() {
 
     @AssistedFactory
@@ -95,6 +96,9 @@ class LibraryViewModel @AssistedInject constructor(
                 MuscleRole.STABILIZER -> 0.2f
             }
         }
+
+    /** Pick mode: hand the exercise to whoever asked for it. */
+    fun pick(id: String) = picker.deliver(id)
 
     /** Next page when the list is scrolled close to its end. */
     fun onLoadMore() { if (state.value.hasMore) pages.update { it + 1 } }

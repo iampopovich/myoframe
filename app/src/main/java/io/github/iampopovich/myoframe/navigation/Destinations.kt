@@ -23,7 +23,10 @@ enum class TopLevel(@StringRes val label: Int, val icon: ImageVector) : NavKey {
 }
 /** Exercise library, optionally filtered by a muscle id. */
 @Serializable
-data class LibraryKey(val muscle: String? = null) : NavKey
+data class LibraryKey(val muscle: String? = null, val pick: Boolean = false) : NavKey
+
+@Serializable
+data class RoutineKey(val id: Long) : NavKey
 
 @Serializable
 data class ExerciseKey(val id: String) : NavKey

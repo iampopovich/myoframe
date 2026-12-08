@@ -1,0 +1,71 @@
+package io.github.iampopovich.myoframe.tracker.data
+
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Update
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface TrackerDao {
+    // Routines
+    @Query("SELECT * FROM routine ORDER BY name") fun routines(): Flow<List<RoutineEntity>>
+    @Query("SELECT * FROM routine WHERE id = :id") fun routine(id: Long): Flow<RoutineEntity?>
+    @Insert suspend fun insertRoutine(r: RoutineEntity): Long
+    @Update suspend fun updateRoutine(r: RoutineEntity)
+    @Query("DELETE FROM routine WHERE id = :id") suspend fun deleteRoutine(id: Long)
+
+    @Query("SELECT * FROM routine_slot WHERE routineId = :routineId ORDER BY position") fun slots(routineId: Long): Flow<List<RoutineSlotEntity>>
+    @Query("SELECT * FROM routine_slot WHERE routineId = :routineId ORDER BY position") suspend fun slotsOnce(routineId: Long): List<RoutineSlotEntity>
+    @Insert suspend fun insertSlot(s: RoutineSlotEntity): Long
+    @Update suspend fun updateSlot(s: RoutineSlotEntity)
+    @Delete suspend fun deleteSlot(s: RoutineSlotEntity)
+
+    // Week plan
+    @Query("SELECT * FROM week_plan") fun weekPlan(): Flow<List<WeekPlanEntity>>
+    @Upsert suspend fun upsertWeekday(w: WeekPlanEntity)
+
+    // Sessions and sets
+    @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") fun activeSession(): Flow<SessionEntity?>
+    @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") suspend fun activeSessionOnce(): SessionEntity?
+    @Query("SELECT * FROM session WHERE endedAt IS NOT NULL ORDER BY startedAt DESC LIMIT :limit") fun recentSessions(limit: Int): Flow<List<SessionEntity>>
+    @Insert suspend fun insertSession(s: SessionEntity): Long
+    @Update suspend fun updateSession(s: SessionEntity)
+    @Query("DELETE FROM session WHERE id = :id") suspend fun deleteSession(id: Long)
+
+    @Query("SELECT * FROM set_entry WHERE sessionId = :sessionId ORDER BY position") fun sets(sessionId: Long): Flow<List<SetEntity>>
+    @Query("SELECT COUNT(*) FROM set_entry WHERE sessionId = :sessionId") suspend fun setCount(sessionId: Long): Int
+    @Insert suspend fun insertSet(s: SetEntity): Long
+    @Delete suspend fun deleteSet(s: SetEntity)
+
+    /** Sets of [exerciseId] from the latest finished session that has any, for hints. */
+    @Query(
+        """SELECT * FROM set_entry WHERE exerciseId = :exerciseId AND sessionId = (
+             SELECT s.id FROM session s JOIN set_entry e ON e.sessionId = s.id
+             WHERE e.exerciseId = :exerciseId AND s.id != :excludeSession
+             ORDER BY s.startedAt DESC LIMIT 1) ORDER BY position"""
+    )
+    suspend fun lastSetsOf(exerciseId: String, excludeSession: Long): List<SetEntity>
+
+    @Query("SELECT * FROM set_entry WHERE exerciseId = :exerciseId AND kind = 'work' AND id != :excludeSet")
+    suspend fun workSetsOf(exerciseId: String, excludeSet: Long = -1): List<SetEntity>
+
+    /** All sets since [since] (epoch ms), with the session start time, for weekly volume. */
+    @Query("SELECT e.* FROM set_entry e JOIN session s ON s.id = e.sessionId WHERE s.startedAt >= :since")
+    fun setsSince(since: Long): Flow<List<SetEntity>>
+
+    // Body weight
+    @Query("SELECT * FROM body_weight ORDER BY epochDay DESC LIMIT :limit") fun bodyWeights(limit: Int): Flow<List<BodyWeightEntity>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putBodyWeight(b: BodyWeightEntity)
+
+    // Export
+    @Query("SELECT * FROM routine") suspend fun allRoutines(): List<RoutineEntity>
+    @Query("SELECT * FROM routine_slot") suspend fun allSlots(): List<RoutineSlotEntity>
+    @Query("SELECT * FROM week_plan") suspend fun allWeekPlan(): List<WeekPlanEntity>
+    @Query("SELECT * FROM session") suspend fun allSessions(): List<SessionEntity>
+    @Query("SELECT * FROM set_entry") suspend fun allSets(): List<SetEntity>
+    @Query("SELECT * FROM body_weight") suspend fun allBodyWeights(): List<BodyWeightEntity>
+}

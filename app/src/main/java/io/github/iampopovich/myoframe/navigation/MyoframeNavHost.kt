@@ -30,6 +30,7 @@ import io.github.iampopovich.myoframe.feature.body.BodyRoute
 import io.github.iampopovich.myoframe.feature.library.ExerciseDetailRoute
 import io.github.iampopovich.myoframe.feature.library.LibraryRoute
 import io.github.iampopovich.myoframe.feature.plan.PlanRoute
+import io.github.iampopovich.myoframe.feature.plan.RoutineRoute
 import io.github.iampopovich.myoframe.feature.review.ReviewRoute
 import io.github.iampopovich.myoframe.feature.today.TodayRoute
 import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
@@ -90,7 +91,7 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-            entryProvider = entryProvider { destinations(backStack) },
+            entryProvider = entryProvider { destinations(backStack, ::open) },
         )
     }
     // Landscape: a navigation rail on the side keeps the full height for content.
@@ -108,20 +109,28 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
     }
 }
 
-private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavKey>) {
+private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavKey>, open: (TopLevel) -> Unit) {
     entry<TopLevel> { key ->
         when (key) {
-            TopLevel.Today -> TodayRoute()
-            TopLevel.Workout -> WorkoutRoute()
+            TopLevel.Today -> TodayRoute(onOpenWorkout = { open(TopLevel.Workout) })
+            TopLevel.Workout -> WorkoutRoute(onPickExercise = { backStack.add(LibraryKey(pick = true)) })
             TopLevel.Review -> ReviewRoute()
-            TopLevel.Plan -> PlanRoute()
+            TopLevel.Plan -> PlanRoute(onOpenRoutine = { backStack.add(RoutineKey(it)) })
             TopLevel.Body -> BodyRoute(onOpenLibrary = { m -> backStack.add(LibraryKey(m?.id)) })
         }
     }
     entry<LibraryKey> { key ->
         LibraryRoute(
             initialMuscle = key.muscle?.let(Muscle::fromId),
+            pick = key.pick,
             onOpenExercise = { backStack.add(ExerciseKey(it)) },
+            onBack = { backStack.removeLastOrNull() },
+        )
+    }
+    entry<RoutineKey> { key ->
+        RoutineRoute(
+            routineId = key.id,
+            onPickExercise = { backStack.add(LibraryKey(pick = true)) },
             onBack = { backStack.removeLastOrNull() },
         )
     }

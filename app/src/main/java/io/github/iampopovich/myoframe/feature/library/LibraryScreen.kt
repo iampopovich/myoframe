@@ -50,6 +50,7 @@ import io.github.iampopovich.myoframe.catalog.ui.muscleName
 @Composable
 fun LibraryRoute(
     initialMuscle: Muscle?,
+    pick: Boolean,
     onOpenExercise: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -64,7 +65,7 @@ fun LibraryRoute(
         onMuscle = viewModel::onMuscle,
         onCategory = viewModel::onCategory,
         onEquipment = viewModel::onEquipment,
-        onOpenExercise = onOpenExercise,
+        onOpenExercise = if (pick) { id -> viewModel.pick(id); onBack() } else onOpenExercise,
         onBack = onBack,
         onLoadMore = viewModel::onLoadMore,
         modifier = modifier,
