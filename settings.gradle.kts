@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Myoframe"
 include(":app")
+include(":pose:analysis")
