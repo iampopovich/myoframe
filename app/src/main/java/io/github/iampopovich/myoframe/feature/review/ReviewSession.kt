@@ -1,19 +1,29 @@
 package io.github.iampopovich.myoframe.feature.review
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import androidx.core.content.edit
+import androidx.core.net.toUri
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.await
+import androidx.work.workDataOf
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.iampopovich.myoframe.di.ApplicationScope
-import io.github.iampopovich.myoframe.pose.PoseExtractor
+import io.github.iampopovich.myoframe.pose.AnalysisWorker
+import io.github.iampopovich.myoframe.pose.PoseStore
 import io.github.iampopovich.myoframe.pose.analysis.PoseAnalyzer
 import io.github.iampopovich.myoframe.pose.analysis.PoseTrackJson
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -25,36 +35,75 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The current video analysis. It lives in the app scope, not in the screen's ViewModel:
- * switching tabs drops the Review entry (and its ViewModel), but the running analysis and
- * its result stay here. Persisting results across process death comes with Room (M4).
+ * The current video analysis. Extraction runs in [AnalysisWorker] (survives leaving the app),
+ * the raw pose is stored in Room: a video analysed once opens instantly, and the last opened
+ * video is restored after the process was killed. Hold detection is cheap and re-run on load.
  */
 @Singleton
 class ReviewSession @Inject constructor(
     @ApplicationContext private val context: Context,
     @ApplicationScope private val scope: CoroutineScope,
-    private val extractor: PoseExtractor,
+    private val store: PoseStore,
 ) {
     private val _state = MutableStateFlow<ReviewUiState>(ReviewUiState.Empty)
     val state: StateFlow<ReviewUiState> = _state.asStateFlow()
 
-    private var job: Job? = null
+    private val prefs = context.getSharedPreferences("review", Context.MODE_PRIVATE)
+    private val work = WorkManager.getInstance(context)
+    private var observer: Job? = null
+
+    init {
+        prefs.getString(KEY_LAST, null)?.let { open(it.toUri(), start = false) }
+    }
 
     fun analyze(uri: Uri) {
-        job?.cancel()
+        // Picker URIs can be kept across restarts; shared ones cannot, then this is a no-op.
+        runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        prefs.edit { putString(KEY_LAST, uri.toString()) }
+        open(uri, start = true)
+    }
+
+    private fun open(uri: Uri, start: Boolean) {
+        observer?.cancel()
         _state.value = ReviewUiState.Analyzing(0f)
-        job = scope.launch {
-            val started = System.currentTimeMillis()
-            try {
-                val track = extractor.extract(uri) { p -> _state.value = ReviewUiState.Analyzing(p) }
-                val analysis = PoseAnalyzer().analyze(track)
-                _state.value = ReviewUiState.Ready(uri, analysis, System.currentTimeMillis() - started)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _state.value = ReviewUiState.Failed(e.message ?: e.javaClass.simpleName)
+        observer = scope.launch {
+            if (showStored(uri)) return@launch
+            val tag = TAG_PREFIX + uri
+            val running = work.getWorkInfosByTagFlow(tag).first().any { !it.state.isFinished }
+            if (start && !running) {
+                val request = OneTimeWorkRequestBuilder<AnalysisWorker>()
+                    .setInputData(workDataOf(AnalysisWorker.KEY_URI to uri.toString()))
+                    .addTag(tag)
+                    .build()
+                work.enqueueUniqueWork(AnalysisWorker.UNIQUE, ExistingWorkPolicy.REPLACE, request).await()
+            } else if (!start && !running) {
+                // Restored after a restart, never finished: nothing to show.
+                _state.value = ReviewUiState.Empty
+                return@launch
+            }
+            // Only this video's work: the tag carries the URI.
+            work.getWorkInfosByTagFlow(tag).collect { infos ->
+                val info = infos.lastOrNull() ?: return@collect
+                when (info.state) {
+                    WorkInfo.State.SUCCEEDED -> {
+                        if (!showStored(uri)) _state.value = ReviewUiState.Failed("no result")
+                        observer?.cancel()
+                    }
+                    WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                        _state.value = ReviewUiState.Failed(info.outputData.getString(AnalysisWorker.KEY_ERROR) ?: "analysis stopped")
+                        observer?.cancel()
+                    }
+                    else -> _state.value = ReviewUiState.Analyzing(info.progress.getFloat(AnalysisWorker.KEY_PROGRESS, 0f))
+                }
             }
         }
+    }
+
+    private suspend fun showStored(uri: Uri): Boolean {
+        val stored = store.load(uri.toString()) ?: return false
+        val analysis = withContext(Dispatchers.Default) { PoseAnalyzer().analyze(stored.track) }
+        _state.value = ReviewUiState.Ready(uri, analysis, stored.analysisMs)
+        return true
     }
 
     /**
@@ -73,5 +122,10 @@ class ReviewSession @Inject constructor(
             }
             _state.update { (it as? ReviewUiState.Ready)?.copy(exportedPath = path) ?: it }
         }
+    }
+
+    private companion object {
+        const val KEY_LAST = "last_uri"
+        const val TAG_PREFIX = "video:"
     }
 }

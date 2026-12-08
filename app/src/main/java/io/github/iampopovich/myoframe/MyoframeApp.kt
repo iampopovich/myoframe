@@ -2,6 +2,8 @@ package io.github.iampopovich.myoframe
 
 import android.app.Application
 import android.util.Log
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import io.github.iampopovich.myoframe.catalog.search.LibraryIndex
 import io.github.iampopovich.myoframe.di.ApplicationScope
@@ -10,7 +12,12 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
-class MyoframeApp : Application() {
+class MyoframeApp : Application(), Configuration.Provider {
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
+
     @Inject lateinit var libraryIndex: LibraryIndex
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope
 

@@ -16,13 +16,15 @@ import javax.inject.Singleton
     entities = [
         RoutineEntity::class, RoutineSlotEntity::class, WeekPlanEntity::class,
         SessionEntity::class, SetEntity::class, BodyWeightEntity::class, MediaEntity::class,
+        PoseTrackEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class MyoframeDatabase : RoomDatabase() {
     abstract fun tracker(): TrackerDao
+    abstract fun pose(): PoseDao
 }
 
 @Module
@@ -35,4 +37,7 @@ object DatabaseModule {
 
     @Provides
     fun trackerDao(db: MyoframeDatabase): TrackerDao = db.tracker()
+
+    @Provides
+    fun poseDao(db: MyoframeDatabase): PoseDao = db.pose()
 }

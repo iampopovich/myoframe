@@ -4,6 +4,8 @@ import android.net.Uri
 import android.view.LayoutInflater
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
+import io.github.iampopovich.myoframe.pose.analysis.FeatureFrame
+import io.github.iampopovich.myoframe.pose.analysis.Hold
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -51,7 +53,14 @@ private const val MIN_VISIBILITY = 0.5f
  * landmark coordinates map straight onto the overlay canvas.
  */
 @Composable
-fun PoseVideoPlayer(uri: Uri, track: PoseTrack, seekToMs: Long, modifier: Modifier = Modifier) {
+fun PoseVideoPlayer(
+    uri: Uri,
+    track: PoseTrack,
+    seekToMs: Long,
+    modifier: Modifier = Modifier,
+    features: List<FeatureFrame> = emptyList(),
+    holds: List<Hold> = emptyList(),
+) {
     val context = LocalContext.current
     val player = remember(uri) {
         ExoPlayer.Builder(context).build().apply {
@@ -113,6 +122,9 @@ fun PoseVideoPlayer(uri: Uri, track: PoseTrack, seekToMs: Long, modifier: Modifi
         IconButton(onClick = { player.pause(); player.seekTo(player.currentPosition + FRAME_MS) }) {
             Icon(Icons.Outlined.SkipNext, stringResource(R.string.player_frame_forward))
         }
+    }
+    if (features.isNotEmpty()) {
+        AngleChart(features, holds, positionMs, onSeek = { player.seekTo(it) }, modifier = Modifier.fillMaxWidth())
     }
     }
 }

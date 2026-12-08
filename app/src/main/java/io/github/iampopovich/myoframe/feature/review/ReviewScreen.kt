@@ -99,6 +99,8 @@ private fun ReadyContent(
                 track = state.analysis.smoothed,
                 seekToMs = seekTo.longValue,
                 modifier = m,
+                features = state.analysis.features,
+                holds = state.analysis.holds,
             )
         }
         val details = @Composable { m: Modifier ->
@@ -111,7 +113,7 @@ private fun ReadyContent(
             }
         } else {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                player(Modifier.weight(1f).fillMaxWidth())
+                player(Modifier.weight(1.6f).fillMaxWidth())
                 details(Modifier.weight(1f).fillMaxWidth())
             }
         }

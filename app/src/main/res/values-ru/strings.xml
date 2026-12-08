@@ -154,4 +154,9 @@
     <string name="record_stop">Остановить запись</string>
     <string name="player_frame_back">Кадр назад</string>
     <string name="player_frame_forward">Кадр вперёд</string>
+    <string name="chart_knees">Колени</string>
+    <string name="chart_hips">Таз</string>
+    <string name="chart_elbows">Локти</string>
+    <string name="chart_shoulders">Плечи</string>
+    <string name="chart_legend">Угол 0–180°: красный левый, синий правый, заливка удержаний. Тап перематывает</string>
 </resources>

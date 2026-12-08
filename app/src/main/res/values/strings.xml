@@ -156,4 +156,9 @@
     <string name="record_stop">Stop recording</string>
     <string name="player_frame_back">Frame back</string>
     <string name="player_frame_forward">Frame forward</string>
+    <string name="chart_knees">Knees</string>
+    <string name="chart_hips">Hips</string>
+    <string name="chart_elbows">Elbows</string>
+    <string name="chart_shoulders">Shoulders</string>
+    <string name="chart_legend">Angle 0–180°: red left, blue right, shaded holds. Tap to seek</string>
 </resources>

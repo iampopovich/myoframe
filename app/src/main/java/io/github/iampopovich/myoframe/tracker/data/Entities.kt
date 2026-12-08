@@ -92,3 +92,16 @@ data class MediaEntity(
     val durationMs: Long = 0,
     val createdAt: Long,
 )
+/**
+ * Raw pose of a video (spec 6, PoseTrack). Keyed by the video URI; [blob] is the PoseTrack JSON
+ * compressed with deflate (~100 KB per minute at 15 fps). Kept even when the video is deleted.
+ */
+@Entity(tableName = "pose_track")
+data class PoseTrackEntity(
+    @PrimaryKey val videoUri: String,
+    val model: String,
+    val frameCount: Int,
+    val analysisMs: Long,
+    val createdAt: Long,
+    @androidx.room.ColumnInfo(typeAffinity = androidx.room.ColumnInfo.BLOB) val blob: ByteArray,
+)
