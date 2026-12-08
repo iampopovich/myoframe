@@ -61,8 +61,10 @@ class ExerciseSearch(
             "рдл" to "romanian deadlift", "становая" to "deadlift", "жим" to "press",
         )
 
+        private val SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
+
         fun tokenize(text: String): List<String> =
-            text.lowercase().replace('ё', 'е').split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+            text.lowercase().replace('ё', 'е').split(SEPARATORS).filter { it.isNotEmpty() }
 
         /** 3 exact, 2 prefix, 1 typo-tolerant match, 0 no match. */
         fun wordScore(query: String, token: String): Int = when {

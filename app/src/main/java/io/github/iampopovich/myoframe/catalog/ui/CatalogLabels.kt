@@ -39,6 +39,8 @@ object CatalogLabels {
         Muscle.NECK -> R.string.muscle_neck
     }
 
+    fun musclesAll(): List<Muscle> = Muscle.entries
+
     @StringRes
     fun role(r: MuscleRole): Int = when (r) {
         MuscleRole.PRIME -> R.string.role_prime

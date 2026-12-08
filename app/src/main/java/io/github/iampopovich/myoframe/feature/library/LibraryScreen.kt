@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Close
@@ -63,6 +66,7 @@ fun LibraryRoute(
         onEquipment = viewModel::onEquipment,
         onOpenExercise = onOpenExercise,
         onBack = onBack,
+        onLoadMore = viewModel::onLoadMore,
         modifier = modifier,
     )
 }
@@ -76,6 +80,7 @@ fun LibraryScreen(
     onEquipment: (String?) -> Unit,
     onOpenExercise: (String) -> Unit,
     onBack: () -> Unit,
+    onLoadMore: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val f = state.filters
@@ -131,11 +136,21 @@ fun LibraryScreen(
             return@Column
         }
         Text(
-            stringResource(R.string.library_count, state.results.size, state.total),
+            stringResource(R.string.library_count, state.found, state.total),
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(vertical = 4.dp),
         )
-        LazyColumn(Modifier.fillMaxSize()) {
+        val listState = rememberLazyListState()
+        // Ask for the next page when the last loaded item is within 10 rows of the viewport.
+        val nearEnd by remember {
+            derivedStateOf {
+                val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
+                last >= listState.layoutInfo.totalItemsCount - 10
+            }
+        }
+        LaunchedEffect(nearEnd, state.results.size) { if (nearEnd && state.hasMore) onLoadMore() }
+        LaunchedEffect(f) { listState.scrollToItem(0) }
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
             items(state.results, key = { it.id }) { e ->
                 ExerciseRow(e, onClick = { onOpenExercise(e.id) })
                 HorizontalDivider()

@@ -1,23 +1,24 @@
 package io.github.iampopovich.myoframe.feature.library
 
-import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.iampopovich.myoframe.catalog.data.CatalogRepository
 import io.github.iampopovich.myoframe.catalog.model.Exercise
 import io.github.iampopovich.myoframe.catalog.model.Muscle
 import io.github.iampopovich.myoframe.catalog.model.MuscleRole
-import io.github.iampopovich.myoframe.catalog.search.ExerciseSearch
-import io.github.iampopovich.myoframe.catalog.ui.CatalogLabels
+import io.github.iampopovich.myoframe.catalog.search.LibraryIndex
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,49 +33,57 @@ data class LibraryFilters(
 data class LibraryUiState(
     val loading: Boolean = true,
     val filters: LibraryFilters = LibraryFilters(),
+    /** The pages loaded so far; [found] is the full number of matches. */
     val results: List<Exercise> = emptyList(),
+    val found: Int = 0,
     val total: Int = 0,
-)
+) {
+    val hasMore: Boolean get() = results.size < found
+}
 
+@OptIn(FlowPreview::class)
 @HiltViewModel(assistedFactory = LibraryViewModel.Factory::class)
 class LibraryViewModel @AssistedInject constructor(
     @Assisted initialMuscle: Muscle?,
-    @ApplicationContext private val context: Context,
-    private val catalog: CatalogRepository,
+    private val libraryIndex: LibraryIndex,
 ) : ViewModel() {
 
     @AssistedFactory
     interface Factory { fun create(initialMuscle: Muscle?): LibraryViewModel }
 
     private val filters = MutableStateFlow(LibraryFilters(muscle = initialMuscle))
-    private val search = MutableStateFlow<Pair<List<Exercise>, ExerciseSearch>?>(null)
+    private val index = MutableStateFlow<LibraryIndex.Index?>(null)
+    private val pages = MutableStateFlow(1)
 
-    val state: StateFlow<LibraryUiState> = combine(filters, search) { f, s ->
-        if (s == null) return@combine LibraryUiState(filters = f)
-        val (all, engine) = s
-        val filtered = engine.search(f.query).filter { e ->
+    /** Full match list for the current filters; searching runs off the main thread. */
+    private val matches = combine(filters.debounce { if (it.query.isEmpty()) 0 else 150 }, index) { f, idx ->
+        idx?.let { f to compute(it, f) }
+    }.flowOn(Dispatchers.Default)
+
+    val state: StateFlow<LibraryUiState> = combine(matches, pages, filters) { m, p, f ->
+        if (m == null) return@combine LibraryUiState(filters = f)
+        val (_, list) = m
+        LibraryUiState(
+            loading = false,
+            filters = f,
+            results = list.take(p * PAGE),
+            found = list.size,
+            total = index.value?.exercises?.size ?: 0,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState(filters = filters.value))
+
+    init {
+        viewModelScope.launch { index.value = libraryIndex.get() }
+    }
+
+    private fun compute(idx: LibraryIndex.Index, f: LibraryFilters): List<Exercise> {
+        val filtered = idx.search.search(f.query).filter { e ->
             (f.muscle == null || e.involves(f.muscle)) &&
                 (f.category == null || e.category == f.category) &&
                 (f.equipment == null || e.equipment == f.equipment)
         }
         // Browsing a muscle without a query: exercises that load it most come first.
-        val results = if (f.muscle != null && f.query.isBlank()) {
-            filtered.sortedByDescending { e -> relevance(e, f.muscle) }
-        } else filtered
-        LibraryUiState(loading = false, filters = f, results = results, total = all.size)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryUiState(filters = filters.value))
-
-    init {
-        viewModelScope.launch {
-            val all = catalog.exercises()
-            val language = if (context.resources.configuration.locales[0].language == "ru") "ru" else "en"
-            // Localized muscle and equipment names are searchable too ("ягодицы", "гантели").
-            val engine = ExerciseSearch(all, language) { e ->
-                e.muscles.map { context.getString(CatalogLabels.muscle(it.muscle)) } +
-                    context.getString(CatalogLabels.equipment(e.equipment))
-            }
-            search.value = all to engine
-        }
+        return if (f.muscle != null && f.query.isBlank()) filtered.sortedByDescending { relevance(it, f.muscle) } else filtered
     }
 
     private fun relevance(e: Exercise, m: Muscle): Float =
@@ -87,8 +96,20 @@ class LibraryViewModel @AssistedInject constructor(
             }
         }
 
-    fun onQueryChange(q: String) = filters.update { it.copy(query = q) }
-    fun onMuscle(m: Muscle?) = filters.update { it.copy(muscle = m) }
-    fun onCategory(c: String?) = filters.update { it.copy(category = c) }
-    fun onEquipment(e: String?) = filters.update { it.copy(equipment = e) }
+    /** Next page when the list is scrolled close to its end. */
+    fun onLoadMore() { if (state.value.hasMore) pages.update { it + 1 } }
+
+    private fun setFilters(change: (LibraryFilters) -> LibraryFilters) {
+        filters.update(change)
+        pages.value = 1
+    }
+
+    fun onQueryChange(q: String) = setFilters { it.copy(query = q) }
+    fun onMuscle(m: Muscle?) = setFilters { it.copy(muscle = m) }
+    fun onCategory(c: String?) = setFilters { it.copy(category = c) }
+    fun onEquipment(e: String?) = setFilters { it.copy(equipment = e) }
+
+    private companion object {
+        const val PAGE = 40
+    }
 }
