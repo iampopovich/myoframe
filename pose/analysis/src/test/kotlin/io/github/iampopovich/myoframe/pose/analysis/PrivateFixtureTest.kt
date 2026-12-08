@@ -32,6 +32,16 @@ class PrivateFixtureTest {
                     h.mean(Angle.LEFT_KNEE), h.mean(Angle.RIGHT_KNEE), h.mean(Angle.LEFT_HIP), h.mean(Angle.RIGHT_HIP),
                     h.mean(Angle.TORSO_LEAN)))
             }
+            if (System.getenv("MYOFRAME_VERBOSE") != null) {
+                // Motion profile: per 0.5 s, the max of the stillness measure (deg).
+                val motion = HoldSegmenter().motion(analysis.features)
+                val line = analysis.features.indices.groupBy { analysis.features[it].timeMs / 500 }
+                    .entries.joinToString(" ") { (k, idx) ->
+                        val m = idx.maxOf { motion[it] }
+                        "%4.1f:%s".format(k / 2f, if (m.isInfinite()) "--" else "%.0f".format(m))
+                    }
+                println("  motion $line")
+            }
             val expected = File(dir, "$name.expected.txt").takeIf { it.exists() } ?: continue
             expected.readLines().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
                 val parts = line.trim().split(Regex("\\s+"), limit = 3)

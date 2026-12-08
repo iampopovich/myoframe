@@ -10,8 +10,18 @@ import kotlin.math.sin
 object SyntheticPose {
     const val SIZE = 1000
 
-    /** Standing figure; kneeLeft/kneeRight are knee angles (180 = straight), the shin folds back. */
-    fun standing(kneeLeft: Float = 180f, kneeRight: Float = 180f, jitter: Float = 0f, seed: Int = 0): List<Landmark> {
+    /**
+     * Standing side-view figure. Knee angles: 180 = straight, the shin folds backwards.
+     * Hip flex: 0 = thigh straight down, positive = thigh raised forward (hip angle = 180 - flex).
+     */
+    fun standing(
+        kneeLeft: Float = 180f,
+        kneeRight: Float = 180f,
+        jitter: Float = 0f,
+        seed: Int = 0,
+        hipFlexLeft: Float = 0f,
+        hipFlexRight: Float = 0f,
+    ): List<Landmark> {
         val pts = Array(BlazePose.COUNT) { floatArrayOf(500f, 300f) }
         val rnd = java.util.Random(seed.toLong())
         fun set(i: Int, x: Float, y: Float) { pts[i] = floatArrayOf(x, y) }
@@ -20,19 +30,22 @@ object SyntheticPose {
         set(BlazePose.LEFT_ELBOW, 490f, 380f); set(BlazePose.RIGHT_ELBOW, 510f, 380f)
         set(BlazePose.LEFT_WRIST, 490f, 500f); set(BlazePose.RIGHT_WRIST, 510f, 500f)
         set(BlazePose.LEFT_HIP, 490f, 520f); set(BlazePose.RIGHT_HIP, 510f, 520f)
-        set(BlazePose.LEFT_KNEE, 490f, 720f); set(BlazePose.RIGHT_KNEE, 510f, 720f)
-        fun shin(knee: Int, ankle: Int, heel: Int, toe: Int, angle: Float) {
-            val k = pts[knee]
-            // Angle between thigh (pointing up) and shin: rotate the shin backwards from straight down.
-            val bend = Math.toRadians((180f - angle).toDouble())
-            val ax = k[0] + (200 * sin(bend)).toFloat()
-            val ay = k[1] + (200 * cos(bend)).toFloat()
+        fun leg(hip: Int, knee: Int, ankle: Int, heel: Int, toe: Int, flex: Float, kneeAngle: Float) {
+            val h = pts[hip]
+            // Direction angle measured from "straight down", positive = forward (towards -x).
+            val thigh = Math.toRadians(flex.toDouble())
+            val kx = h[0] - (200 * sin(thigh)).toFloat()
+            val ky = h[1] + (200 * cos(thigh)).toFloat()
+            set(knee, kx, ky)
+            val shin = thigh - Math.toRadians((180f - kneeAngle).toDouble())
+            val ax = kx - (200 * sin(shin)).toFloat()
+            val ay = ky + (200 * cos(shin)).toFloat()
             set(ankle, ax, ay)
             set(heel, ax + 10, ay + 10)
             set(toe, ax - 40, ay + 10)
         }
-        shin(BlazePose.LEFT_KNEE, BlazePose.LEFT_ANKLE, BlazePose.LEFT_HEEL, BlazePose.LEFT_FOOT_INDEX, kneeLeft)
-        shin(BlazePose.RIGHT_KNEE, BlazePose.RIGHT_ANKLE, BlazePose.RIGHT_HEEL, BlazePose.RIGHT_FOOT_INDEX, kneeRight)
+        leg(BlazePose.LEFT_HIP, BlazePose.LEFT_KNEE, BlazePose.LEFT_ANKLE, BlazePose.LEFT_HEEL, BlazePose.LEFT_FOOT_INDEX, hipFlexLeft, kneeLeft)
+        leg(BlazePose.RIGHT_HIP, BlazePose.RIGHT_KNEE, BlazePose.RIGHT_ANKLE, BlazePose.RIGHT_HEEL, BlazePose.RIGHT_FOOT_INDEX, hipFlexRight, kneeRight)
         return pts.map { p ->
             val jx = if (jitter > 0) (rnd.nextGaussian() * jitter).toFloat() else 0f
             val jy = if (jitter > 0) (rnd.nextGaussian() * jitter).toFloat() else 0f

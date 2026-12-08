@@ -5,19 +5,26 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HoldSegmenterTest {
-    /** Walk-in 0-2 s, left quad hold 2-6 s, switch 6-7.5 s, right quad hold 7.5-11 s, walk-out. */
+    /**
+     * Walk-in 0-2 s, left quad hold 2-6 s, switch 6-7.5 s, right quad hold 7.5-11 s, walk-out.
+     * Walking and switching move knees and hips of both legs, like a real body does.
+     */
     private fun quadStretchTrack(): PoseTrack {
         var seed = 0
         val frames = SyntheticPose.frames(0, 12_500) { t ->
             val s = t / 1000f
-            val (l, r) = when {
-                s < 2f -> 180f - 40f * kotlin.math.abs(kotlin.math.sin(s * 3f)) to 180f
-                s < 6f -> 40f to 178f
-                s < 7.5f -> (40f + (s - 6f) / 1.5f * 140f) to (178f - (s - 6f) / 1.5f * 138f)
-                s < 11f -> 178f to 40f
-                else -> 178f to 40f + (s - 11f) * 90f
+            val walk = kotlin.math.sin(s * 6f)
+            when {
+                s < 2f -> SyntheticPose.standing(150f + 25f * walk, 150f - 25f * walk, 1.5f, seed++, 15f * walk, -15f * walk)
+                s < 6f -> SyntheticPose.standing(40f, 178f, 1.5f, seed++)
+                s < 7.5f -> {
+                    val p = (s - 6f) / 1.5f
+                    val lift = 30f * kotlin.math.sin(p * Math.PI.toFloat())
+                    SyntheticPose.standing(40f + p * 138f, 178f - p * 138f, 1.5f, seed++, lift, lift)
+                }
+                s < 11f -> SyntheticPose.standing(178f, 40f, 1.5f, seed++)
+                else -> SyntheticPose.standing(150f + 25f * walk, 150f - 25f * walk, 1.5f, seed++, 15f * walk, -15f * walk)
             }
-            SyntheticPose.standing(l, r, jitter = 1.5f, seed = seed++)
         }
         return SyntheticPose.track(frames)
     }
@@ -31,8 +38,10 @@ class HoldSegmenterTest {
         assertEquals(Side.LEFT, first.side)
         assertEquals(Side.RIGHT, second.side)
         assertTrue("first starts ${first.startMs}", first.startMs in 1800L..2600L)
-        assertTrue("first ends ${first.endMs}", first.endMs in 5500L..6300L)
-        assertTrue("second starts ${second.startMs}", second.startMs in 7300L..8100L)
+        // Boundaries are good to about +-0.8 s: the 1 s stillness window and the release
+        // hysteresis keep a hold alive until several angles clearly move.
+        assertTrue("first ends ${first.endMs}", first.endMs in 5500L..7000L)
+        assertTrue("second starts ${second.startMs}", second.startMs in 7000L..8300L)
         assertTrue("second ends ${second.endMs}", second.endMs in 10_500L..11_300L)
         assertEquals(40f, first.mean(Angle.LEFT_KNEE), 3f)
     }

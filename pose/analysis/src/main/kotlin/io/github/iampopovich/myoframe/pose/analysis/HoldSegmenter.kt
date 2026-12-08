@@ -1,6 +1,5 @@
 package io.github.iampopovich.myoframe.pose.analysis
 
-import kotlin.math.abs
 import kotlin.math.sqrt
 
 /** A static position held long enough (stretch, plank, isometric). Times are video times. */
@@ -18,23 +17,38 @@ data class Hold(
 
 /**
  * Finds holds (spec 4.5 step 5): stretches of the video where the joint angles stay stable for at
- * least [minHoldMs]. Motion is the second-highest absolute angular speed over visible joint
- * angles, averaged over [windowMs]. A hold is also split when the posture drifts more than
- * [maxDriftDeg] (RMS over angles) from where it started: one long still run may contain two
- * different positions joined by a slow transition.
+ * least [minHoldMs].
+ *
+ * Stillness is measured as the spread of each angle in a sliding window ([windowMs]) after a short
+ * median filter, not as frame-to-frame speed: on a phone video the athlete is often ~300 px tall,
+ * a shin is ~70 px, and a few pixels of landmark jitter already give 40 deg/s of fake speed.
+ * The frame is still when the [motionRank]-th largest spread is at most [maxStdDeg] (with
+ * hysteresis up to [releaseStdDeg] once a hold has started): a real
+ * movement moves several angles together (knee and hip, shoulder and elbow), noise does not.
+ * A hold is also split when the posture drifts more than [maxDriftDeg] (RMS over angles) from
+ * where it started: one long still run may contain two positions joined by a slow transition.
  */
 class HoldSegmenter(
     private val minHoldMs: Long = 2000,
-    private val windowMs: Long = 600,
-    private val maxSpeedDegPerSec: Float = 25f,
-    private val maxDriftDeg: Float = 20f,
+    private val windowMs: Long = 1000,
+    private val maxStdDeg: Float = 10f,
+    private val releaseStdDeg: Float = 14f,
+    private val motionRank: Int = 3,
+    private val maxDriftDeg: Float = 30f,
     private val mergeGapMs: Long = 400,
     private val sideDiffDeg: Float = 25f,
 ) {
     fun segment(features: List<FeatureFrame>): List<Hold> {
         if (features.size < 2) return emptyList()
-        val speed = smoothedSpeed(features)
-        val still = BooleanArray(features.size) { speed[it] <= maxSpeedDegPerSec }
+        val motion = motion(features)
+        // Hysteresis: a hold starts below maxStdDeg but survives small adjustments up to
+        // releaseStdDeg (re-gripping the foot in a quad stretch is not the end of the stretch).
+        val still = BooleanArray(features.size)
+        var holding = false
+        for (k in motion.indices) {
+            holding = if (holding) motion[k] <= releaseStdDeg else motion[k] <= maxStdDeg
+            still[k] = holding
+        }
 
         val runs = mutableListOf<IntRange>()
         var i = 0
@@ -47,40 +61,32 @@ class HoldSegmenter(
         val merged = mergeShortGaps(runs, features)
         return merged
             .flatMap { splitOnDrift(it, features) }
+            .mapNotNull { trimToPosture(it, features) }
             .filter { features[it.last].timeMs - features[it.first].timeMs >= minHoldMs }
             .map { toHold(it, features) }
     }
 
-    private fun smoothedSpeed(features: List<FeatureFrame>): FloatArray {
+    /** Per frame: the [motionRank]-th largest windowed standard deviation over [motionAngles]. */
+    internal fun motion(features: List<FeatureFrame>): FloatArray {
         val n = features.size
-        val raw = FloatArray(n) { Float.POSITIVE_INFINITY }
-        for (k in 1 until n) {
-            val dt = (features[k].timeMs - features[k - 1].timeMs) / 1000f
-            if (dt <= 0f) continue
-            val speeds = jointAngles.mapNotNull { a ->
-                val v0 = features[k - 1][a]
-                val v1 = features[k][a]
-                if (v0.isNaN() || v1.isNaN()) null else abs(v1 - v0) / dt
-            }
-            // Need several visible angles to call a frame still; one visible elbow is not a pose.
-            // Second-fastest angle: one moving limb changes at least two angles (knee + ankle),
-            // while a single jittering point moves only one. A median would hide a moving leg.
-            if (speeds.size >= MIN_VISIBLE_ANGLES) raw[k] = speeds.sortedDescending()[1]
-        }
-        raw[0] = raw.getOrElse(1) { Float.POSITIVE_INFINITY }
+        val times = LongArray(n) { features[it].timeMs }
+        val series = motionAngles.map { a -> medianFilter(FloatArray(n) { features[it][a] }) }
         val half = windowMs / 2
-        return FloatArray(n) { k ->
-            val t = features[k].timeMs
-            var sum = 0f
-            var cnt = 0
-            var j = k
-            while (j >= 0 && t - features[j].timeMs <= half) { if (raw[j].isFinite()) { sum += raw[j]; cnt++ }; j-- }
-            j = k + 1
-            while (j < n && features[j].timeMs - t <= half) { if (raw[j].isFinite()) { sum += raw[j]; cnt++ }; j++ }
-            if (cnt == 0 || !raw[k].isFinite()) Float.POSITIVE_INFINITY else sum / cnt
+        val out = FloatArray(n) { Float.POSITIVE_INFINITY }
+        var lo = 0
+        var hi = 0
+        for (k in 0 until n) {
+            while (times[k] - times[lo] > half) lo++
+            while (hi + 1 < n && times[hi + 1] - times[k] <= half) hi++
+            val window = hi - lo + 1
+            val stds = series.mapNotNull { v -> std(v, lo, hi, minCount = (window * MIN_SAMPLE_SHARE).toInt().coerceAtLeast(3)) }
+            // Need several visible angles to judge a pose; one visible elbow is not a pose.
+            if (stds.size >= maxOf(motionRank, MIN_VISIBLE_ANGLES)) {
+                out[k] = stds.sortedDescending()[motionRank - 1]
+            }
         }
+        return out
     }
-
     private fun mergeShortGaps(runs: List<IntRange>, features: List<FeatureFrame>): List<IntRange> {
         val out = mutableListOf<IntRange>()
         for (r in runs) {
@@ -113,6 +119,22 @@ class HoldSegmenter(
         return parts
     }
 
+    /**
+     * Drops frames at both ends that are far from the hold's core posture (middle half): a slow
+     * transition passes the stillness test, so a drift split leaves half of it on each side.
+     */
+    private fun trimToPosture(range: IntRange, features: List<FeatureFrame>): IntRange? {
+        if (range.count() < 4) return range
+        val q = range.count() / 4
+        val core = meanOf((range.first + q)..(range.last - q), features)
+        val limit = maxDriftDeg * 2 / 3
+        var s = range.first
+        var e = range.last
+        while (s < e && rmsDiff(core, features[s].angles) > limit) s++
+        while (e > s && rmsDiff(core, features[e].angles) > limit) e--
+        return if (e > s) s..e else null
+    }
+
     private fun refFrames(features: List<FeatureFrame>, start: Int): Int {
         var k = start
         while (k + 1 < features.size && features[k + 1].timeMs - features[start].timeMs <= 500) k++
@@ -120,7 +142,12 @@ class HoldSegmenter(
     }
 
     private fun toHold(range: IntRange, features: List<FeatureFrame>): Hold {
-        val mean = meanOf(range, features)
+        // Posture from the core of the hold: its edges blend into the movement before and after.
+        val half = windowMs / 2
+        val start = features[range.first].timeMs + half
+        val end = features[range.last].timeMs - half
+        val core = range.filter { features[it].timeMs in start..end }
+        val mean = meanOf(if (core.size >= 3) core.first()..core.last() else range, features)
         return Hold(
             startMs = features[range.first].timeMs,
             endMs = features[range.last].timeMs,
@@ -142,8 +169,41 @@ class HoldSegmenter(
     }
 
     companion object {
-        private const val MIN_VISIBLE_ANGLES = 4
-        private val jointAngles = Angle.entries.filter { it != Angle.TORSO_LEAN }
+        private const val MIN_VISIBLE_ANGLES = 3
+        private const val MIN_SAMPLE_SHARE = 0.6f
+        private const val MEDIAN_RADIUS = 2
+
+        /** Ankles are left out: the foot points are the noisiest and add nothing to "is it still". */
+        private val motionAngles = listOf(
+            Angle.LEFT_KNEE, Angle.RIGHT_KNEE, Angle.LEFT_HIP, Angle.RIGHT_HIP,
+            Angle.LEFT_ELBOW, Angle.RIGHT_ELBOW, Angle.LEFT_SHOULDER, Angle.RIGHT_SHOULDER,
+        )
+
+        /** Median over +-[MEDIAN_RADIUS] frames, ignoring NaN; NaN if too few values. */
+        private fun medianFilter(v: FloatArray): FloatArray {
+            val buf = FloatArray(2 * MEDIAN_RADIUS + 1)
+            return FloatArray(v.size) { i ->
+                var c = 0
+                for (j in maxOf(0, i - MEDIAN_RADIUS)..minOf(v.lastIndex, i + MEDIAN_RADIUS)) {
+                    if (!v[j].isNaN()) buf[c++] = v[j]
+                }
+                if (c <= MEDIAN_RADIUS || v[i].isNaN()) Float.NaN else buf.copyOf(c).sorted()[c / 2]
+            }
+        }
+
+        private fun std(v: FloatArray, from: Int, to: Int, minCount: Int): Float? {
+            var sum = 0.0
+            var sq = 0.0
+            var c = 0
+            for (j in from..to) {
+                val x = v[j]
+                if (x.isNaN()) continue
+                sum += x; sq += x.toDouble() * x; c++
+            }
+            if (c < minCount) return null
+            val mean = sum / c
+            return kotlin.math.sqrt(maxOf(0.0, sq / c - mean * mean)).toFloat()
+        }
 
         internal fun meanOf(range: IntRange, features: List<FeatureFrame>): FloatArray {
             val size = Angle.entries.size
