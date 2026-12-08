@@ -6,6 +6,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import dagger.hilt.android.HiltAndroidApp
 import io.github.iampopovich.myoframe.catalog.search.LibraryIndex
+import io.github.iampopovich.myoframe.crash.CrashLog
 import io.github.iampopovich.myoframe.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -23,6 +24,7 @@ class MyoframeApp : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        CrashLog.install(this)
         // Parse the catalog and build the search index in the background right away:
         // by the time the user opens the library it is ready.
         appScope.launch {

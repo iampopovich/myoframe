@@ -31,6 +31,11 @@ import io.github.iampopovich.myoframe.feature.library.ExerciseDetailRoute
 import io.github.iampopovich.myoframe.feature.library.LibraryRoute
 import io.github.iampopovich.myoframe.feature.plan.PlanRoute
 import io.github.iampopovich.myoframe.feature.plan.RoutineRoute
+import io.github.iampopovich.myoframe.feature.settings.SettingsRoute
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.text.style.TextOverflow
 import io.github.iampopovich.myoframe.feature.record.RecordRoute
 import io.github.iampopovich.myoframe.feature.review.ReviewRoute
 import io.github.iampopovich.myoframe.feature.today.TodayRoute
@@ -66,17 +71,21 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
                         selected = dest == current,
                         onClick = { open(dest) },
                         icon = { Icon(dest.icon, contentDescription = null) },
-                        label = { Text(stringResource(dest.label)) },
+                        label = { Text(stringResource(dest.label), maxLines = 1, softWrap = false, overflow = TextOverflow.Clip) },
                     )
                 }
             }
         } else {
-            NavigationRail {
+            // Six items with labels do not fit a landscape phone height: only the selected item shows
+            // its label, and the rail still scrolls on very short screens.
+            // Scaffold already pads for the status bar; the rail's own insets would double it.
+            NavigationRail(Modifier.verticalScroll(rememberScrollState()), windowInsets = WindowInsets(0)) {
                 items { dest ->
                     NavigationRailItem(
                         selected = dest == current,
                         onClick = { open(dest) },
                         icon = { Icon(dest.icon, contentDescription = null) },
+                        alwaysShowLabel = false,
                         label = { Text(stringResource(dest.label)) },
                     )
                 }
@@ -121,6 +130,7 @@ private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavK
             TopLevel.Review -> ReviewRoute()
             TopLevel.Plan -> PlanRoute(onOpenRoutine = { backStack.add(RoutineKey(it)) })
             TopLevel.Body -> BodyRoute(onOpenLibrary = { m -> backStack.add(LibraryKey(m?.id)) })
+            TopLevel.Settings -> SettingsRoute()
         }
     }
     entry<LibraryKey> { key ->

@@ -195,4 +195,13 @@
     <string name="export_original">Исходный кадр</string>
     <string name="export_green">Накладка на зелёном (для монтажа, хромакей)</string>
     <string name="review_cancel_analysis">Остановить анализ</string>
+    <string name="tab_settings">Настройки</string>
+    <string name="crash_title">Журнал сбоев</string>
+    <string name="crash_hint">Если приложение упадёт, ошибка сохранится здесь, на телефоне. Никуда не отправляется: поделиться или сохранить журнал можно вручную.</string>
+    <string name="crash_none">Сбоев не было</string>
+    <string name="crash_save_all">Сохранить все</string>
+    <string name="crash_clear">Очистить</string>
+    <string name="crash_clear_q">Удалить все журналы сбоев?</string>
+    <string name="crash_saved">Журналы сохранены</string>
+    <string name="crash_save_failed">Не удалось сохранить файл</string>
 </resources>

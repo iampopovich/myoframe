@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccessibilityNew
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FitnessCenter
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -12,7 +13,7 @@ import androidx.navigation3.runtime.NavKey
 import io.github.iampopovich.myoframe.R
 import kotlinx.serialization.Serializable
 
-/** The five top-level screens (spec section 5). New features live inside them, not in new tabs. */
+/** Top-level screens: the five of spec section 5 plus Settings (Alex, 08.12.2026). */
 @Serializable
 enum class TopLevel(@StringRes val label: Int, val icon: ImageVector) : NavKey {
     Today(R.string.tab_today, Icons.Outlined.Today),
@@ -20,6 +21,7 @@ enum class TopLevel(@StringRes val label: Int, val icon: ImageVector) : NavKey {
     Review(R.string.tab_review, Icons.Outlined.VideoLibrary),
     Plan(R.string.tab_plan, Icons.Outlined.CalendarMonth),
     Body(R.string.tab_body, Icons.Outlined.AccessibilityNew),
+    Settings(R.string.tab_settings, Icons.Outlined.Settings),
 }
 /** Exercise library, optionally filtered by a muscle id. */
 @Serializable
