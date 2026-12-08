@@ -1,17 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Sprinter with pose joints (orange: the working muscle) inside a camera viewfinder. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Skeleton figure: head, torso, limbs (pose landmarks style) -->
-    <path
-        android:fillColor="#FF7CF5C4"
-        android:pathData="M54,30m-5,0a5,5 0,1 1,10 0a5,5 0,1 1,-10 0" />
-    <path
-        android:strokeColor="#FF7CF5C4"
-        android:strokeWidth="3.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:pathData="M54,38 L54,58 M54,42 L42,52 L38,62 M54,42 L66,50 L74,44 M54,58 L46,70 L44,80 M54,58 L64,68 L72,74" />
+    <path android:strokeColor="#FF7CF5C4" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M31,39 V31 H39 M69,31 H77 V39 M77,69 V77 H69 M39,77 H31 V69" />
+    <group android:pivotX="54" android:pivotY="53" android:scaleX="0.8" android:scaleY="0.8" android:translateY="1">
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M47,48 L42,56" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M57,42 L47,48" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M50,58 L44,70 L35,77" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="9" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M58,40 L50,58" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M62,61 L57,73 L62,74" />
+        <path android:strokeColor="#FFFF6B35" android:strokeWidth="8" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M50,58 L62,61" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="7" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M57,42 L66,50 L72,44" />
+        <path android:fillColor="#FFFFFFFF" android:pathData="M55.8,31a6.2,6.2 0,1 1,12.4,0a6.2,6.2 0,1 1,-12.4,0Z" />
+        <path android:fillColor="#FF7CF5C4" android:pathData="M63.9,50a2.1,2.1 0,1 1,4.2,0a2.1,2.1 0,1 1,-4.2,0Z" />
+        <path android:fillColor="#FF7CF5C4" android:pathData="M59.9,61a2.1,2.1 0,1 1,4.2,0a2.1,2.1 0,1 1,-4.2,0Z" />
+        <path android:fillColor="#FF7CF5C4" android:pathData="M41.9,70a2.1,2.1 0,1 1,4.2,0a2.1,2.1 0,1 1,-4.2,0Z" />
+        <path android:fillColor="#FF7CF5C4" android:pathData="M44.9,48a2.1,2.1 0,1 1,4.2,0a2.1,2.1 0,1 1,-4.2,0Z" />
+    </group>
 </vector>
