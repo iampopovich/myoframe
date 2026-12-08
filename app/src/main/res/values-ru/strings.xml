@@ -194,4 +194,5 @@
     <string name="export_horizontal">Горизонтально 16:9, камера следует за атлетом</string>
     <string name="export_original">Исходный кадр</string>
     <string name="export_green">Накладка на зелёном (для монтажа, хромакей)</string>
+    <string name="review_cancel_analysis">Остановить анализ</string>
 </resources>

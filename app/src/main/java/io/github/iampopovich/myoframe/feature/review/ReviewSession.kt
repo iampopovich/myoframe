@@ -71,6 +71,18 @@ class ReviewSession @Inject constructor(
         open(uri, start = true)
     }
 
+    /**
+     * Stops a running analysis (it can take minutes on a long video) and forgets the video, so
+     * it is not resumed or restored after a restart. Already stored poses stay in Room.
+     */
+    fun cancel() {
+        observer?.cancel()
+        observer = null
+        work.cancelUniqueWork(AnalysisWorker.UNIQUE)
+        prefs.edit { remove(KEY_LAST) }
+        _state.value = ReviewUiState.Empty
+    }
+
     private fun open(uri: Uri, start: Boolean) {
         observer?.cancel()
         _state.value = ReviewUiState.Analyzing(0f)

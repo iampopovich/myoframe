@@ -196,4 +196,5 @@
     <string name="export_horizontal">Horizontal 16:9, follows the athlete</string>
     <string name="export_original">Original frame</string>
     <string name="export_green">Overlay on green (for editing, chroma key)</string>
+    <string name="review_cancel_analysis">Stop analysis</string>
 </resources>

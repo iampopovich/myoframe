@@ -65,5 +65,7 @@ class ReviewViewModel @Inject constructor(
 
     fun exportPose() = session.exportPose()
 
+    fun cancelAnalysis() = session.cancel()
+
     fun selectRepSpec(id: String?) = session.selectRepSpec(id)
 }

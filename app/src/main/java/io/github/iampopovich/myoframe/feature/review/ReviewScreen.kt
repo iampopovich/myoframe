@@ -68,6 +68,7 @@ fun ReviewRoute(modifier: Modifier = Modifier, viewModel: ReviewViewModel = hilt
         onPickVideo = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
         onExportPose = viewModel::exportPose,
         onSelectRepSpec = viewModel::selectRepSpec,
+        onCancelAnalysis = viewModel::cancelAnalysis,
         export = export,
         onExportVideo = viewModel::exportVideo,
         onCancelExport = viewModel::cancelExport,
@@ -82,6 +83,7 @@ fun ReviewScreen(
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit = {},
+    onCancelAnalysis: () -> Unit = {},
     export: OverlayExporter.State = OverlayExporter.State.Idle,
     onExportVideo: (OverlayScene, ExportFormat) -> Unit = { _, _ -> },
     onCancelExport: () -> Unit = {},
@@ -96,6 +98,11 @@ fun ReviewScreen(
         is ReviewUiState.Analyzing -> Centered(modifier) {
             Text(stringResource(R.string.review_analyzing, (state.progress * 100).toInt()))
             LinearProgressIndicator(progress = { state.progress }, modifier = Modifier.widthIn(max = 320.dp).fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onCancelAnalysis) { Text(stringResource(R.string.review_cancel_analysis)) }
+                // Picking another video replaces the running analysis (unique work, REPLACE).
+                OutlinedButton(onClick = onPickVideo) { Text(stringResource(R.string.review_pick_other)) }
+            }
         }
         is ReviewUiState.Failed -> Centered(modifier) {
             Text(stringResource(R.string.review_failed, state.message), textAlign = TextAlign.Center)
