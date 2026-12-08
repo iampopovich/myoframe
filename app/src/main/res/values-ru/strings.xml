@@ -190,4 +190,8 @@
     <string name="export_saved">Сохранено в Movies/Myoframe</string>
     <string name="export_share">Поделиться</string>
     <string name="export_failed">Ошибка экспорта: %1$s</string>
+    <string name="export_vertical">Вертикально 9:16, камера следует за атлетом</string>
+    <string name="export_horizontal">Горизонтально 16:9, камера следует за атлетом</string>
+    <string name="export_original">Исходный кадр</string>
+    <string name="export_green">Накладка на зелёном (для монтажа, хромакей)</string>
 </resources>

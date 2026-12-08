@@ -14,7 +14,12 @@ import android.provider.MediaStore
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import android.graphics.Matrix
+import androidx.media3.common.Effect
 import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.MatrixTransformation
+import androidx.media3.effect.Presentation
+import androidx.media3.effect.TextureOverlay
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
@@ -55,11 +60,13 @@ class OverlayExporter @Inject constructor(@ApplicationContext private val contex
     private val main = Handler(Looper.getMainLooper())
     private var transformer: Transformer? = null
 
-    fun export(video: Uri, scene: OverlayScene) = main.post {
+    fun export(video: Uri, scene: OverlayScene, format: ExportFormat = ExportFormat.ORIGINAL) = main.post {
         if (_state.value is State.Running) return@post
         _state.value = State.Running(0f)
         val out = File(context.cacheDir, "export_${System.currentTimeMillis()}.mp4")
-        val renderer = OverlayRenderer(scene)
+        val renderer = OverlayRenderer(scene, solid = format == ExportFormat.GREEN_SCREEN)
+        val plan = format.aspect?.let { Reframe.plan(scene.track, it) }
+        val viewport = android.graphics.RectF()
         val w = scene.track.width.coerceAtLeast(2)
         val h = scene.track.height.coerceAtLeast(2)
         val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
@@ -67,20 +74,45 @@ class OverlayExporter @Inject constructor(@ApplicationContext private val contex
         // Same pixel size as the frame: Media3 draws the overlay full-frame then.
         val overlay = object : BitmapOverlay() {
             override fun getBitmap(presentationTimeUs: Long): Bitmap {
-                bitmap.eraseColor(Color.TRANSPARENT)
-                renderer.draw(canvas, w, h, presentationTimeUs / 1000)
+                // Green screen: an opaque key colour covers the video, only the overlay stays.
+                bitmap.eraseColor(if (format == ExportFormat.GREEN_SCREEN) KEY_GREEN else Color.TRANSPARENT)
+                val ms = presentationTimeUs / 1000
+                val vp = plan?.let { p ->
+                    val (cx, cy) = p.center(ms)
+                    val px = (cx + 1) / 2 * w; val py = (1 - cy) / 2 * h
+                    val hw = p.halfW * w / 2; val hh = p.halfH * h / 2
+                    viewport.apply { set(px - hw, py - hh, px + hw, py + hh) }
+                }
+                renderer.draw(canvas, w, h, ms, vp)
                 return bitmap
             }
         }
+        val effects = mutableListOf<Effect>(OverlayEffect(listOf<TextureOverlay>(overlay)))
+        if (plan != null) {
+            val aspect = format.aspect!!
+            // Overlay first (it matches the source frame), then the virtual camera: move the
+            // athlete to the centre and zoom, then crop to the output aspect.
+            val m = Matrix()
+            effects += MatrixTransformation { us ->
+                val (cx, cy) = plan.center(us / 1000)
+                m.reset()
+                m.postTranslate(-cx, -cy)
+                m.postScale(plan.zoom, plan.zoom)
+                m
+            }
+            val (ow, oh) = if (aspect < 1f) 1080 to 1920 else 1920 to 1080
+            effects += Presentation.createForWidthAndHeight(ow, oh, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+        }
         val item = EditedMediaItem.Builder(MediaItem.fromUri(video))
-            .setEffects(Effects(emptyList(), listOf<androidx.media3.common.Effect>(OverlayEffect(listOf<androidx.media3.effect.TextureOverlay>(overlay)))))
+            .setRemoveAudio(format == ExportFormat.GREEN_SCREEN)
+            .setEffects(Effects(emptyList(), effects))
             .build()
         val t = Transformer.Builder(context)
             .setVideoMimeType(MimeTypes.VIDEO_H264)
             .addListener(object : Transformer.Listener {
                 override fun onCompleted(composition: Composition, exportResult: ExportResult) {
                     transformer = null
-                    _state.value = runCatching { State.Done(publish(out)) }
+                    _state.value = runCatching { State.Done(publish(out, format)) }
                         .getOrElse { State.Failed(it.message ?: it.javaClass.simpleName) }
                     out.delete()
                 }
@@ -95,6 +127,10 @@ class OverlayExporter @Inject constructor(@ApplicationContext private val contex
         transformer = t
         t.start(item, out.absolutePath)
         pollProgress()
+    }
+
+    private companion object {
+        val KEY_GREEN = Color.rgb(0, 255, 0)
     }
 
     fun cancel() = main.post {
@@ -112,8 +148,8 @@ class OverlayExporter @Inject constructor(@ApplicationContext private val contex
         main.postDelayed(::pollProgress, 300)
     }
 
-    private fun publish(file: File): Uri {
-        val name = "myoframe_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".mp4"
+    private fun publish(file: File, format: ExportFormat): Uri {
+        val name = "myoframe_" + (if (format == ExportFormat.GREEN_SCREEN) "overlay_" else "") + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date()) + ".mp4"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val values = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, name)

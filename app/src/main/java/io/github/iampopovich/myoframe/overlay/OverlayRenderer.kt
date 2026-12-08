@@ -42,7 +42,8 @@ class OverlayScene(
  * arrows, an angle arc on the primary joint and an info card. Pure drawing, no allocation per
  * frame except text layout, so it runs for every exported frame.
  */
-class OverlayRenderer(private val scene: OverlayScene) {
+/** [solid]: no translucent card background (green-screen export: chroma key eats translucency). */
+class OverlayRenderer(private val scene: OverlayScene, solid: Boolean = false) {
     private val bone = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE }
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { strokeCap = Paint.Cap.ROUND; style = Paint.Style.STROKE }
@@ -50,10 +51,14 @@ class OverlayRenderer(private val scene: OverlayScene) {
     private val arrow = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val arc = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE }
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; isFakeBoldText = true }
-    private val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(150, 0, 0, 0) }
+    private val card = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(if (solid) 255 else 150, 0, 0, 0) }
     private val rect = RectF()
 
-    fun draw(canvas: Canvas, width: Int, height: Int, timeMs: Long) {
+    /**
+     * [viewport]: the part of the frame that ends up visible (export with a virtual camera), in
+     * frame pixels; the info card is pinned to its corner so the crop never cuts it off.
+     */
+    fun draw(canvas: Canvas, width: Int, height: Int, timeMs: Long, viewport: RectF? = null) {
         val frame = frameAt(scene.track, timeMs) ?: return
         val lms = frame.landmarks ?: return
         val unit = minOf(width, height) / 100f
@@ -91,7 +96,10 @@ class OverlayRenderer(private val scene: OverlayScene) {
         }
 
         // 4. Info card.
-        if (active != null && exercise != null) drawCard(canvas, unit, active, exercise, timeMs)
+        if (active != null && exercise != null) {
+            val vp = viewport ?: RectF(0f, 0f, width.toFloat(), height.toFloat())
+            drawCard(canvas, minOf(vp.width(), vp.height()) / 100f, vp.left, vp.top, active, exercise, timeMs)
+        }
     }
 
     private fun drawMuscle(canvas: Canvas, lms: List<Landmark>, w: Int, h: Int, unit: Float, m: Muscle, side: Side, stretched: Boolean, pulse: Float, index: Int) {
@@ -177,7 +185,7 @@ class OverlayRenderer(private val scene: OverlayScene) {
         canvas.drawText("$deg°", tx, ty, text)
     }
 
-    private fun drawCard(canvas: Canvas, unit: Float, active: Pair<SpecResult, SegmentResult>, exercise: Exercise, timeMs: Long) {
+    private fun drawCard(canvas: Canvas, unit: Float, ox: Float, oy: Float, active: Pair<SpecResult, SegmentResult>, exercise: Exercise, timeMs: Long) {
         val (result, seg) = active
         val name = scene.exerciseName(exercise)
         val detail = if (result.spec.kind.name == "hold") {
@@ -193,13 +201,13 @@ class OverlayRenderer(private val scene: OverlayScene) {
         text.textSize = unit * 3.4f
         val line2 = detail + score
         val wCard = maxOf(line1W, text.measureText(line2)) + unit * 4
-        rect.set(unit * 2, unit * 2, unit * 2 + wCard, unit * 15)
+        rect.set(ox + unit * 2, oy + unit * 2, ox + unit * 2 + wCard, oy + unit * 15)
         canvas.drawRoundRect(rect, unit * 2, unit * 2, card)
         text.textSize = unit * 4.2f
-        canvas.drawText(name, unit * 4, unit * 7.5f, text)
+        canvas.drawText(name, ox + unit * 4, oy + unit * 7.5f, text)
         text.textSize = unit * 3.4f
         text.color = statusColor(seg)
-        canvas.drawText(line2, unit * 4, unit * 12.5f, text)
+        canvas.drawText(line2, ox + unit * 4, oy + unit * 12.5f, text)
         text.color = Color.WHITE
     }
 

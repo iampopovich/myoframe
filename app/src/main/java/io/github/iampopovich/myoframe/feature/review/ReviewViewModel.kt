@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.iampopovich.myoframe.overlay.ExportFormat
 import io.github.iampopovich.myoframe.overlay.OverlayExporter
 import io.github.iampopovich.myoframe.overlay.OverlayScene
 import io.github.iampopovich.myoframe.pose.IncomingVideos
@@ -43,9 +44,9 @@ class ReviewViewModel @Inject constructor(
 ) : ViewModel() {
     val exportState: StateFlow<OverlayExporter.State> = exporter.state
 
-    fun exportVideo(scene: OverlayScene) {
+    fun exportVideo(scene: OverlayScene, format: ExportFormat) {
         val ready = state.value as? ReviewUiState.Ready ?: return
-        exporter.export(ready.videoUri, scene)
+        exporter.export(ready.videoUri, scene, format)
     }
 
     fun cancelExport() = exporter.cancel()

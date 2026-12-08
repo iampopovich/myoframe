@@ -192,4 +192,8 @@
     <string name="export_saved">Saved to Movies/Myoframe</string>
     <string name="export_share">Share</string>
     <string name="export_failed">Export failed: %1$s</string>
+    <string name="export_vertical">Vertical 9:16, follows the athlete</string>
+    <string name="export_horizontal">Horizontal 16:9, follows the athlete</string>
+    <string name="export_original">Original frame</string>
+    <string name="export_green">Overlay on green (for editing, chroma key)</string>
 </resources>

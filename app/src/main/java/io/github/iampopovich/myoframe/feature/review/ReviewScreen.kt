@@ -42,7 +42,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.ui.platform.LocalContext
 import io.github.iampopovich.myoframe.catalog.ui.CatalogLabels
 import io.github.iampopovich.myoframe.catalog.ui.catalogLanguage
+import io.github.iampopovich.myoframe.overlay.ExportFormat
 import io.github.iampopovich.myoframe.overlay.OverlayExporter
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import io.github.iampopovich.myoframe.overlay.OverlayScene
 import io.github.iampopovich.myoframe.pose.analysis.Angle
 import io.github.iampopovich.myoframe.pose.analysis.Hold
@@ -78,7 +83,7 @@ fun ReviewScreen(
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit = {},
     export: OverlayExporter.State = OverlayExporter.State.Idle,
-    onExportVideo: (OverlayScene) -> Unit = {},
+    onExportVideo: (OverlayScene, ExportFormat) -> Unit = { _, _ -> },
     onCancelExport: () -> Unit = {},
     onDismissExport: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -107,7 +112,7 @@ private fun ReadyContent(
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit,
     export: OverlayExporter.State,
-    onExportVideo: (OverlayScene) -> Unit,
+    onExportVideo: (OverlayScene, ExportFormat) -> Unit,
     onCancelExport: () -> Unit,
     onDismissExport: () -> Unit,
     modifier: Modifier = Modifier,
@@ -145,7 +150,7 @@ private fun ReadyContent(
         }
         val details = @Composable { m: Modifier ->
             Column(m) {
-                ExportBar(export, onExport = { onExportVideo(scene) }, onCancelExport, onDismissExport)
+                ExportBar(export, onExport = { onExportVideo(scene, it) }, onCancelExport, onDismissExport)
                 AnalysisDetails(state, onSeek = { seekTo.longValue = it }, onPickVideo, onExportPose, onSelectRepSpec, Modifier.weight(1f).fillMaxWidth())
             }
         }
@@ -241,10 +246,35 @@ private fun HoldRow(number: Int, hold: Hold, onClick: () -> Unit, modifier: Modi
 }
 
 @Composable
-private fun ExportBar(state: OverlayExporter.State, onExport: () -> Unit, onCancel: () -> Unit, onDismiss: () -> Unit) {
+private fun ExportBar(state: OverlayExporter.State, onExport: (ExportFormat) -> Unit, onCancel: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current
+    var choosing by remember { mutableStateOf(false) }
+    if (choosing) {
+        AlertDialog(
+            onDismissRequest = { choosing = false },
+            title = { Text(stringResource(R.string.export_video)) },
+            text = {
+                Column {
+                    listOf(
+                        ExportFormat.VERTICAL to R.string.export_vertical,
+                        ExportFormat.HORIZONTAL to R.string.export_horizontal,
+                        ExportFormat.ORIGINAL to R.string.export_original,
+                        ExportFormat.GREEN_SCREEN to R.string.export_green,
+                    ).forEach { (f, label) ->
+                        Text(
+                            stringResource(label),
+                            style = MaterialTheme.typography.bodyLarge,
+                            modifier = Modifier.fillMaxWidth().clickable { choosing = false; onExport(f) }.padding(vertical = 12.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     when (state) {
-        OverlayExporter.State.Idle -> OutlinedButton(onClick = onExport, modifier = Modifier.fillMaxWidth()) {
+        OverlayExporter.State.Idle -> OutlinedButton(onClick = { choosing = true }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.export_video))
         }
         is OverlayExporter.State.Running -> Row(verticalAlignment = Alignment.CenterVertically) {
