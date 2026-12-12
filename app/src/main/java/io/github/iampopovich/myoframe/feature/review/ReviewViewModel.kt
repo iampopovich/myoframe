@@ -30,6 +30,8 @@ sealed interface ReviewUiState {
         val repSpec: String? = null,
         val repOptions: List<String> = emptyList(),
         val exercises: Map<String, Exercise> = emptyMap(),
+        /** The chosen exercise needs a denser analysis than the stored one (fps), else null. */
+        val neededFps: Float? = null,
     ) : ReviewUiState
     data class Failed(val message: String) : ReviewUiState
 }
@@ -68,4 +70,5 @@ class ReviewViewModel @Inject constructor(
     fun cancelAnalysis() = session.cancel()
 
     fun selectRepSpec(id: String?) = session.selectRepSpec(id)
+    fun reanalyze() = session.reanalyze()
 }

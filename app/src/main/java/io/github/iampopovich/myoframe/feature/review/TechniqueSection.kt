@@ -56,6 +56,19 @@ fun RepSpecChooser(state: ReviewUiState.Ready, onSelect: (String?) -> Unit) {
     }
 }
 
+/** The chosen exercise is too fast for the stored analysis (jump rope at 15 fps): offer a re-run. */
+@Composable
+fun FpsHint(state: ReviewUiState.Ready, onReanalyze: () -> Unit) {
+    val fps = state.neededFps ?: return
+    Column(Modifier.padding(vertical = 4.dp)) {
+        Text(
+            stringResource(R.string.technique_needs_fps, state.analysis.raw.fps.toInt(), fps.toInt()),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedButton(onClick = onReanalyze) { Text(stringResource(R.string.technique_reanalyze, fps.toInt())) }
+    }
+}
+
 @Composable
 fun TechniqueCard(result: SpecResult, state: ReviewUiState.Ready, onSeek: (Long) -> Unit) {
     val lang = if (Locale.getDefault().language == "ru") "ru" else "en"
@@ -95,7 +108,13 @@ fun TechniqueCard(result: SpecResult, state: ReviewUiState.Ready, onSeek: (Long)
 private fun MetricChip(m: MetricResult) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Dot(m.status)
-        val value = if (m.value.isNaN()) stringResource(R.string.technique_not_rated) else "%.0f%s".format(m.value, if (m.unit == "s") " s" else m.unit)
+        val value = when {
+            m.value.isNaN() -> stringResource(R.string.technique_not_rated)
+            m.unit == "s" -> "%.0f s".format(m.value)
+            // Positions in torso lengths (wrist above the shoulder): one decimal, signed.
+            m.unit == "torso" -> "%+.1f %s".format(m.value, stringResource(R.string.unit_torso))
+            else -> "%.0f%s".format(m.value, m.unit)
+        }
         val low = if (m.lowCoverage && !m.value.isNaN()) " (${stringResource(R.string.technique_few_frames)})" else ""
         Text(" ${metricLabel(m.id)} $value$low", style = MaterialTheme.typography.bodySmall)
     }
@@ -131,5 +150,22 @@ private fun metricLabel(id: String): String = when (id) {
     "back_knee" -> stringResource(R.string.metric_back_knee)
     "ankle" -> stringResource(R.string.metric_ankle)
     "standing_knee" -> stringResource(R.string.metric_standing_knee)
+    "arm_balance", "balance" -> stringResource(R.string.metric_balance)
+    "overhead" -> stringResource(R.string.metric_overhead)
+    "back_lean" -> stringResource(R.string.metric_back_lean)
+    "back" -> stringResource(R.string.metric_back)
+    "extension" -> stringResource(R.string.metric_extension)
+    "elbow_drift" -> stringResource(R.string.metric_elbow_drift)
+    "height" -> stringResource(R.string.metric_height)
+    "arms" -> stringResource(R.string.metric_arms)
+    "range" -> stringResource(R.string.metric_range)
+    "jumps" -> stringResource(R.string.metric_jumps)
+    "cadence" -> stringResource(R.string.metric_cadence)
+    "knee_bend" -> stringResource(R.string.metric_knee_bend)
+    "bout_time" -> stringResource(R.string.metric_bout_time)
+    "knee_angle" -> stringResource(R.string.metric_knee_angle)
+    "legs_level", "level" -> stringResource(R.string.metric_level)
+    "shoulders" -> stringResource(R.string.metric_shoulders)
+    "sway" -> stringResource(R.string.metric_sway)
     else -> id
 }

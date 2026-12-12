@@ -68,6 +68,7 @@ fun ReviewRoute(modifier: Modifier = Modifier, viewModel: ReviewViewModel = hilt
         onPickVideo = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
         onExportPose = viewModel::exportPose,
         onSelectRepSpec = viewModel::selectRepSpec,
+        onReanalyze = viewModel::reanalyze,
         onCancelAnalysis = viewModel::cancelAnalysis,
         export = export,
         onExportVideo = viewModel::exportVideo,
@@ -83,6 +84,7 @@ fun ReviewScreen(
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit = {},
+    onReanalyze: () -> Unit = {},
     onCancelAnalysis: () -> Unit = {},
     export: OverlayExporter.State = OverlayExporter.State.Idle,
     onExportVideo: (OverlayScene, ExportFormat) -> Unit = { _, _ -> },
@@ -108,7 +110,7 @@ fun ReviewScreen(
             Text(stringResource(R.string.review_failed, state.message), textAlign = TextAlign.Center)
             Button(onClick = onPickVideo) { Text(stringResource(R.string.review_pick_video)) }
         }
-        is ReviewUiState.Ready -> ReadyContent(state, onPickVideo, onExportPose, onSelectRepSpec, export, onExportVideo, onCancelExport, onDismissExport, modifier)
+        is ReviewUiState.Ready -> ReadyContent(state, onPickVideo, onExportPose, onSelectRepSpec, onReanalyze, export, onExportVideo, onCancelExport, onDismissExport, modifier)
     }
 }
 
@@ -118,6 +120,7 @@ private fun ReadyContent(
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit,
+    onReanalyze: () -> Unit,
     export: OverlayExporter.State,
     onExportVideo: (OverlayScene, ExportFormat) -> Unit,
     onCancelExport: () -> Unit,
@@ -158,7 +161,7 @@ private fun ReadyContent(
         val details = @Composable { m: Modifier ->
             Column(m) {
                 ExportBar(export, onExport = { onExportVideo(scene, it) }, onCancelExport, onDismissExport)
-                AnalysisDetails(state, onSeek = { seekTo.longValue = it }, onPickVideo, onExportPose, onSelectRepSpec, Modifier.weight(1f).fillMaxWidth())
+                AnalysisDetails(state, onSeek = { seekTo.longValue = it }, onPickVideo, onExportPose, onSelectRepSpec, onReanalyze, Modifier.weight(1f).fillMaxWidth())
             }
         }
         if (wide) {
@@ -182,6 +185,7 @@ private fun AnalysisDetails(
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit,
+    onReanalyze: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val analysis = state.analysis
@@ -200,6 +204,7 @@ private fun AnalysisDetails(
             item {
                 Text(stringResource(R.string.technique_title), style = MaterialTheme.typography.titleMedium)
                 RepSpecChooser(state, onSelectRepSpec)
+                FpsHint(state, onReanalyze)
             }
             items(state.technique, key = { it.spec.exercise }) { TechniqueCard(it, state, onSeek) }
             if (state.technique.isEmpty()) item { Text(stringResource(R.string.technique_none), style = MaterialTheme.typography.bodySmall) }

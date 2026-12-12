@@ -1,0 +1,67 @@
+{
+ "exercise": "rope_jumping",
+ "kind": "reps",
+ "view": [
+  "side",
+  "front"
+ ],
+ "primary": {
+  "joint": "hip_lift"
+ },
+ "rep": {
+  "mode": "cycle",
+  "require": [
+   {
+    "expr": "mean(torso)",
+    "cond": "<25"
+   },
+   {
+    "expr": "mean(knee)",
+    "cond": ">130"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "jumps",
+   "expr": "cycles(hip_lift)",
+   "unit": ""
+  },
+  {
+   "id": "cadence",
+   "expr": "cadence(hip_lift)",
+   "good": ">=100",
+   "warn": ">=70",
+   "unit": "/min"
+  },
+  {
+   "id": "knee_bend",
+   "expr": "min(knee)",
+   "good": ">=140",
+   "warn": ">=125"
+  },
+  {
+   "id": "bout_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "cadence.warn": {
+   "en": "Speed up: about 100-140 jumps a minute",
+   "ru": "Быстрее: около 100-140 прыжков в минуту"
+  },
+  "cadence.bad": {
+   "en": "Slow pace: low, quick hops",
+   "ru": "Медленный темп: прыгай низко и часто"
+  },
+  "knee_bend.warn": {
+   "en": "Bend the knees less, jump from the ankles",
+   "ru": "Меньше сгибай колени, прыгай от голеностопа"
+  },
+  "knee_bend.bad": {
+   "en": "Deep knee bend on every jump wastes energy",
+   "ru": "Глубокий присед на каждом прыжке тратит силы"
+  }
+ }
+}

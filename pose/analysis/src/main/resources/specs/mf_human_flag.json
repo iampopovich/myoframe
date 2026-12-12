@@ -1,0 +1,97 @@
+{
+ "exercise": "mf_human_flag",
+ "kind": "hold",
+ "view": [
+  "front"
+ ],
+ "primary": {
+  "joint": "torso",
+  "side": "visible"
+ },
+ "hold": {
+  "targetS": 10,
+  "pose": [
+   {
+    "expr": "mean(torso)",
+    "cond": "55..125"
+   },
+   {
+    "expr": "mean(leg_lean)",
+    "cond": "55..125"
+   },
+   {
+    "expr": "mean(hip)",
+    "cond": ">150"
+   },
+   {
+    "expr": "top(wrist_rise)",
+    "cond": ">0.3"
+   },
+   {
+    "expr": "bottom(wrist_rise)",
+    "cond": "<-0.2"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "hold_time",
+   "expr": "duration()",
+   "good": ">=10",
+   "warn": ">=5",
+   "unit": "s"
+  },
+  {
+   "id": "level",
+   "expr": "mean(torso)",
+   "good": "80..100",
+   "warn": "65..115"
+  },
+  {
+   "id": "body_line",
+   "expr": "mean(hip)",
+   "good": ">=165",
+   "warn": ">=155"
+  },
+  {
+   "id": "stability",
+   "expr": "std(torso)",
+   "good": "<=3",
+   "warn": "<=6"
+  }
+ ],
+ "cues": {
+  "hold_time.warn": {
+   "en": "Aim for 10 s",
+   "ru": "Цель — 10 секунд"
+  },
+  "hold_time.bad": {
+   "en": "Short hold",
+   "ru": "Короткое удержание"
+  },
+  "level.warn": {
+   "en": "Lift the legs to horizontal",
+   "ru": "Подними ноги до горизонтали"
+  },
+  "level.bad": {
+   "en": "The body hangs at an angle: train the flag with bent legs or higher",
+   "ru": "Корпус висит под углом: тренируй флаг с согнутыми ногами или выше"
+  },
+  "body_line.warn": {
+   "en": "Hips leave the line",
+   "ru": "Таз выходит из линии"
+  },
+  "body_line.bad": {
+   "en": "Hips sag: squeeze the side and glutes",
+   "ru": "Таз провисает: напряги бок и ягодицы"
+  },
+  "stability.warn": {
+   "en": "Some shaking",
+   "ru": "Есть дрожь"
+  },
+  "stability.bad": {
+   "en": "The body swings",
+   "ru": "Корпус раскачивается"
+  }
+ }
+}

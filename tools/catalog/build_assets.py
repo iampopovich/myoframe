@@ -169,6 +169,7 @@ RU = {
     "Superman": "Супермен", "Side Bridge": "Боковая планка", "Dumbbell Step Ups": "Зашагивания с гантелями",
     "Cable Crossover": "Сведение рук в кроссовере", "Straight-Arm Dumbbell Pullover": "Пуловер с гантелью",
     "Upright Barbell Row": "Тяга штанги к подбородку", "Arnold Dumbbell Press": "Жим Арнольда",
+    "Barbell Shoulder Press": "Жим штанги сидя", "Dumbbell Shoulder Press": "Жим гантелей сидя",
 }
 
 
@@ -236,6 +237,92 @@ OWN = [
             "ru": ["Встаньте прямо на одну ногу.", "Подтяните второе колено к груди двумя руками.",
                    "Опорная нога прямая, спина длинная.", "Удерживайте 20-40 с, смените ногу."]},
         "muscles": [("glutes", "stretched", 1.0), ("lower_back", "stretched", 0.5), ("hamstrings", "stretched", 0.3)],
+    },
+    # ------------------------------------------------ calisthenics holds (M5c)
+    {
+        "id": "mf_wall_sit", "name": {"en": "Wall sit", "ru": "Стульчик у стены"},
+        "category": "strength", "equipment": "body only", "level": "beginner", "force": "static", "mechanic": None,
+        "instructions": {
+            "en": ["Stand with the back against a wall, feet a step forward.", "Slide down until the thighs are parallel to the floor, knees at 90°.",
+                   "Keep the back flat on the wall and the knees above the ankles.", "Hold 30-60 s."],
+            "ru": ["Встаньте спиной к стене, стопы на шаг вперёд.", "Опуститесь, пока бёдра не станут параллельны полу, колени под 90°.",
+                   "Спина прижата к стене, колени над щиколотками.", "Удерживайте 30-60 с."]},
+        "muscles": [("quads", "prime", 1.0), ("glutes", "synergist", 0.5), ("calves", "stabilizer", 0.3)],
+    },
+    {
+        "id": "mf_l_sit", "name": {"en": "L-sit", "ru": "Уголок (L-sit)"},
+        "category": "strength", "equipment": "body only", "level": "intermediate", "force": "static", "mechanic": None,
+        "instructions": {
+            "en": ["Sit between parallettes or on the floor, hands next to the hips.", "Lock the elbows, push the floor away and lift the hips.",
+                   "Raise straight legs to horizontal, toes pointed.", "Hold 5-20 s. Easier: tuck the knees."],
+            "ru": ["Сядьте между параллетсами или на пол, ладони у бёдер.", "Выпрямите локти, оттолкните пол и поднимите таз.",
+                   "Поднимите прямые ноги до горизонтали, носки натянуты.", "Удерживайте 5-20 с. Проще: колени к груди."]},
+        "muscles": [("abs", "prime", 1.0), ("hip_flexors", "prime", 0.8), ("triceps", "synergist", 0.6),
+                    ("quads", "stabilizer", 0.4), ("front_delts", "stabilizer", 0.4), ("hamstrings", "stretched", 0.4)],
+    },
+    {
+        "id": "mf_human_flag", "name": {"en": "Human flag", "ru": "Флажок"},
+        "category": "strength", "equipment": "other", "level": "expert", "force": "static", "mechanic": None,
+        "instructions": {
+            "en": ["Grip a vertical pole: top hand overhand, bottom hand below at shoulder width or wider.",
+                   "Pull with the top arm, push with the bottom arm, lock both elbows.",
+                   "Lift the body sideways to horizontal, legs together.", "Hold 3-10 s. Easier: bent legs or straddle."],
+            "ru": ["Возьмитесь за вертикальную опору: верхняя рука хватом сверху, нижняя ниже на ширине плеч или шире.",
+                   "Верхней рукой тяните, нижней толкайте, локти прямые.",
+                   "Поднимите корпус боком до горизонтали, ноги вместе.", "Удерживайте 3-10 с. Проще: согнутые ноги или ноги врозь."]},
+        "muscles": [("lats", "prime", 1.0), ("side_delts", "prime", 0.8), ("abs", "synergist", 0.8),
+                    ("triceps", "synergist", 0.5), ("forearms", "stabilizer", 0.5), ("glutes", "stabilizer", 0.3)],
+    },
+    {
+        "id": "mf_bridge", "name": {"en": "Bridge (wheel)", "ru": "Мостик"},
+        "category": "strength", "equipment": "body only", "level": "intermediate", "force": "static", "mechanic": None,
+        "instructions": {
+            "en": ["Lie on the back, feet flat near the hips, hands by the ears, fingers to the feet.",
+                   "Push through hands and feet, lift the hips and the chest.", "Straighten the arms, push the chest towards the wall behind you.",
+                   "Hold 10-30 s, come down slowly."],
+            "ru": ["Лягте на спину, стопы у таза, ладони у ушей пальцами к стопам.",
+                   "Оттолкнитесь руками и ногами, поднимите таз и грудь.", "Выпрямите руки, тянитесь грудью к стене за спиной.",
+                   "Удерживайте 10-30 с, опускайтесь медленно."]},
+        "muscles": [("lower_back", "prime", 1.0), ("glutes", "synergist", 0.7), ("triceps", "synergist", 0.5),
+                    ("abs", "stretched", 0.8), ("hip_flexors", "stretched", 0.8), ("chest", "stretched", 0.6),
+                    ("front_delts", "stretched", 0.6)],
+    },
+    {
+        "id": "mf_handstand", "name": {"en": "Handstand", "ru": "Стойка на руках"},
+        "category": "strength", "equipment": "body only", "level": "intermediate", "force": "static", "mechanic": None,
+        "instructions": {
+            "en": ["Hands shoulder-width on the floor, kick up to the wall or free balance.",
+                   "Lock the elbows, push the floor away, shoulders to the ears.",
+                   "Wrists, shoulders, hips and ankles in one line, ribs in, glutes tight.", "Balance with the fingers. Hold 10-60 s."],
+            "ru": ["Ладони на ширине плеч, выход махом к стене или в свободный баланс.",
+                   "Локти прямые, отталкивайте пол, плечи к ушам.",
+                   "Запястья, плечи, таз и щиколотки на одной линии, рёбра внутрь, ягодицы сжаты.", "Балансируйте пальцами. Удерживайте 10-60 с."]},
+        "muscles": [("front_delts", "prime", 1.0), ("side_delts", "synergist", 0.6), ("triceps", "synergist", 0.7),
+                    ("traps", "synergist", 0.5), ("abs", "stabilizer", 0.5), ("forearms", "stabilizer", 0.5)],
+    },
+    {
+        "id": "mf_front_lever", "name": {"en": "Front lever", "ru": "Передний вис"},
+        "category": "strength", "equipment": "other", "level": "expert", "force": "static", "mechanic": None,
+        "instructions": {
+            "en": ["Hang from a bar, arms straight.", "Pull the bar down with straight arms, lean back and lift the body.",
+                   "Body horizontal and straight, face up.", "Hold 3-10 s. Easier: tuck, advanced tuck, straddle."],
+            "ru": ["Повисните на перекладине на прямых руках.", "Давите перекладину вниз прямыми руками, отклонитесь назад и поднимите тело.",
+                   "Тело горизонтально и прямо, лицом вверх.", "Удерживайте 3-10 с. Проще: группировка, продвинутая группировка, ноги врозь."]},
+        "muscles": [("lats", "prime", 1.0), ("abs", "synergist", 0.8), ("middle_back", "synergist", 0.5),
+                    ("rear_delts", "synergist", 0.4), ("forearms", "stabilizer", 0.5), ("glutes", "stabilizer", 0.3)],
+    },
+    {
+        "id": "mf_back_lever", "name": {"en": "Back lever", "ru": "Задний вис"},
+        "category": "strength", "equipment": "other", "level": "intermediate", "force": "static", "mechanic": None,
+        "instructions": {
+            "en": ["From a hang, tuck and rotate backwards through the arms (skin the cat).",
+                   "Extend the body behind the arms to horizontal, face down.", "Arms straight, body straight, glutes tight.",
+                   "Hold 3-10 s. Easier: tuck or straddle. Go slowly: the biceps and shoulders take a big stretch."],
+            "ru": ["Из виса сгруппируйтесь и проверните тело назад между руками (выкрут).",
+                   "Выпрямите тело за руками до горизонтали, лицом вниз.", "Руки прямые, тело прямое, ягодицы сжаты.",
+                   "Удерживайте 3-10 с. Проще: группировка или ноги врозь. Осваивайте медленно: бицепс и плечи сильно растягиваются."]},
+        "muscles": [("lats", "prime", 0.8), ("chest", "synergist", 0.6), ("biceps", "synergist", 0.7),
+                    ("lower_back", "synergist", 0.6), ("abs", "stabilizer", 0.5), ("front_delts", "stretched", 0.8)],
     },
 ]
 

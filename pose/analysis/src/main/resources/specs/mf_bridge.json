@@ -1,0 +1,87 @@
+{
+ "exercise": "mf_bridge",
+ "kind": "hold",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "hip",
+  "side": "visible"
+ },
+ "hold": {
+  "targetS": 20,
+  "pose": [
+   {
+    "expr": "mean(torso)",
+    "cond": "100..165"
+   },
+   {
+    "expr": "mean(knee)",
+    "cond": "55..135"
+   },
+   {
+    "expr": "mean(elbow)",
+    "cond": ">130"
+   },
+   {
+    "expr": "mean(hip)",
+    "cond": ">130"
+   },
+   {
+    "expr": "top(wrist_rise)",
+    "cond": "<-0.5"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "hold_time",
+   "expr": "duration()",
+   "good": ">=20",
+   "warn": ">=10",
+   "unit": "s"
+  },
+  {
+   "id": "arms",
+   "expr": "mean(elbow)",
+   "good": ">=165",
+   "warn": ">=150"
+  },
+  {
+   "id": "knees",
+   "expr": "mean(knee)"
+  },
+  {
+   "id": "stability",
+   "expr": "std(hip)",
+   "good": "<=3",
+   "warn": "<=6"
+  }
+ ],
+ "cues": {
+  "hold_time.warn": {
+   "en": "Aim for 20 s",
+   "ru": "Цель — 20 секунд"
+  },
+  "hold_time.bad": {
+   "en": "Short hold",
+   "ru": "Короткое удержание"
+  },
+  "arms.warn": {
+   "en": "Straighten the arms more",
+   "ru": "Выпрями руки сильнее"
+  },
+  "arms.bad": {
+   "en": "Arms bent: the shoulders do not open",
+   "ru": "Руки согнуты: плечи не раскрываются"
+  },
+  "stability.warn": {
+   "en": "Some shaking",
+   "ru": "Есть дрожь"
+  },
+  "stability.bad": {
+   "en": "The hips move a lot",
+   "ru": "Таз заметно гуляет"
+  }
+ }
+}

@@ -70,17 +70,18 @@ class SpecEngineTest {
         assertTrue(r.segments.isEmpty())
     }
 
-    /** The stretch video has no squats: picking squat must not invent reps. */
+    /** The stretch video has no reps at all: no rep spec may invent them. */
     @Test
     fun `no squats in the stretch fixture`() {
         val file = System.getProperty("myoframe.fixtures")?.let { File(it, "stretch_20261207.pose.json") }
         assumeTrue(file != null && file.exists())
         val a = PoseAnalyzer().analyze(PoseTrackJson.decode(file!!.readText()))
-        listOf("bodyweight_squat", "pushups", "pullups").forEach { id ->
+        val found = specs.values.filter { it.kind == TechniqueSpec.Kind.reps }.map { it.exercise }.mapNotNull { id ->
             val r = SpecEngine.evaluate(specs.getValue(id), a.features, a.holds)
             println("$id: ${r.segments.map { "%.1f".format(it.startMs / 1000f) }}")
-            assertTrue("$id found ${r.segments.size}", r.segments.isEmpty())
+            if (r.segments.isEmpty()) null else "$id x${r.segments.size}"
         }
+        assertTrue("false reps: $found", found.isEmpty())
     }
 
     @Test

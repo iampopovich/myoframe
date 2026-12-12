@@ -3,6 +3,8 @@ package io.github.iampopovich.myoframe.pose.analysis.spec
 import io.github.iampopovich.myoframe.pose.analysis.Angle
 import io.github.iampopovich.myoframe.pose.analysis.FeatureFrame
 import io.github.iampopovich.myoframe.pose.analysis.Hold
+import io.github.iampopovich.myoframe.pose.analysis.OscillationCounter
+import io.github.iampopovich.myoframe.pose.analysis.Rep
 import io.github.iampopovich.myoframe.pose.analysis.RepCounter
 import io.github.iampopovich.myoframe.pose.analysis.Side
 import kotlin.math.abs
@@ -62,9 +64,14 @@ object SpecEngine {
         val rule = spec.rep ?: return emptyList()
         val side = chooseSide(spec.primary, features)
         val angle = angleOf(spec.primary.joint, side) ?: return emptyList()
+        if (rule.mode == "cycle") return cycleBouts(features, angle, side).filter { (range, s) ->
+            val slice = features.slice(range)
+            rule.require.all { c -> Condition.parse(c.cond).test(eval(c.expr, slice, s)) }
+        }
         val down = Condition.parse(rule.down).limit
         val up = Condition.parse(rule.up).limit
-        val reps = RepCounter(down, up).count(features, angle).map { indexRange(features, it.startMs, it.endMs) }
+        val reps = RepCounter(down, up, fromTop = rule.start != "bottom").count(features, angle)
+            .map { indexRange(features, it.startMs, it.endMs) }
         // A rep ends exactly at the "up" threshold; the top (lockout) lies between reps. Extend each
         // rep to the middle of the pause around it, at most [TOP_PAD_MS] past the first/last rep.
         val pad = features.indexOfFirst { it.timeMs >= features.first().timeMs + TOP_PAD_MS }.coerceAtLeast(1)
@@ -146,7 +153,20 @@ object SpecEngine {
             val r = series(slice, angleOf(arg, Side.RIGHT) ?: return Float.NaN)
             return abs(mean(l) - mean(r))
         }
+        if (fn == "top" || fn == "bottom") {
+            // Both sides together: "is any hand above the head" without knowing which side is seen.
+            val both = series(slice, angleOf(arg, Side.LEFT) ?: return Float.NaN) +
+                series(slice, angleOf(arg, Side.RIGHT) ?: return Float.NaN)
+            if (both.size < maxOf(MIN_FRAMES, (slice.size * MIN_SHARE).toInt())) return Float.NaN
+            return percentile(both, if (fn == "top") 0.95f else 0.05f)
+        }
         val angle = resolve(arg, side) ?: return Float.NaN
+        if (fn == "cycles" || fn == "cadence") {
+            val cycles = OscillationCounter().count(slice, angle)
+            if (fn == "cycles") return cycles.size.toFloat()
+            if (cycles.size < 2) return Float.NaN
+            return cycles.size * 60_000f / (cycles.last().endMs - cycles.first().startMs).coerceAtLeast(1)
+        }
         val values = series(slice, angle)
         // Almost never visible: not rated rather than a guess (far leg seen from the side).
         if (values.size < maxOf(MIN_FRAMES, (slice.size * MIN_SHARE).toInt())) return Float.NaN
@@ -171,9 +191,36 @@ object SpecEngine {
     private const val TOP_PAD_MS = 1000L
     private const val MERGE_GAP_MS = 1500L
     private const val MIN_SHARE = 0.05f
+    private const val BOUT_GAP_MS = 1500L
+    private const val MIN_BOUT_CYCLES = 5
+
+    /** Jump rope and the like: one segment per bout of continuous cycles, not one per jump. */
+    private fun cycleBouts(features: List<FeatureFrame>, angle: Angle, side: Side?): List<Pair<IntRange, Side?>> {
+        val cycles = OscillationCounter().count(features, angle)
+        val bouts = mutableListOf<MutableList<Rep>>()
+        for (c in cycles) {
+            val last = bouts.lastOrNull()?.last()
+            if (last != null && c.bottomMs - last.bottomMs <= BOUT_GAP_MS) bouts.last() += c else bouts += mutableListOf(c)
+        }
+        return bouts.filter { it.size >= MIN_BOUT_CYCLES && regular(it) }
+            .map { indexRange(features, it.first().startMs, it.last().endMs) to side }
+    }
+
+    /** Jumping is a steady rhythm (>= 60/min, intervals within 40 %); landmark noise is not. */
+    private fun regular(bout: List<Rep>): Boolean {
+        val gaps = bout.zipWithNext { a, b -> (b.bottomMs - a.bottomMs).toFloat() }
+        if (gaps.isEmpty()) return false
+        val m = gaps.average().toFloat()
+        val sd = sqrt(gaps.sumOf { ((it - m) * (it - m)).toDouble() } / gaps.size).toFloat()
+        return m <= 1000f && sd / m <= 0.4f
+    }
+
+    /** Features without a side: torso, leg_lean, nose_rise, hip_lift. */
+    private fun unsided(name: String): Angle? =
+        if (name == "torso") Angle.TORSO_LEAN else Angle.entries.firstOrNull { it.side == null && it.name == name.uppercase() }
 
     private fun resolve(arg: String, side: Side?): Angle? = when {
-        arg == "torso" -> Angle.TORSO_LEAN
+        unsided(arg) != null -> unsided(arg)
         arg.endsWith("_left") -> angleOf(arg.removeSuffix("_left"), Side.LEFT)
         arg.endsWith("_right") -> angleOf(arg.removeSuffix("_right"), Side.RIGHT)
         arg.endsWith("_other") -> angleOf(arg.removeSuffix("_other"), if (side == Side.LEFT) Side.RIGHT else Side.LEFT)
@@ -181,13 +228,13 @@ object SpecEngine {
     }
 
     private fun angleOf(joint: String, side: Side?): Angle? {
-        if (joint == "torso") return Angle.TORSO_LEAN
+        unsided(joint)?.let { return it }
         val s = side ?: Side.LEFT
         return Angle.entries.firstOrNull { it.side == s && it.name.endsWith("_" + joint.uppercase()) }
     }
 
     private fun chooseSide(primary: TechniqueSpec.Primary, slice: List<FeatureFrame>): Side? {
-        if (primary.joint == "torso") return null
+        if (unsided(primary.joint) != null) return null
         return when (primary.side) {
             "left" -> Side.LEFT
             "right" -> Side.RIGHT

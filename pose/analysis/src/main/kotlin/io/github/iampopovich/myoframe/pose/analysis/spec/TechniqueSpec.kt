@@ -7,9 +7,13 @@ import kotlinx.serialization.json.Json
  * Technique rules of one exercise as data (spec 4.5): new rules come as JSON, not code.
  *
  * Expressions: `agg(feature)` where agg is min, max, mean, range or std and feature is
- * knee, hip, ankle, elbow, shoulder (on the segment's side), `<joint>_left`/`<joint>_right`,
- * `<joint>_other` (the side opposite to the segment's side) or `torso` (lean from vertical).
- * Also `duration()` in seconds and `asym(<joint>)` = |mean left - mean right|.
+ * knee, hip, ankle, elbow, shoulder, wrist_rise (on the segment's side), `<joint>_left`/`<joint>_right`,
+ * `<joint>_other` (the side opposite to the segment's side), `torso` (lean from vertical, 180 =
+ * upside down), `leg_lean` (legs from vertical down, 180 = legs up), `nose_rise` or `hip_lift`.
+ * `*_rise` and `hip_lift` are in torso lengths, not degrees.
+ * Also `duration()` in seconds, `asym(<joint>)` = |mean left - mean right|, `top(<joint>)` /
+ * `bottom(<joint>)` = high/low value over both sides together, `cycles(<feature>)` =
+ * number of fast oscillations and `cadence(<feature>)` = oscillations per minute.
  * Conditions: `<90`, `<=90`, `>160`, `>=160`, `40..80`.
  */
 @Serializable
@@ -35,9 +39,20 @@ data class TechniqueSpec(
         val side: String = "visible",
     )
 
-    /** A rep counts only when every [require] condition holds over it (filters look-alike moves). */
+    /**
+     * A rep counts only when every [require] condition holds over it (filters look-alike moves).
+     * [start] = "top" (rest high: squat, curl) or "bottom" (rest low: overhead press, lateral raise).
+     * [mode] = "threshold" (down/up hysteresis) or "cycle" (fast oscillation such as jump rope:
+     * down/up are unused, segments are bouts of continuous cycles; see OscillationCounter).
+     */
     @Serializable
-    data class RepRule(val down: String, val up: String, val require: List<PoseCondition> = emptyList())
+    data class RepRule(
+        val down: String = "",
+        val up: String = "",
+        val require: List<PoseCondition> = emptyList(),
+        val start: String = "top",
+        val mode: String = "threshold",
+    )
 
     /** A hold is this exercise when every [pose] condition holds; [targetS] is the goal time. */
     @Serializable

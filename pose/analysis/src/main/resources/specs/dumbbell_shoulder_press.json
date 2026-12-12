@@ -1,0 +1,93 @@
+{
+ "exercise": "dumbbell_shoulder_press",
+ "kind": "reps",
+ "view": [
+  "side",
+  "front"
+ ],
+ "primary": {
+  "joint": "elbow",
+  "side": "visible"
+ },
+ "rep": {
+  "down": "<100",
+  "up": ">150",
+  "start": "bottom",
+  "require": [
+   {
+    "expr": "mean(torso)",
+    "cond": "<30"
+   },
+   {
+    "expr": "max(wrist_rise)",
+    "cond": ">0.5"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "lockout",
+   "expr": "max(elbow)",
+   "good": ">=165",
+   "warn": ">=155"
+  },
+  {
+   "id": "overhead",
+   "expr": "max(wrist_rise)",
+   "good": ">=0.9",
+   "warn": ">=0.7",
+   "unit": "torso"
+  },
+  {
+   "id": "depth",
+   "expr": "min(elbow)",
+   "good": "<=90",
+   "warn": "<=110"
+  },
+  {
+   "id": "back_lean",
+   "expr": "max(torso)",
+   "good": "<=10",
+   "warn": "<=20"
+  },
+  {
+   "id": "rep_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "lockout.warn": {
+   "en": "Finish with straight arms",
+   "ru": "Дожимай до прямых рук"
+  },
+  "lockout.bad": {
+   "en": "The press stops halfway",
+   "ru": "Жим останавливается на полпути"
+  },
+  "overhead.warn": {
+   "en": "Press higher, over the head",
+   "ru": "Выжимай выше, над головой"
+  },
+  "overhead.bad": {
+   "en": "The weight stays in front of the face",
+   "ru": "Вес остаётся перед лицом"
+  },
+  "depth.warn": {
+   "en": "Lower to the collarbones",
+   "ru": "Опускай до ключиц"
+  },
+  "depth.bad": {
+   "en": "Short range at the bottom",
+   "ru": "Мало амплитуды внизу"
+  },
+  "back_lean.warn": {
+   "en": "Some back lean: brace the abs and glutes",
+   "ru": "Есть прогиб назад: напряги пресс и ягодицы"
+  },
+  "back_lean.bad": {
+   "en": "Big back lean: it turns into an incline press and loads the lower back",
+   "ru": "Сильный прогиб назад: жим становится наклонным и грузит поясницу"
+  }
+ }
+}

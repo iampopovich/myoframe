@@ -1,0 +1,47 @@
+{
+ "exercise": "crunches",
+ "kind": "reps",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "torso"
+ },
+ "rep": {
+  "down": "<70",
+  "up": ">80",
+  "require": [
+   {
+    "expr": "mean(knee)",
+    "cond": "<130"
+   },
+   {
+    "expr": "max(torso)",
+    "cond": ">75"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "range",
+   "expr": "range(torso)",
+   "good": ">=20",
+   "warn": ">=12"
+  },
+  {
+   "id": "rep_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "range.warn": {
+   "en": "Lift the shoulder blades a little higher",
+   "ru": "Отрывай лопатки чуть выше"
+  },
+  "range.bad": {
+   "en": "Tiny range: curl the chest towards the pelvis",
+   "ru": "Слишком мало амплитуды: скручивай грудь к тазу"
+  }
+ }
+}

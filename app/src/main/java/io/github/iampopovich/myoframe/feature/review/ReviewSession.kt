@@ -83,28 +83,33 @@ class ReviewSession @Inject constructor(
         _state.value = ReviewUiState.Empty
     }
 
-    private fun open(uri: Uri, start: Boolean) {
+    private fun open(uri: Uri, start: Boolean, force: Boolean = false) {
         observer?.cancel()
         _state.value = ReviewUiState.Analyzing(0f)
         observer = scope.launch {
-            repSpec = hintedSpec(uri)
-            if (showStored(uri)) return@launch
+            if (!force) repSpec = hintedSpec(uri)
+            if (!force && showStored(uri)) return@launch
             val tag = TAG_PREFIX + uri
             val running = work.getWorkInfosByTagFlow(tag).first().any { !it.state.isFinished }
+            var watchId: java.util.UUID? = null
             if (start && !running) {
                 val request = OneTimeWorkRequestBuilder<AnalysisWorker>()
-                    .setInputData(workDataOf(AnalysisWorker.KEY_URI to uri.toString()))
+                    .setInputData(workDataOf(AnalysisWorker.KEY_URI to uri.toString(), AnalysisWorker.KEY_FPS to fpsFor(repSpec)))
                     .addTag(tag)
                     .build()
+                watchId = request.id
                 work.enqueueUniqueWork(AnalysisWorker.UNIQUE, ExistingWorkPolicy.REPLACE, request).await()
             } else if (!start && !running) {
                 // Restored after a restart, never finished: nothing to show.
                 _state.value = ReviewUiState.Empty
                 return@launch
             }
-            // Only this video's work: the tag carries the URI.
+            // Only this video's work: the tag carries the URI. A re-analysis leaves the old
+            // finished work under the same tag: watch the new request, else the running one.
             work.getWorkInfosByTagFlow(tag).collect { infos ->
-                val info = infos.lastOrNull() ?: return@collect
+                val info = infos.firstOrNull { it.id == watchId }
+                    ?: infos.firstOrNull { !it.state.isFinished }
+                    ?: infos.lastOrNull() ?: return@collect
                 when (info.state) {
                     WorkInfo.State.SUCCEEDED -> {
                         if (!showStored(uri)) _state.value = ReviewUiState.Failed("no result")
@@ -134,8 +139,18 @@ class ReviewSession @Inject constructor(
         scope.launch { _state.value = withTechnique(ready) }
     }
 
+    /** Analyses the open video again at the frame rate the chosen exercise needs (jump rope: 30). */
+    fun reanalyze() {
+        val ready = _state.value as? ReviewUiState.Ready ?: return
+        open(ready.videoUri, start = true, force = true)
+    }
+
+    private fun fpsFor(spec: String?): Float =
+        if (specs.firstOrNull { it.exercise == spec }?.rep?.mode == "cycle") AnalysisWorker.FAST_FPS else AnalysisWorker.DEFAULT_FPS
+
     private suspend fun withTechnique(ready: ReviewUiState.Ready): ReviewUiState.Ready = withContext(Dispatchers.Default) {
         val a = ready.analysis
+        val needFps = fpsFor(repSpec)
         val holdResults = specs.filter { it.kind == TechniqueSpec.Kind.hold }
             .map { SpecEngine.evaluate(it, a.features, a.holds) }
             .filter { it.segments.isNotEmpty() }
@@ -146,6 +161,8 @@ class ReviewSession @Inject constructor(
             repSpec = repSpec,
             repOptions = specs.filter { it.kind == TechniqueSpec.Kind.reps }.map { it.exercise },
             exercises = index.get().exercises.filter { e -> specs.any { it.exercise == e.id } }.associateBy { it.id },
+            // 15 fps sees only ~2/3 of the hops (unit test "hops survive smoothing").
+            neededFps = needFps.takeIf { a.raw.fps < needFps - 1 },
         )
     }
 

@@ -1,0 +1,81 @@
+{
+ "exercise": "barbell_bench_press_medium_grip",
+ "kind": "reps",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "elbow",
+  "side": "visible"
+ },
+ "rep": {
+  "down": "<100",
+  "up": ">150",
+  "require": [
+   {
+    "expr": "min(elbow)",
+    "cond": "<110"
+   },
+   {
+    "expr": "mean(torso)",
+    "cond": ">60"
+   },
+   {
+    "expr": "mean(knee)",
+    "cond": "<150"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "depth",
+   "expr": "min(elbow)",
+   "good": "<=90",
+   "warn": "<=105"
+  },
+  {
+   "id": "lockout",
+   "expr": "max(elbow)",
+   "good": ">=160",
+   "warn": ">=150"
+  },
+  {
+   "id": "arm_balance",
+   "expr": "asym(elbow)",
+   "good": "<=10",
+   "warn": "<=20",
+   "view": "front"
+  },
+  {
+   "id": "rep_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "depth.warn": {
+   "en": "Lower the bar to the chest",
+   "ru": "Опускай штангу до груди"
+  },
+  "depth.bad": {
+   "en": "Half reps: the bar stops far above the chest",
+   "ru": "Неполная амплитуда: штанга не доходит до груди"
+  },
+  "lockout.warn": {
+   "en": "Lock the elbows at the top",
+   "ru": "Выпрямляй локти вверху"
+  },
+  "lockout.bad": {
+   "en": "Arms stay bent at the top",
+   "ru": "Руки не выпрямляются вверху"
+  },
+  "arm_balance.warn": {
+   "en": "One arm lags behind",
+   "ru": "Одна рука отстаёт"
+  },
+  "arm_balance.bad": {
+   "en": "The bar tilts: the arms work unevenly",
+   "ru": "Штанга перекошена: руки работают неравномерно"
+  }
+ }
+}

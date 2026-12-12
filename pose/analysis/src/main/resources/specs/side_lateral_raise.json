@@ -1,0 +1,95 @@
+{
+ "exercise": "side_lateral_raise",
+ "kind": "reps",
+ "view": [
+  "front"
+ ],
+ "primary": {
+  "joint": "shoulder",
+  "side": "visible"
+ },
+ "rep": {
+  "down": "<35",
+  "up": ">70",
+  "start": "bottom",
+  "require": [
+   {
+    "expr": "mean(torso)",
+    "cond": "<30"
+   },
+   {
+    "expr": "min(elbow)",
+    "cond": ">120"
+   },
+   {
+    "expr": "max(wrist_rise)",
+    "cond": "<0.5"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "height",
+   "expr": "max(shoulder)",
+   "good": "80..105",
+   "warn": "70..120"
+  },
+  {
+   "id": "arms",
+   "expr": "min(elbow)",
+   "good": ">=150",
+   "warn": ">=130"
+  },
+  {
+   "id": "swing",
+   "expr": "range(torso)",
+   "good": "<=8",
+   "warn": "<=15"
+  },
+  {
+   "id": "balance",
+   "expr": "asym(shoulder)",
+   "good": "<=10",
+   "warn": "<=20"
+  },
+  {
+   "id": "rep_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "height.warn": {
+   "en": "Raise to shoulder height, not higher",
+   "ru": "Поднимай до уровня плеч, не выше"
+  },
+  "height.bad": {
+   "en": "Arms do not reach shoulder height or go far above it",
+   "ru": "Руки не доходят до уровня плеч или уходят сильно выше"
+  },
+  "arms.warn": {
+   "en": "Keep a soft, fixed bend in the elbows",
+   "ru": "Держи локти слегка согнутыми и неподвижными"
+  },
+  "arms.bad": {
+   "en": "Elbows bend a lot: it turns into a press",
+   "ru": "Локти сильно сгибаются: получается жим"
+  },
+  "swing.warn": {
+   "en": "Slight body swing",
+   "ru": "Небольшая раскачка корпусом"
+  },
+  "swing.bad": {
+   "en": "Swinging: lighter weight, strict reps",
+   "ru": "Раскачка: возьми вес легче, делай строго"
+  },
+  "balance.warn": {
+   "en": "One arm goes lower",
+   "ru": "Одна рука поднимается ниже"
+  },
+  "balance.bad": {
+   "en": "Arms rise unevenly",
+   "ru": "Руки поднимаются неравномерно"
+  }
+ }
+}

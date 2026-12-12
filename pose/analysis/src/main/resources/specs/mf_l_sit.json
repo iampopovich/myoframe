@@ -1,0 +1,115 @@
+{
+ "exercise": "mf_l_sit",
+ "kind": "hold",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "hip",
+  "side": "visible"
+ },
+ "hold": {
+  "targetS": 10,
+  "pose": [
+   {
+    "expr": "mean(torso)",
+    "cond": "<35"
+   },
+   {
+    "expr": "mean(hip)",
+    "cond": "50..120"
+   },
+   {
+    "expr": "mean(knee)",
+    "cond": ">150"
+   },
+   {
+    "expr": "mean(elbow)",
+    "cond": ">150"
+   },
+   {
+    "expr": "mean(wrist_rise)",
+    "cond": "<-0.6"
+   },
+   {
+    "expr": "mean(leg_lean)",
+    "cond": "60..130"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "hold_time",
+   "expr": "duration()",
+   "good": ">=10",
+   "warn": ">=5",
+   "unit": "s"
+  },
+  {
+   "id": "legs_level",
+   "expr": "mean(leg_lean)",
+   "good": ">=80",
+   "warn": ">=65"
+  },
+  {
+   "id": "knees",
+   "expr": "mean(knee)",
+   "good": ">=165",
+   "warn": ">=155"
+  },
+  {
+   "id": "arms",
+   "expr": "mean(elbow)",
+   "good": ">=165",
+   "warn": ">=155"
+  },
+  {
+   "id": "stability",
+   "expr": "std(hip)",
+   "good": "<=3",
+   "warn": "<=6"
+  }
+ ],
+ "cues": {
+  "hold_time.warn": {
+   "en": "Aim for 10 s",
+   "ru": "Цель — 10 секунд"
+  },
+  "hold_time.bad": {
+   "en": "Short hold",
+   "ru": "Короткое удержание"
+  },
+  "legs_level.warn": {
+   "en": "Lift the legs to horizontal",
+   "ru": "Подними ноги до горизонтали"
+  },
+  "legs_level.bad": {
+   "en": "Legs hang low: try a tuck L-sit first",
+   "ru": "Ноги низко: начни с группировки (колени к груди)"
+  },
+  "knees.warn": {
+   "en": "Straighten the knees",
+   "ru": "Выпрями колени"
+  },
+  "knees.bad": {
+   "en": "Knees bent: it is a tuck, not an L",
+   "ru": "Колени согнуты: это группировка, а не уголок"
+  },
+  "arms.warn": {
+   "en": "Lock the elbows",
+   "ru": "Зафиксируй локти"
+  },
+  "arms.bad": {
+   "en": "Elbows bent: push the floor away",
+   "ru": "Локти согнуты: отталкивай пол"
+  },
+  "stability.warn": {
+   "en": "Some shaking",
+   "ru": "Есть дрожь"
+  },
+  "stability.bad": {
+   "en": "The hips move a lot",
+   "ru": "Таз заметно гуляет"
+  }
+ }
+}

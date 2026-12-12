@@ -13,7 +13,7 @@
   "pose": [
    {
     "expr": "mean(torso)",
-    "cond": ">60"
+    "cond": "60..125"
    },
    {
     "expr": "mean(hip)",
@@ -22,6 +22,10 @@
    {
     "expr": "mean(knee)",
     "cond": ">150"
+   },
+   {
+    "expr": "top(wrist_rise)",
+    "cond": "<0.2"
    }
   ]
  },

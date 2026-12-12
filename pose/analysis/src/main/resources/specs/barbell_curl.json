@@ -1,0 +1,98 @@
+{
+ "exercise": "barbell_curl",
+ "kind": "reps",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "elbow",
+  "side": "visible"
+ },
+ "rep": {
+  "down": "<70",
+  "up": ">140",
+  "require": [
+   {
+    "expr": "mean(torso)",
+    "cond": "<30"
+   },
+   {
+    "expr": "max(wrist_rise)",
+    "cond": "<0.3"
+   },
+   {
+    "expr": "min(elbow)",
+    "cond": "<80"
+   },
+   {
+    "expr": "max(shoulder)",
+    "cond": "<45"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "top",
+   "expr": "min(elbow)",
+   "good": "<=50",
+   "warn": "<=65"
+  },
+  {
+   "id": "extension",
+   "expr": "max(elbow)",
+   "good": ">=155",
+   "warn": ">=140"
+  },
+  {
+   "id": "elbow_drift",
+   "expr": "range(shoulder)",
+   "good": "<=20",
+   "warn": "<=35"
+  },
+  {
+   "id": "swing",
+   "expr": "range(torso)",
+   "good": "<=8",
+   "warn": "<=15"
+  },
+  {
+   "id": "rep_time",
+   "expr": "duration()",
+   "unit": "s"
+  }
+ ],
+ "cues": {
+  "top.warn": {
+   "en": "Curl a bit higher",
+   "ru": "Поднимай чуть выше"
+  },
+  "top.bad": {
+   "en": "Short curl: squeeze the biceps at the top",
+   "ru": "Короткий подъём: дожимай бицепс вверху"
+  },
+  "extension.warn": {
+   "en": "Lower the weight fully",
+   "ru": "Опускай вес полностью"
+  },
+  "extension.bad": {
+   "en": "Arms never straighten: half reps",
+   "ru": "Руки не разгибаются: полуповторы"
+  },
+  "elbow_drift.warn": {
+   "en": "Elbows move forward a little",
+   "ru": "Локти немного уходят вперёд"
+  },
+  "elbow_drift.bad": {
+   "en": "Elbows travel: keep them at the sides",
+   "ru": "Локти гуляют: держи их у корпуса"
+  },
+  "swing.warn": {
+   "en": "Slight body swing",
+   "ru": "Небольшая раскачка корпусом"
+  },
+  "swing.bad": {
+   "en": "Swinging: the back lifts the weight, not the biceps",
+   "ru": "Читинг: вес поднимает спина, а не бицепс"
+  }
+ }
+}

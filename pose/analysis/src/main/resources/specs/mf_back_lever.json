@@ -1,0 +1,119 @@
+{
+ "exercise": "mf_back_lever",
+ "kind": "hold",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "torso",
+  "side": "visible"
+ },
+ "hold": {
+  "targetS": 10,
+  "pose": [
+   {
+    "expr": "mean(torso)",
+    "cond": "55..125"
+   },
+   {
+    "expr": "mean(leg_lean)",
+    "cond": "55..125"
+   },
+   {
+    "expr": "mean(hip)",
+    "cond": ">150"
+   },
+   {
+    "expr": "mean(knee)",
+    "cond": ">150"
+   },
+   {
+    "expr": "mean(elbow)",
+    "cond": ">140"
+   },
+   {
+    "expr": "bottom(wrist_rise)",
+    "cond": ">0.3"
+   },
+   {
+    "expr": "mean(nose_rise)",
+    "cond": "<-0.05"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "hold_time",
+   "expr": "duration()",
+   "good": ">=10",
+   "warn": ">=5",
+   "unit": "s"
+  },
+  {
+   "id": "level",
+   "expr": "mean(torso)",
+   "good": "80..100",
+   "warn": "70..110"
+  },
+  {
+   "id": "body_line",
+   "expr": "mean(hip)",
+   "good": ">=170",
+   "warn": ">=160"
+  },
+  {
+   "id": "knees",
+   "expr": "mean(knee)",
+   "good": ">=170",
+   "warn": ">=160"
+  },
+  {
+   "id": "arms",
+   "expr": "mean(elbow)",
+   "good": ">=165",
+   "warn": ">=150"
+  }
+ ],
+ "cues": {
+  "hold_time.warn": {
+   "en": "Aim for 10 s",
+   "ru": "Цель — 10 секунд"
+  },
+  "hold_time.bad": {
+   "en": "Short hold",
+   "ru": "Короткое удержание"
+  },
+  "level.warn": {
+   "en": "Bring the body to horizontal",
+   "ru": "Выведи корпус в горизонталь"
+  },
+  "level.bad": {
+   "en": "The body is far from horizontal: train tuck or straddle levers first",
+   "ru": "Корпус далеко от горизонтали: начни с группировки или ног врозь"
+  },
+  "body_line.warn": {
+   "en": "Hips leave the line",
+   "ru": "Таз выходит из линии"
+  },
+  "body_line.bad": {
+   "en": "Hips pike or sag",
+   "ru": "Таз сломан или провисает"
+  },
+  "knees.warn": {
+   "en": "Straighten the knees",
+   "ru": "Выпрями колени"
+  },
+  "knees.bad": {
+   "en": "Bent knees",
+   "ru": "Колени согнуты"
+  },
+  "arms.warn": {
+   "en": "Straighter arms",
+   "ru": "Руки прямее"
+  },
+  "arms.bad": {
+   "en": "Bent arms: it turns into a row",
+   "ru": "Руки согнуты: получается тяга"
+  }
+ }
+}

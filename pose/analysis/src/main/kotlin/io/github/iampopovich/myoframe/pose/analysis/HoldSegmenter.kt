@@ -216,10 +216,13 @@ class HoldSegmenter(
             return FloatArray(size) { if (cnt[it] == 0) Float.NaN else (sum[it] / cnt[it]).toFloat() }
         }
 
+        private val segmentationIdx = Angle.SEGMENTATION.map { it.ordinal }.toIntArray()
+
+        /** RMS difference over [Angle.SEGMENTATION] (degrees only, the set the tuning was done on). */
         internal fun rmsDiff(a: FloatArray, b: FloatArray): Float {
             var sum = 0.0
             var cnt = 0
-            for (i in a.indices) {
+            for (i in segmentationIdx) {
                 if (a[i].isNaN() || b[i].isNaN()) continue
                 val d = (a[i] - b[i]).toDouble()
                 sum += d * d

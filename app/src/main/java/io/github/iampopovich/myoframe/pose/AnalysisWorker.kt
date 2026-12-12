@@ -23,10 +23,11 @@ class AnalysisWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val uri = inputData.getString(KEY_URI) ?: return Result.failure()
+        val fps = inputData.getFloat(KEY_FPS, DEFAULT_FPS)
         val started = System.currentTimeMillis()
         return try {
             var last = -1
-            val track = extractor.extract(uri.toUri()) { p ->
+            val track = extractor.extract(uri.toUri(), targetFps = fps) { p ->
                 val pct = (p * 100).toInt()
                 if (pct != last) { last = pct; setProgressAsync(workDataOf(KEY_PROGRESS to p)) }
             }
@@ -43,6 +44,10 @@ class AnalysisWorker @AssistedInject constructor(
     companion object {
         const val UNIQUE = "pose-analysis"
         const val KEY_URI = "uri"
+        /** Frames per second to analyse: 15 by default, 30 for fast cycles such as jump rope. */
+        const val KEY_FPS = "fps"
+        const val DEFAULT_FPS = 15f
+        const val FAST_FPS = 30f
         const val KEY_PROGRESS = "progress"
         const val KEY_ERROR = "error"
     }

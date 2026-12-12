@@ -1,0 +1,93 @@
+{
+ "exercise": "mf_wall_sit",
+ "kind": "hold",
+ "view": [
+  "side"
+ ],
+ "primary": {
+  "joint": "knee",
+  "side": "visible"
+ },
+ "hold": {
+  "targetS": 45,
+  "pose": [
+   {
+    "expr": "mean(torso)",
+    "cond": "<20"
+   },
+   {
+    "expr": "mean(knee)",
+    "cond": "65..120"
+   },
+   {
+    "expr": "mean(hip)",
+    "cond": "65..120"
+   },
+   {
+    "expr": "mean(leg_lean)",
+    "cond": "20..65"
+   }
+  ]
+ },
+ "metrics": [
+  {
+   "id": "hold_time",
+   "expr": "duration()",
+   "good": ">=45",
+   "warn": ">=20",
+   "unit": "s"
+  },
+  {
+   "id": "knee_angle",
+   "expr": "mean(knee)",
+   "good": "80..100",
+   "warn": "70..110"
+  },
+  {
+   "id": "back",
+   "expr": "mean(torso)",
+   "good": "<=10",
+   "warn": "<=20"
+  },
+  {
+   "id": "stability",
+   "expr": "std(knee)",
+   "good": "<=3",
+   "warn": "<=6"
+  }
+ ],
+ "cues": {
+  "hold_time.warn": {
+   "en": "Aim for 45 s",
+   "ru": "Цель — 45 секунд"
+  },
+  "hold_time.bad": {
+   "en": "Short hold",
+   "ru": "Короткое удержание"
+  },
+  "knee_angle.warn": {
+   "en": "Thighs almost parallel: adjust a little",
+   "ru": "Бёдра почти параллельно полу: чуть подстрой"
+  },
+  "knee_angle.bad": {
+   "en": "Knees far from 90°: move the feet",
+   "ru": "Колени далеко от 90°: переставь стопы"
+  },
+  "back.warn": {
+   "en": "Press the back to the wall",
+   "ru": "Прижми спину к стене"
+  },
+  "back.bad": {
+   "en": "The back leaves the wall",
+   "ru": "Спина отходит от стены"
+  },
+  "stability.warn": {
+   "en": "Some shaking: shorter but steady",
+   "ru": "Есть дрожь: лучше короче, но ровно"
+  },
+  "stability.bad": {
+   "en": "The position drifts",
+   "ru": "Положение заметно плывёт"
+  }
+ }
+}
