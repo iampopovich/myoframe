@@ -33,6 +33,12 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Own package and data: the debug APK installs side by side with the release app,
+            // so test data never touches the user's real records.
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
         release {
             // No release keystore yet: sign with the debug key so the APK still installs.
             signingConfig = signingConfigs.getByName("debug")
