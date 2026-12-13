@@ -71,6 +71,14 @@ data object AssistantChatKey : NavKey
 @Serializable
 data class ReportKey(val id: Long) : NavKey
 
+/** Athlete profile (what the assistant should know, typed by the user). */
+@Serializable
+data object ProfileKey : NavKey
+
+/** "What the assistant remembers" (aikit memory screen). */
+@Serializable
+data object MemoryKey : NavKey
+
 /** App settings; [section] scrolls to one section (contextual deep link, e.g. the Assistant gear). */
 @Serializable
 data class SettingsKey(val section: String? = null) : NavKey {

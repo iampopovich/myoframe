@@ -384,10 +384,10 @@
     <string name="settings_not_connected">Не подключён</string>
     <string name="settings_privacy">Конфиденциальность</string>
     <string name="settings_wellbeing_export">Самочувствие в экспорте</string>
-    <string name="settings_wellbeing_export_hint">Чек-ины, заметки, ответы WHO-5, тесты реакции и отчёты ассистента попадают в файл экспорта, только если это включено.</string>
+    <string name="settings_wellbeing_export_hint">Чек-ины, заметки, ответы WHO-5, тесты реакции, отчёты и память ассистента и твой профиль спортсмена попадают в файл экспорта, только если это включено.</string>
     <string name="settings_data">Данные</string>
-    <string name="settings_export_hint_without">JSON-файл с программами, планом, тренировками, весом тела и списком анализов видео. Записи о самочувствии и отчёты ассистента не входят (см. «Конфиденциальность»).</string>
-    <string name="settings_export_hint_with">JSON-файл с программами, планом, тренировками, весом тела, списком анализов видео, записями о самочувствии и отчётами ассистента.</string>
+    <string name="settings_export_hint_without">JSON-файл с программами, планом, тренировками, весом тела и списком анализов видео. Записи о самочувствии и данные ассистента не входят (см. «Конфиденциальность»).</string>
+    <string name="settings_export_hint_with">JSON-файл с программами, планом, тренировками, весом тела, списком анализов видео, записями о самочувствии, профилем спортсмена, отчётами, памятью и сводками ассистента.</string>
     <string name="about_version">Версия %1$s (%2$d)</string>
     <string name="about_licence">Свободная программа под лицензией GNU General Public License v3.0 или новее (GPL-3.0-or-later). Исходный код: github.com/iampopovich/myoframe</string>
     <string name="about_third_party">Сторонний код и данные</string>
@@ -437,4 +437,20 @@
     <string name="today_create_plan">Составить план</string>
     <string name="export_running_data">Экспорт…</string>
     <string name="diary_video_untitled">Видео</string>
+    <!-- v0.18 -->
+    <string name="profile_title">Профиль спортсмена</string>
+    <string name="profile_entry_hint">Цели, травмы, предпочтения, инвентарь</string>
+    <string name="profile_hint">Что ассистенту стоит о тебе знать. Отправляется как написано, вместе с твоими записями, только провайдеру, которому ты разрешил.</string>
+    <string name="profile_goals">Цели</string>
+    <string name="profile_goals_hint">например, первое подтягивание к лету, присед 100 кг</string>
+    <string name="profile_injuries">Травмы и ограничения</string>
+    <string name="profile_injuries_hint">например, болит левое колено в глубоком приседе</string>
+    <string name="profile_preferences">Предпочтения</string>
+    <string name="profile_preferences_hint">например, 3 тренировки в неделю, без бега</string>
+    <string name="profile_equipment">Инвентарь</string>
+    <string name="profile_equipment_hint">например, дома: турник, гантели до 20 кг</string>
+    <string name="profile_notes">Что-то ещё</string>
+    <string name="memory_entry_hint">Заметки, которые ассистент ведёт между ответами</string>
+    <string name="memory_intro">Ассистент пишет эти заметки после каждого анализа и ответа в чате (цели, травмы, как ты переносишь нагрузку, советы и помогли ли они). Хранятся на этом устройстве; уходят только провайдеру, которому ты разрешил получать твои данные.</string>
+    <string name="as_consent_profile">твой профиль спортсмена и заметки ассистента о тебе</string>
 </resources>

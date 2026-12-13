@@ -6,6 +6,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.iampopovich.myoframe.tracker.data.PoseDao
 import io.github.iampopovich.myoframe.tracker.data.TrackerRepository
 import io.github.iampopovich.myoframe.wellbeing.data.WellbeingDao
+import io.github.iampopovich.myoframe.wellbeing.data.ProfileDao
+import io.github.iampopovich.aikit.core.AiKit
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +45,8 @@ class DataExport @Inject constructor(
     private val tracker: TrackerRepository,
     private val wellbeing: WellbeingDao,
     private val poses: PoseDao,
+    private val profiles: ProfileDao,
+    private val kit: AiKit,
     private val settings: AppSettings,
 ) {
     suspend fun json(): String {
@@ -70,6 +74,14 @@ class DataExport @Inject constructor(
             "reactionTests" to JsonArray(wellbeing.allReactions().map { t.exportObject("id" to it.id, "at" to it.at, "trialsMs" to it.trialsMs) }),
             // The assistant's answers as saved (the internal request is not exported).
             "assistantReports" to JsonArray(wellbeing.allReports().map { t.exportObject("id" to it.id, "at" to it.at, "provider" to it.provider, "response" to it.response) }),
+            // v0.18: the profile as typed, the assistant memory (every version, verbatim) and its summaries.
+            "athleteProfile" to (profiles.profileOnce()?.let {
+                t.exportObject("goals" to it.goals, "injuries" to it.injuries, "preferences" to it.preferences, "equipment" to it.equipment, "notes" to it.notes, "updatedAt" to it.updatedAt)
+            } ?: kotlinx.serialization.json.JsonNull),
+            "assistantMemory" to JsonArray(kit.memory.all().flatMap { (doc, versions) ->
+                versions.map { t.exportObject("document" to doc, "version" to it.id, "at" to it.at, "source" to it.source.name, "text" to it.text) }
+            }),
+            "assistantSummaries" to JsonArray(kit.summaries.list().map { t.exportObject("from" to it.from, "to" to it.to, "at" to it.at, "text" to it.text) }),
         )
         currentCoroutineContext().ensureActive()
         return tracker.exportJson(extra)

@@ -379,10 +379,10 @@
     <string name="settings_not_connected">Not connected</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_wellbeing_export">Include wellbeing in export</string>
-    <string name="settings_wellbeing_export_hint">Check-ins, notes, WHO-5 answers, reaction tests and the assistant\'s reports go into the export file only when this is on.</string>
+    <string name="settings_wellbeing_export_hint">Check-ins, notes, WHO-5 answers, reaction tests, the assistant\'s reports and memory, and your athlete profile go into the export file only when this is on.</string>
     <string name="settings_data">Data</string>
-    <string name="settings_export_hint_without">A JSON file with your routines, plan, workouts, body weight and the list of video analyses. Wellbeing records and assistant reports are not included (see Privacy).</string>
-    <string name="settings_export_hint_with">A JSON file with your routines, plan, workouts, body weight, the list of video analyses, wellbeing records and assistant reports.</string>
+    <string name="settings_export_hint_without">A JSON file with your routines, plan, workouts, body weight and the list of video analyses. Wellbeing records and the assistant\'s data are not included (see Privacy).</string>
+    <string name="settings_export_hint_with">A JSON file with your routines, plan, workouts, body weight, the list of video analyses, wellbeing records, athlete profile and the assistant\'s reports, memory and summaries.</string>
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_licence">Free software under the GNU General Public License v3.0 or later (GPL-3.0-or-later). Source code: github.com/iampopovich/myoframe</string>
     <string name="about_third_party">Third-party code and data</string>
@@ -427,4 +427,20 @@
     <string name="today_create_plan">Create a plan</string>
     <string name="export_running_data">Exporting…</string>
     <string name="diary_video_untitled">Video</string>
+    <!-- v0.18 -->
+    <string name="profile_title">Athlete profile</string>
+    <string name="profile_entry_hint">Goals, injuries, preferences, equipment</string>
+    <string name="profile_hint">What the assistant should know about you. Sent as you type it, together with your records, only to a provider you allowed.</string>
+    <string name="profile_goals">Goals</string>
+    <string name="profile_goals_hint">e.g. first pull-up by summer, squat 100 kg</string>
+    <string name="profile_injuries">Injuries and limitations</string>
+    <string name="profile_injuries_hint">e.g. left knee hurts on deep squats</string>
+    <string name="profile_preferences">Preferences</string>
+    <string name="profile_preferences_hint">e.g. 3 workouts a week, no running</string>
+    <string name="profile_equipment">Equipment</string>
+    <string name="profile_equipment_hint">e.g. home: pull-up bar, dumbbells up to 20 kg</string>
+    <string name="profile_notes">Anything else</string>
+    <string name="memory_entry_hint">Notes the assistant keeps between answers</string>
+    <string name="memory_intro">The assistant writes these notes after each analysis and chat answer (goals, injuries, how you react to load, advice and whether it helped). Stored on this device; they go only to a provider you allowed to receive your data.</string>
+    <string name="as_consent_profile">your athlete profile and the assistant\'s notes about you</string>
 </resources>

@@ -15,6 +15,9 @@ import io.github.iampopovich.myoframe.wellbeing.PromptBudget
 import io.github.iampopovich.aikit.core.TurnPlan
 import io.github.iampopovich.aikit.core.TurnPlanner
 import io.github.iampopovich.aikit.ui.AiChatController
+import io.github.iampopovich.aikit.memory.MemoryExchange
+import io.github.iampopovich.aikit.memory.MemoryUpdater
+import io.github.iampopovich.aikit.memory.PeriodSummarizer
 import io.github.iampopovich.myoframe.feature.assistant.AssistantData
 import io.github.iampopovich.myoframe.wellbeing.AssistantPrompts
 import kotlinx.coroutines.CoroutineScope
@@ -42,28 +45,47 @@ object AiKitModule {
     )
 
     /**
-     * Chat turns: with "use my data" on, the system prompt carries the records of the last 30 days (fewer
-     * when that would exceed the request budget).
+     * Chat turns: with "use my data" on, the system prompt carries the athlete profile, the assistant memory and
+     * the records of the last 30 days (fewer when that would exceed the request budget).
      */
     @Provides
     @Singleton
     fun gateway(kit: AiKit, data: AssistantData): LlmGateway = kit.gateway(
         TurnPlanner { input ->
             val texts = data.texts()
-            val block = if (input.useContext) {
-                val full = data.dataBlock(AssistantPrompts.CHAT_DATA_DAYS, texts)
-                if (TokenEstimate.of(full) <= PromptBudget.MAX_TOKENS) full
-                else PromptBudget.fitDays(AssistantPrompts.CHAT_DATA_DAYS) { d -> TokenEstimate.of(data.dataBlock(d, texts)) }
-                    ?.let { data.dataBlock(it, texts) }
-            } else {
-                null
-            }
-            TurnPlan.Direct(AssistantPrompts.chatSystem(texts, block))
+            if (!input.useContext) return@TurnPlanner TurnPlan.Direct(AssistantPrompts.chatSystem(texts, null))
+            val ctx = data.assistantContext(forAnalysis = false)
+            fun size(block: String) = TokenEstimate.of(AssistantPrompts.chatSystem(texts, block, ctx))
+            val full = data.dataBlock(AssistantPrompts.CHAT_DATA_DAYS, texts)
+            val block = if (size(full) <= PromptBudget.MAX_TOKENS) full
+            else PromptBudget.fitDays(AssistantPrompts.CHAT_DATA_DAYS) { d -> size(data.dataBlock(d, texts)) }?.let { data.dataBlock(it, texts) }
+            TurnPlan.Direct(AssistantPrompts.chatSystem(texts, block ?: "", ctx))
         },
     )
 
+    /** Assistant memory updates (one per analysis and per chat answer), app-wide. */
     @Provides
     @Singleton
-    fun chat(kit: AiKit, gateway: LlmGateway, @ApplicationScope scope: CoroutineScope): AiChatController =
-        AiChatController(gateway, kit.chatPrefs, scope, contextAvailable = true, defaultUseContext = true)
+    fun memoryUpdater(kit: AiKit, gateway: LlmGateway, @ApplicationScope scope: CoroutineScope): MemoryUpdater = kit.memoryUpdater(gateway, scope)
+
+    @Provides
+    @Singleton
+    fun summarizer(kit: AiKit, gateway: LlmGateway): PeriodSummarizer = kit.summarizer(gateway)
+
+    /** Chat; after each complete answer that went with the user's data, one memory update (same consent). */
+    @Provides
+    @Singleton
+    fun chat(kit: AiKit, gateway: LlmGateway, memory: MemoryUpdater, data: AssistantData, @ApplicationScope scope: CoroutineScope): AiChatController =
+        AiChatController(
+            gateway, kit.chatPrefs, scope, contextAvailable = true, defaultUseContext = true,
+            onAnswer = { question, answer, useContext ->
+                if (useContext) {
+                    val texts = data.texts()
+                    memory.launch(
+                        MemoryExchange(question, answer, context = data.dataBlock(AssistantPrompts.CHAT_DATA_DAYS, texts)),
+                        AssistantPrompts.memoryTexts(texts),
+                    )
+                }
+            },
+        )
 }

@@ -49,6 +49,11 @@ public class AiChatController(
     private val scope: CoroutineScope,
     private val contextAvailable: Boolean = true,
     private val defaultUseContext: Boolean = true,
+    /**
+     * Called once after a complete answer (not after a stop or an error), e.g. to update the assistant memory.
+     * [useContext] = the question went with the host's data. Runs in [scope]; a failure here never affects the chat.
+     */
+    private val onAnswer: (suspend (question: String, answer: String, useContext: Boolean) -> Unit)? = null,
 ) {
     private val _state = MutableStateFlow(AiChatState())
     public val state: StateFlow<AiChatState> = _state.asStateFlow()
@@ -149,8 +154,10 @@ public class AiChatController(
         }
         job = scope.launch {
             val id = conversation()
+            val answer = StringBuilder()
             try {
                 gateway.chat(id, question, useContext).collect { event ->
+                    if (event is ChatEvent.Text) answer.append(event.delta)
                     when (event) {
                         is ChatEvent.Text -> _state.update { s ->
                             val last = s.messages.last()
@@ -158,6 +165,10 @@ public class AiChatController(
                         }
                         is ChatEvent.Status -> _state.update { it.copy(status = event.key) }
                     }
+                }
+                val hook = onAnswer
+                if (hook != null && answer.isNotBlank() && gen == generation) {
+                    scope.launch { runCatching { hook(question, answer.toString(), useContext) } }
                 }
             } catch (e: CancellationException) {
                 throw e

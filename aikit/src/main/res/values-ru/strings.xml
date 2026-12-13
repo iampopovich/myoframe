@@ -111,4 +111,21 @@
     <!-- LLM-facing (never shown in the UI): aikit's generic system prompt without host data. -->
     <string name="aikit_prompt_answer_language">Всегда отвечай на русском языке, на каком бы языке ни был задан вопрос.</string>
     <string name="aikit_prompt_generic">Ты — полезный ассистент. Отвечай коротко и по существу; используй Markdown для структуры, когда это помогает.</string>
+    <!-- Экран памяти ассистента -->
+    <string name="aikit_memory_title">Что помнит ассистент</string>
+    <string name="aikit_memory_intro">Заметки, которые ассистент пишет после каждого ответа; хранятся на этом устройстве. Уходят только провайдеру, которому ты разрешил получать твои данные.</string>
+    <string name="aikit_memory_updated">Обновлено %1$s</string>
+    <string name="aikit_memory_updating">Память обновляется…</string>
+    <string name="aikit_memory_empty">Пока ничего не запомнено.</string>
+    <string name="aikit_memory_delete_line">Удалить строку</string>
+    <string name="aikit_memory_summaries">Сводки за прошлые периоды</string>
+    <string name="aikit_memory_clear">Очистить всё</string>
+    <string name="aikit_memory_clear_q">Очистить память ассистента?</string>
+    <string name="aikit_memory_clear_text">Будут удалены все заметки, их история и сводки за прошлые периоды. Твои собственные записи останутся.</string>
+    <string name="aikit_memory_history">История версий</string>
+    <string name="aikit_memory_current">Текущая</string>
+    <string name="aikit_memory_restore">Вернуть</string>
+    <string name="aikit_memory_source_update">написал ассистент</string>
+    <string name="aikit_memory_source_edit">изменено тобой</string>
+    <string name="aikit_memory_source_restore">возвращено</string>
 </resources>

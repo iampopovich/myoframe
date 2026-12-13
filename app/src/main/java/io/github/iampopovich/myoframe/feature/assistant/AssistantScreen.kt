@@ -18,6 +18,8 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Psychology
 import io.github.iampopovich.myoframe.wellbeing.PromptBudget
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -112,6 +114,7 @@ fun consentItems(): List<String> = listOf(
     stringResource(R.string.as_consent_weight),
     stringResource(R.string.as_consent_questionnaires),
     stringResource(R.string.as_consent_reaction),
+    stringResource(R.string.as_consent_profile),
 )
 
 /**
@@ -124,6 +127,8 @@ fun AssistantRoute(
     onChat: () -> Unit,
     onOpenReport: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    onProfile: () -> Unit = {},
+    onMemory: () -> Unit = {},
     viewModel: AssistantViewModel = hiltViewModel(),
 ) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
@@ -149,6 +154,24 @@ fun AssistantRoute(
                 leadingContent = { Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null) },
                 trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onChat),
+            )
+        }
+        item {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.profile_title)) },
+                supportingContent = { Text(stringResource(R.string.profile_entry_hint)) },
+                leadingContent = { Icon(Icons.Outlined.Person, contentDescription = null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onProfile),
+            )
+        }
+        item {
+            ListItem(
+                headlineContent = { Text(stringResource(io.github.iampopovich.aikit.R.string.aikit_memory_title)) },
+                supportingContent = { Text(stringResource(R.string.memory_entry_hint)) },
+                leadingContent = { Icon(Icons.Outlined.Psychology, contentDescription = null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onMemory),
             )
         }
         item { HorizontalDivider() }

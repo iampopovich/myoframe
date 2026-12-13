@@ -64,4 +64,28 @@
     <string name="llm_tag_scattered">scattered</string>
     <string name="llm_tag_energetic">energetic</string>
     <string name="llm_tag_drained">drained</string>
+
+    <!-- v0.18: athlete profile, assistant memory, previous analyses, summaries of older months. -->
+    <string name="llm_profile_header">=== ATHLETE PROFILE (typed in by the user, as entered) ===</string>
+    <string name="llm_profile_goals">Goals</string>
+    <string name="llm_profile_injuries">Injuries and limitations</string>
+    <string name="llm_profile_preferences">Preferences</string>
+    <string name="llm_profile_equipment">Equipment</string>
+    <string name="llm_profile_notes">Other</string>
+    <string name="llm_memory_header">=== ASSISTANT MEMORY (notes you kept from earlier answers; they can be outdated or wrong: check them against the data) ===</string>
+    <string name="llm_reports_header">=== PREVIOUS ANALYSES (your earlier answers to this user, newest first; say whether the advice was followed and helped, as far as the data shows) ===</string>
+    <!-- %1$s = date and time of the earlier analysis (ISO). -->
+    <string name="llm_report_item">--- Analysis of %1$s ---</string>
+    <string name="llm_summaries_header">=== SUMMARIES OF OLDER MONTHS (written earlier by you from the raw records of that month; the raw records are not repeated) ===</string>
+    <!-- %1$s = first day, %2$s = last day (ISO). -->
+    <string name="llm_summary_item">--- %1$s .. %2$s ---</string>
+    <string name="llm_memory_instruction">You keep the long-term memory of a training assistant about one user: a short list of facts, one per line, each line starting with the date (YYYY-MM-DD) when the fact was learned or last confirmed. Keep what helps future advice: goals; injuries, pain and limitations; how the user reacts to load (what felt hard, how recovery went); advice that was given and whether it helped; preferences and equipment. Always keep one dated line with the main advice of this answer; when later data shows whether advice was followed or helped, update its line. Check every fact against the raw data and the exchange; correct or remove facts the data contradicts and drop outdated ones. Record what the user said or what the records show; no diagnoses and no medical claims. Do not copy the athlete profile, it is sent separately. At most 40 lines. Reply with the full updated memory only: no introduction, no headings, no comments. If nothing needs to change, reply with the current memory unchanged.</string>
+    <string name="llm_memory_current">CURRENT MEMORY:</string>
+    <string name="llm_memory_empty">(empty)</string>
+    <string name="llm_memory_context">RAW DATA THE ANSWER WAS BASED ON:</string>
+    <string name="llm_memory_request">REQUEST:</string>
+    <string name="llm_memory_answer">ANSWER:</string>
+    <!-- %1$s = first day, %2$s = last day (ISO). -->
+    <string name="llm_memory_analysis_request">Analysis of the records %1$s .. %2$s</string>
+    <string name="llm_summary_instruction">Summarise one month of a user\'s raw records from a training app for later use as long-term context: what was trained and how often, loads and progress as recorded, wellbeing, sleep and stress as recorded, body weight, notable notes and gaps. Quote numbers as recorded; no diagnoses. At most 15 lines of plain text, no headings.</string>
 </resources>

@@ -30,6 +30,8 @@ import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SmartToy
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
@@ -73,7 +75,14 @@ import java.time.format.DateTimeFormatter
  * to one section (contextual deep link).
  */
 @Composable
-fun SettingsRoute(section: String?, onBack: () -> Unit, onConnection: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsRoute(
+    section: String?,
+    onBack: () -> Unit,
+    onConnection: () -> Unit,
+    onProfile: () -> Unit = {},
+    onMemory: () -> Unit = {},
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val wellbeingInExport by viewModel.wellbeingInExport.collectAsStateWithLifecycle()
     val exportState by viewModel.export.collectAsStateWithLifecycle()
@@ -108,6 +117,24 @@ fun SettingsRoute(section: String?, onBack: () -> Unit, onConnection: () -> Unit
                     leadingContent = { Icon(Icons.Outlined.SmartToy, contentDescription = null) },
                     trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                     modifier = Modifier.clickable(onClick = onConnection),
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.profile_title)) },
+                    supportingContent = { Text(stringResource(R.string.profile_entry_hint)) },
+                    leadingContent = { Icon(Icons.Outlined.Person, contentDescription = null) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onProfile),
+                )
+            }
+            item {
+                ListItem(
+                    headlineContent = { Text(stringResource(io.github.iampopovich.aikit.R.string.aikit_memory_title)) },
+                    supportingContent = { Text(stringResource(R.string.memory_entry_hint)) },
+                    leadingContent = { Icon(Icons.Outlined.Psychology, contentDescription = null) },
+                    trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                    modifier = Modifier.clickable(onClick = onMemory),
                 )
             }
             item { AiConsentList(viewModel.kit) }
@@ -174,7 +201,7 @@ private fun LanguagePicker() {
 }
 
 /** Index of each section header in the settings list. */
-private val SECTION_INDEX = mapOf(SettingsKey.ASSISTANT to 0, SettingsKey.PRIVACY to 4, SettingsKey.DATA to 7, SettingsKey.LANGUAGE to 10)
+private val SECTION_INDEX = mapOf(SettingsKey.ASSISTANT to 0, SettingsKey.PRIVACY to 6, SettingsKey.DATA to 9, SettingsKey.LANGUAGE to 12)
 
 /** Help & feedback: where to get help, and the local crash log (nothing is sent anywhere). */
 @Composable

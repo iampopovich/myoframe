@@ -40,6 +40,8 @@ import io.github.iampopovich.myoframe.feature.assistant.AssistantChatRoute
 import io.github.iampopovich.myoframe.feature.assistant.AssistantRoute
 import io.github.iampopovich.myoframe.feature.assistant.AssistantSettingsRoute
 import io.github.iampopovich.myoframe.feature.assistant.ReportRoute
+import io.github.iampopovich.myoframe.feature.assistant.MemoryRoute
+import io.github.iampopovich.myoframe.feature.assistant.ProfileRoute
 import io.github.iampopovich.myoframe.feature.diary.DiaryRoute
 import io.github.iampopovich.myoframe.feature.diary.SessionRoute
 import io.github.iampopovich.myoframe.feature.library.ExerciseDetailRoute
@@ -240,6 +242,8 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator) {
                 onSettings = { backStack.add(SettingsKey(SettingsKey.ASSISTANT)) },
                 onChat = { backStack.add(AssistantChatKey) },
                 onOpenReport = { backStack.add(ReportKey(it)) },
+                onProfile = { backStack.add(ProfileKey) },
+                onMemory = { backStack.add(MemoryKey) },
             )
         }
     }
@@ -288,7 +292,17 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator) {
         AssistantChatRoute(onBack = nav::back, onSettings = { backStack.add(SettingsKey(SettingsKey.ASSISTANT)) })
     }
     entry<ReportKey> { key -> ReportRoute(id = key.id, onBack = nav::back) }
-    entry<SettingsKey> { key -> SettingsRoute(section = key.section, onBack = nav::back, onConnection = { backStack.add(AiSettingsKey) }) }
+    entry<ProfileKey> { ProfileRoute(onBack = nav::back) }
+    entry<MemoryKey> { MemoryRoute(onBack = nav::back) }
+    entry<SettingsKey> { key ->
+        SettingsRoute(
+            section = key.section,
+            onBack = nav::back,
+            onConnection = { backStack.add(AiSettingsKey) },
+            onProfile = { backStack.add(ProfileKey) },
+            onMemory = { backStack.add(MemoryKey) },
+        )
+    }
     entry<HelpKey> { HelpRoute(onBack = nav::back) }
     entry<AboutKey> { AboutRoute(onBack = nav::back) }
 }

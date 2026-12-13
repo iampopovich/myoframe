@@ -6,6 +6,14 @@ import android.os.LocaleList
 import io.github.iampopovich.aikit.R
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
+import io.github.iampopovich.aikit.memory.FileMemoryStore
+import io.github.iampopovich.aikit.memory.FilePeriodSummaryStore
+import io.github.iampopovich.aikit.memory.MemoryConsentGate
+import io.github.iampopovich.aikit.memory.MemoryStore
+import io.github.iampopovich.aikit.memory.MemoryUpdater
+import io.github.iampopovich.aikit.memory.PeriodSummarizer
+import io.github.iampopovich.aikit.memory.PeriodSummaryStore
+import kotlinx.coroutines.CoroutineScope
 import java.io.File
 
 /** Timeouts of every Koog client (Koog's own default is 900 s). */
@@ -22,6 +30,8 @@ public data class AiStorage(
     /** Directory under filesDir for chat dialogs. */
     val chatDirectory: String = "ai_chat",
     val keystoreAlias: String = "aikit_llm_keys",
+    /** Directory under filesDir for the assistant memory and period summaries. */
+    val memoryDirectory: String = "ai_memory",
 )
 
 public data class AiKitConfig(
@@ -44,7 +54,25 @@ public class AiKit private constructor(
     public val checker: ConnectionChecker,
     public val chatPrefs: ChatPrefs,
     public val history: ChatHistoryStore,
+    /** Assistant memory: verbatim versioned documents on the device. */
+    public val memory: MemoryStore,
+    /** Period summaries written by the model, stored verbatim. */
+    public val summaries: PeriodSummaryStore,
 ) {
+    /** Memory and summaries go only to a provider with the user's data consent. */
+    public val memoryGate: MemoryConsentGate = MemoryConsentGate(chatPrefs)
+
+    /** Background memory update after each answer (one per host process, e.g. a DI singleton). */
+    public fun memoryUpdater(gateway: LlmGateway, scope: CoroutineScope): MemoryUpdater = MemoryUpdater(gateway, memory, memoryGate, scope)
+
+    public fun summarizer(gateway: LlmGateway): PeriodSummarizer = PeriodSummarizer(gateway, summaries, memoryGate)
+
+    /** "Clear all" of the memory screen: every memory version and every period summary. */
+    public suspend fun clearMemory() {
+        memory.clearAll()
+        summaries.clear()
+    }
+
     /** Gateway for chat and one-shot requests; [planner] decides the system prompt of each chat turn. */
     public fun gateway(planner: TurnPlanner = TurnPlanner { TurnPlan.Direct(genericSystemPrompt(it.languageTag)) }): LlmGateway =
         KoogLlmGateway(settings, history, planner, config.languageTag)
@@ -77,6 +105,8 @@ public class AiKit private constructor(
                 checker = KoogConnectionChecker(),
                 chatPrefs = DataStoreChatPrefs(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile(s.chatPrefsDataStore) }),
                 history = FileChatHistory(File(app.filesDir, s.chatDirectory)),
+                memory = FileMemoryStore(File(File(app.filesDir, s.memoryDirectory), "memory.json")),
+                summaries = FilePeriodSummaryStore(File(File(app.filesDir, s.memoryDirectory), "summaries.json")),
             )
         }
     }

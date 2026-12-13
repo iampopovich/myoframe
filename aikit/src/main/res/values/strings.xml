@@ -109,4 +109,21 @@
     <!-- LLM-facing (never shown in the UI): aikit's generic system prompt without host data. -->
     <string name="aikit_prompt_answer_language">Always answer in English, regardless of the language of the question.</string>
     <string name="aikit_prompt_generic">You are a helpful assistant. Answer briefly and to the point; use Markdown for structure when it helps.</string>
+    <!-- Assistant memory screen -->
+    <string name="aikit_memory_title">What the assistant remembers</string>
+    <string name="aikit_memory_intro">Notes the assistant writes after each answer, stored on this device. They go only to a provider you allowed to receive your data.</string>
+    <string name="aikit_memory_updated">Updated %1$s</string>
+    <string name="aikit_memory_updating">Updating the memory…</string>
+    <string name="aikit_memory_empty">Nothing remembered yet.</string>
+    <string name="aikit_memory_delete_line">Delete this line</string>
+    <string name="aikit_memory_summaries">Summaries of older periods</string>
+    <string name="aikit_memory_clear">Clear all</string>
+    <string name="aikit_memory_clear_q">Clear the assistant\'s memory?</string>
+    <string name="aikit_memory_clear_text">All remembered notes, their history and the summaries of older periods will be deleted. Your own records stay.</string>
+    <string name="aikit_memory_history">Version history</string>
+    <string name="aikit_memory_current">Current</string>
+    <string name="aikit_memory_restore">Restore</string>
+    <string name="aikit_memory_source_update">written by the assistant</string>
+    <string name="aikit_memory_source_edit">edited by you</string>
+    <string name="aikit_memory_source_restore">restored</string>
 </resources>

@@ -73,6 +73,15 @@ class WellbeingRepository @Inject constructor(
         )
     }
 
+    suspend fun latestReports(n: Int): List<LlmReportEntity> = dao.latestReports(n)
+
+    /** Day of the oldest record of any kind (null = no records): which past months exist for summaries. */
+    suspend fun earliestDay(zone: ZoneId = ZoneId.systemDefault()): LocalDate? {
+        val ms = listOfNotNull(dao.firstEntryAt(), dao.firstCheckAt(), dao.firstReactionAt(), dao.firstSessionAt()).minOrNull()
+        val days = listOfNotNull(ms?.let { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }, dao.firstWeightDay()?.let(LocalDate::ofEpochDay))
+        return days.minOrNull()
+    }
+
     companion object {
         /** [from] 00:00 (inclusive) .. the day after [to] 00:00 (exclusive), epoch ms in [zone]. */
         fun bounds(from: LocalDate, to: LocalDate, zone: ZoneId): Pair<Long, Long> =

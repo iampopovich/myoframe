@@ -10,6 +10,12 @@ import io.github.iampopovich.aikit.core.LlmProblem
 import io.github.iampopovich.aikit.core.LlmProviderKind
 import io.github.iampopovich.aikit.core.ProviderInfo
 import io.github.iampopovich.aikit.core.TokenEstimate
+import io.github.iampopovich.aikit.memory.MemoryExchange
+import io.github.iampopovich.aikit.memory.MemoryUpdater
+import io.github.iampopovich.aikit.memory.PeriodSummarizer
+import io.github.iampopovich.myoframe.wellbeing.AssistantContext
+import io.github.iampopovich.myoframe.wellbeing.PromptKey
+import io.github.iampopovich.myoframe.wellbeing.data.ProfileRepository
 import io.github.iampopovich.myoframe.catalog.search.LibraryIndex
 import io.github.iampopovich.myoframe.di.ApplicationScope
 import io.github.iampopovich.myoframe.settings.AppLanguage
@@ -41,6 +47,8 @@ import javax.inject.Singleton
 class AssistantData @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val repo: WellbeingRepository,
+    private val profiles: ProfileRepository,
+    private val kit: AiKit,
     private val index: LibraryIndex,
 ) {
     data class Period(val from: LocalDate, val to: LocalDate)
@@ -65,14 +73,55 @@ class AssistantData @Inject constructor(
         PromptBuilder.dataBlock(texts, p.from, p.to, records(p), PromptSections(), exerciseNames())
     }
 
-    /** The analysis request for the last [days] days; [Prepared.empty] = no record at all (nothing to send). */
-    suspend fun analysis(days: Int): Prepared = withContext(Dispatchers.Default) {
-        val p = period(days)
-        val records = records(p)
-        Prepared(AssistantPrompts.analysis(texts(), p.from, p.to, records, exerciseNames()), records.isEmpty())
+    /**
+     * Profile + memory (+ the last analyses and the stored summaries of the months before the raw window for an
+     * analysis). Read as stored; the summaries are only those already written ([ensureSummaries]).
+     */
+    suspend fun assistantContext(forAnalysis: Boolean): AssistantContext {
+        val profile = profiles.get().takeUnless { it.isEmpty() }
+        val memory = kit.memory.current()?.text
+        if (!forAnalysis) return AssistantContext(profile, memory)
+        val months = summaryMonths().map { monthKey(it.first) }.toSet()
+        return AssistantContext(
+            profile = profile,
+            memory = memory,
+            reports = repo.latestReports(AssistantPrompts.PREVIOUS_REPORTS),
+            summaries = kit.summaries.list().filter { it.key in months },
+        )
     }
 
-    data class Prepared(val request: AssistantPrompts.Request, val empty: Boolean) {
+    private suspend fun summaryMonths() = AssistantPrompts.summaryMonths(period(AssistantPrompts.RAW_WINDOW_DAYS).from, repo.earliestDay())
+
+    /**
+     * Writes the missing summaries of the months before the raw window (lazily, one LLM call per month; a stored
+     * summary of an unchanged month is reused). Months without records get none.
+     */
+    suspend fun ensureSummaries(summarizer: PeriodSummarizer) {
+        val texts = texts()
+        val names = exerciseNames()
+        for ((from, to) in summaryMonths()) {
+            val records = records(Period(from, to))
+            if (records.isEmpty()) continue
+            val chunk = withContext(Dispatchers.Default) { PromptBuilder.dataBlock(texts, from, to, records, PromptSections(), names) }
+            summarizer.summary(monthKey(from), from.toString(), to.toString(), chunk, AssistantPrompts.summaryInstruction(texts))
+        }
+    }
+
+    private fun monthKey(d: LocalDate) = "%04d-%02d".format(Locale.ROOT, d.year, d.monthValue)
+
+    /** The analysis request for the last [days] days; [Prepared.empty] = no record at all (nothing to send). */
+    suspend fun analysis(days: Int): Prepared {
+        val ctx = assistantContext(forAnalysis = true)
+        val texts = texts()
+        val names = exerciseNames()
+        return withContext(Dispatchers.Default) {
+            val p = period(days)
+            val records = records(p)
+            Prepared(AssistantPrompts.analysis(texts, p.from, p.to, records, names, ctx = ctx), records.isEmpty(), p)
+        }
+    }
+
+    data class Prepared(val request: AssistantPrompts.Request, val empty: Boolean, val period: Period) {
         val tokens: Int get() = TokenEstimate.of(request.fullText)
     }
 }
@@ -110,6 +159,8 @@ class AssistantSession @Inject constructor(
     private val gateway: LlmGateway,
     private val data: AssistantData,
     private val repo: WellbeingRepository,
+    private val memory: MemoryUpdater,
+    private val summarizer: PeriodSummarizer,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow(AnalysisState())
@@ -179,7 +230,10 @@ class AssistantSession @Inject constructor(
         _state.update { it.copy(running = true, text = "", error = null, stopped = false, savedId = null, empty = false, tooLarge = null) }
         job = scope.launch {
             try {
-                val request = data.analysis(days).request
+                // Summaries of older months are written first (lazily, only the missing ones; Stop cancels them).
+                data.ensureSummaries(summarizer)
+                val prepared = data.analysis(days)
+                val request = prepared.request
                 val answer = StringBuilder()
                 gateway.stream(request.system, listOf(ChatMessage(ChatMessage.Role.USER, request.user))).collect { delta ->
                     answer.append(delta)
@@ -188,6 +242,17 @@ class AssistantSession @Inject constructor(
                 if (answer.isBlank()) throw LlmException(LlmProblem.Other("empty answer"))
                 val id = repo.saveReport(providerLabel(provider), request.fullText, answer.toString())
                 if (gen == generation) _state.update { it.copy(running = false, savedId = id) }
+                // One memory update per analysis, in the background: its failure never touches the saved report.
+                val texts = data.texts()
+                val p = prepared.period
+                memory.launch(
+                    MemoryExchange(
+                        request = texts.format(PromptKey.MEMORY_ANALYSIS_REQUEST, p.from, p.to),
+                        answer = answer.toString(),
+                        context = data.dataBlock(days, texts),
+                    ),
+                    AssistantPrompts.memoryTexts(texts),
+                )
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
