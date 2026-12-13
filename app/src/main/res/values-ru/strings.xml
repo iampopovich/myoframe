@@ -387,7 +387,7 @@
     <string name="settings_wellbeing_export_hint">Чек-ины, заметки, ответы WHO-5, тесты реакции, отчёты и память ассистента и твой профиль спортсмена попадают в файл экспорта, только если это включено.</string>
     <string name="settings_data">Данные</string>
     <string name="settings_export_hint_without">JSON-файл с программами, планом, тренировками, весом тела и списком анализов видео. Записи о самочувствии и данные ассистента не входят (см. «Конфиденциальность»).</string>
-    <string name="settings_export_hint_with">JSON-файл с программами, планом, тренировками, весом тела, списком анализов видео, записями о самочувствии, профилем спортсмена, отчётами, памятью и сводками ассистента.</string>
+    <string name="settings_export_hint_with">JSON-файл с программами, планом, тренировками, весом тела, списком анализов видео, записями о самочувствии, профилем спортсмена, отчётами и памятью ассистента.</string>
     <string name="about_version">Версия %1$s (%2$d)</string>
     <string name="about_licence">Свободная программа под лицензией GNU General Public License v3.0 или новее (GPL-3.0-or-later). Исходный код: github.com/iampopovich/myoframe</string>
     <string name="about_third_party">Сторонний код и данные</string>
@@ -417,13 +417,35 @@
     <string name="as_empty_period">За этот период записей нет, поэтому ничего не отправлено. Выберите период длиннее или сначала добавьте записи.</string>
     <string name="as_too_large_title">Большой запрос</string>
     <string name="as_too_large_text">В запросе около %1$s токенов — больше, чем ассистент отправляет за раз (%2$s). Короткий период поместится.</string>
-    <string name="as_too_large_none">Даже записи за один день слишком велики для отправки.</string>
+    <string name="as_too_large_none">Даже более короткий период слишком велик для отправки.</string>
     <plurals name="as_too_large_send">
         <item quantity="one">Отправить последний %d день</item>
         <item quantity="few">Отправить последние %d дня</item>
         <item quantity="many">Отправить последние %d дней</item>
         <item quantity="other">Отправить последние %d дня</item>
     </plurals>
+    <!-- v0.18.1: у каждого периода одна единица; месячный период — от того же числа N месяцев назад до сегодня. -->
+    <plurals name="as_months">
+        <item quantity="one">%d месяц</item>
+        <item quantity="few">%d месяца</item>
+        <item quantity="many">%d месяцев</item>
+        <item quantity="other">%d месяца</item>
+    </plurals>
+    <plurals name="as_too_large_send_months">
+        <item quantity="one">Отправить последний %d месяц</item>
+        <item quantity="few">Отправить последние %d месяца</item>
+        <item quantity="many">Отправить последние %d месяцев</item>
+        <item quantity="other">Отправить последние %d месяца</item>
+    </plurals>
+    <!-- %1$s = период («30 дней», «3 месяца»), %2$s = дата самой ранней записи. -->
+    <string name="as_not_enough">Недостаточно данных для периода «%1$s»: записи начинаются с %2$s. Ничего не отправлено.</string>
+    <plurals name="as_chat_trimmed">
+        <item quantity="one">Использованы записи за последний %d день</item>
+        <item quantity="few">Использованы записи за последние %d дня</item>
+        <item quantity="many">Использованы записи за последние %d дней</item>
+        <item quantity="other">Использованы записи за последние %d дня</item>
+    </plurals>
+    <string name="as_chat_trimmed_none">Ваши записи не поместились в запрос: ответ без них</string>
     <string name="forgotten_title">Завершить или удалить?</string>
     <string name="forgotten_since">Тренировка открыта, без действий с %1$s</string>
     <string name="forgotten_answer">Решить</string>

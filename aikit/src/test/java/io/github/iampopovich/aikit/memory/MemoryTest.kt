@@ -151,30 +151,6 @@ class MemoryTest {
     }
 
     @Test
-    fun `summarizer stores the reply verbatim, reuses it, and rewrites it when the chunk changed`() = runBlocking {
-        val store = FilePeriodSummaryStore(Files.createTempDirectory("sum").resolve("s.json").toFile())
-        val g = FakeGateway(reply = "summary A")
-        val sum = PeriodSummarizer(g, store, MemoryConsentGate(FakePrefs()), clock = { 5L })
-        val a = sum.summary("2026-08", "2026-08-01", "2026-08-31", "chunk 1", "SUM")!!
-        assertEquals("summary A", a.text)
-        assertEquals("2026-08-01", a.from)
-        g.reply = "summary B"
-        assertEquals("summary A", sum.summary("2026-08", "2026-08-01", "2026-08-31", "chunk 1", "SUM")!!.text)
-        assertEquals(1, g.calls.size)
-        assertEquals("summary B", sum.summary("2026-08", "2026-08-01", "2026-08-31", "chunk 1 changed", "SUM")!!.text)
-        assertEquals(listOf("SUM" to "chunk 1", "SUM" to "chunk 1 changed"), g.calls.map { it.first to it.second.single().text })
-        store.put(PeriodSummary("2026-07", "2026-07-01", "2026-07-31", "July", 1, "f"))
-        assertEquals(listOf("2026-07", "2026-08"), store.list().map { it.key })
-        // No consent: nothing new is written, a failure returns null.
-        val none = PeriodSummarizer(g, store, MemoryConsentGate(FakePrefs(emptySet())))
-        assertNull(none.summary("2026-09", "2026-09-01", "2026-09-30", "c", "SUM"))
-        g.error = IllegalStateException("boom")
-        assertNull(sum.summary("2026-10", "2026-10-01", "2026-10-31", "c", "SUM"))
-        store.clear()
-        assertTrue(store.list().isEmpty())
-    }
-
-    @Test
     fun `assembler keeps everything under budget, in order`() {
         val a = ContextAssembler(1000).assemble(
             "base",

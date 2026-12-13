@@ -98,6 +98,17 @@ class KoogLlmGatewayTest {
     }
 
     @Test
+    fun `a planner note is emitted before the answer text and not saved in the dialog`() = runBlocking {
+        val planner = TurnPlanner { TurnPlan.Direct("system", note = "Used the last 21 days of records") }
+        val (gw, history) = gateway(serve(200, sse("answer")), planner)
+        val events = gw.chat("c2", "q", useContext = true).toList()
+        val note = events.indexOfFirst { it is ChatEvent.Note }
+        assertEquals(ChatEvent.Note("Used the last 21 days of records"), events[note])
+        assertTrue(note < events.indexOfFirst { it is ChatEvent.Text })
+        assertEquals(listOf("q", "answer"), history.transcript("c2").map { it.text })
+    }
+
+    @Test
     fun `http errors become typed problems and nothing is saved`() = runBlocking {
         val (gw, history) = gateway(serve(401, """{"error":{"message":"Invalid API key (mock)"}}""", "application/json"))
         try {

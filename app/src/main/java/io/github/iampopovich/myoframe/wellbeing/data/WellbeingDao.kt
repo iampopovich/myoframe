@@ -40,7 +40,7 @@ interface WellbeingDao {
     @Query("SELECT * FROM llm_report ORDER BY at") suspend fun allReports(): List<LlmReportEntity>
     @Query("SELECT * FROM llm_report ORDER BY at DESC LIMIT :n") suspend fun latestReports(n: Int): List<LlmReportEntity>
 
-    // Oldest record of each kind (epoch ms / epoch day): only to know which past months exist (summaries).
+    // Oldest record of each kind (epoch ms / epoch day): only to know whether the records cover an analysis period.
     @Query("SELECT MIN(at) FROM mood_entry") suspend fun firstEntryAt(): Long?
     @Query("SELECT MIN(at) FROM wellbeing_check") suspend fun firstCheckAt(): Long?
     @Query("SELECT MIN(at) FROM reaction_test") suspend fun firstReactionAt(): Long?

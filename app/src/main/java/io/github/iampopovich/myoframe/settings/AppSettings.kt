@@ -74,14 +74,13 @@ class DataExport @Inject constructor(
             "reactionTests" to JsonArray(wellbeing.allReactions().map { t.exportObject("id" to it.id, "at" to it.at, "trialsMs" to it.trialsMs) }),
             // The assistant's answers as saved (the internal request is not exported).
             "assistantReports" to JsonArray(wellbeing.allReports().map { t.exportObject("id" to it.id, "at" to it.at, "provider" to it.provider, "response" to it.response) }),
-            // v0.18: the profile as typed, the assistant memory (every version, verbatim) and its summaries.
+            // v0.18: the profile as typed and the assistant memory (every version, verbatim).
             "athleteProfile" to (profiles.profileOnce()?.let {
                 t.exportObject("goals" to it.goals, "injuries" to it.injuries, "preferences" to it.preferences, "equipment" to it.equipment, "notes" to it.notes, "updatedAt" to it.updatedAt)
             } ?: kotlinx.serialization.json.JsonNull),
             "assistantMemory" to JsonArray(kit.memory.all().flatMap { (doc, versions) ->
                 versions.map { t.exportObject("document" to doc, "version" to it.id, "at" to it.at, "source" to it.source.name, "text" to it.text) }
             }),
-            "assistantSummaries" to JsonArray(kit.summaries.list().map { t.exportObject("from" to it.from, "to" to it.to, "at" to it.at, "text" to it.text) }),
         )
         currentCoroutineContext().ensureActive()
         return tracker.exportJson(extra)

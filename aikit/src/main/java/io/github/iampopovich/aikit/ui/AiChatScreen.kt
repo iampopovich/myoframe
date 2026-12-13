@@ -167,9 +167,12 @@ public fun AiChatScreen(
                     val last = index == state.messages.lastIndex
                     when {
                         message.role == ChatMessage.Role.USER -> UserBubble(message.text)
-                        last && state.awaitingFirstToken -> TypingIndicator(state.status)
                         else -> Column(Modifier.fillMaxWidth()) {
-                            AiMarkdown(message.text, streaming = state.streaming && last)
+                            state.notes[index]?.let { note ->
+                                Text(note, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+                            }
+                            if (last && state.awaitingFirstToken) TypingIndicator(state.status)
+                            else AiMarkdown(message.text, streaming = state.streaming && last)
                             if (state.stoppedIndex == index) {
                                 Text(stringResource(R.string.aikit_answer_stopped), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }

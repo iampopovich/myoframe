@@ -33,7 +33,7 @@ import javax.inject.Singleton
         AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4),
         // v5: pose_track.displayName / durationMs / repSpec (nullable, old rows keep null).
         AutoMigration(from = 4, to = 5),
-        // v6: athlete_profile (new table; assistant memory and summaries live in aikit's files, not here).
+        // v6: athlete_profile (new table; the assistant memory lives in aikit's files, not here).
         AutoMigration(from = 5, to = 6),
     ],
 )

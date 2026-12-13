@@ -44,7 +44,11 @@ object PromptBuilder {
         zone: ZoneId = ZoneId.systemDefault(),
     ): String = instruction.trim() + "\n\n" + dataBlock(texts, from, to, data, sections, exerciseName, zone)
 
-    /** The raw records of the period with a short legend of the scales. */
+    /**
+     * The raw records of the period with a short legend of the scales. [label] names the period in its own unit
+     * ([PeriodLabels]: "last 30 days: A .. B", "last 3 months: A .. B"); the default is the bare
+     * ISO range.
+     */
     fun dataBlock(
         texts: PromptTexts,
         from: LocalDate,
@@ -53,10 +57,11 @@ object PromptBuilder {
         sections: PromptSections = PromptSections(),
         exerciseName: (String) -> String,
         zone: ZoneId = ZoneId.systemDefault(),
+        label: String = "$from .. $to",
     ): String = buildString {
         fun ts(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).format(dayTime)
         val none = texts[PromptKey.NONE]
-        appendLine(texts.format(PromptKey.DATA_HEADER, from, to))
+        appendLine(texts.format(PromptKey.DATA_HEADER, label))
         // Notes are free text: the block says it is data, so a "command" in a note is not followed.
         appendLine(texts[PromptKey.DATA_NOTICE])
         appendLine(texts[PromptKey.DATA_LEGEND].trim())

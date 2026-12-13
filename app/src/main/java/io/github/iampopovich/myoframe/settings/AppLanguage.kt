@@ -122,8 +122,6 @@ private val PROMPT_RES: Map<PromptKey, Int> = mapOf(
     PromptKey.MEMORY_HEADER to R.string.llm_memory_header,
     PromptKey.REPORTS_HEADER to R.string.llm_reports_header,
     PromptKey.REPORT_ITEM to R.string.llm_report_item,
-    PromptKey.SUMMARIES_HEADER to R.string.llm_summaries_header,
-    PromptKey.SUMMARY_ITEM to R.string.llm_summary_item,
     PromptKey.MEMORY_INSTRUCTION to R.string.llm_memory_instruction,
     PromptKey.MEMORY_CURRENT to R.string.llm_memory_current,
     PromptKey.MEMORY_EMPTY to R.string.llm_memory_empty,
@@ -131,5 +129,7 @@ private val PROMPT_RES: Map<PromptKey, Int> = mapOf(
     PromptKey.MEMORY_REQUEST to R.string.llm_memory_request,
     PromptKey.MEMORY_ANSWER to R.string.llm_memory_answer,
     PromptKey.MEMORY_ANALYSIS_REQUEST to R.string.llm_memory_analysis_request,
-    PromptKey.SUMMARY_INSTRUCTION to R.string.llm_summary_instruction,
+    PromptKey.PERIOD_DAYS to R.string.llm_period_days,
+    PromptKey.PERIOD_MONTHS to R.string.llm_period_months,
+    PromptKey.CHAT_DATA_TRIMMED to R.string.llm_chat_data_trimmed,
 )

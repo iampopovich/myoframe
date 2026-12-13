@@ -238,6 +238,7 @@ internal class KoogLlmGateway(
         val system = when (plan) {
             is TurnPlan.Direct -> plan.system
         }
+        (plan as? TurnPlan.Direct)?.note?.let { emit(ChatEvent.Note(it)) }
         val past = historyStore.transcript(conversationId).takeLast(ChatHistoryStore.WINDOW)
         val answer = StringBuilder()
         try {

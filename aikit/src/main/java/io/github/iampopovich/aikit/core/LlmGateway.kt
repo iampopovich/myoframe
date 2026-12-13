@@ -10,6 +10,9 @@ public data class ChatMessage(val role: Role, val text: String) {
 public sealed interface ChatEvent {
     public data class Text(val delta: String) : ChatEvent
     public data class Status(val key: ChatStatus) : ChatEvent
+
+    /** A short host note about this answer (already in the app language), e.g. that the data were trimmed. */
+    public data class Note(val text: String) : ChatEvent
 }
 
 public sealed interface ChatStatus {
@@ -43,8 +46,11 @@ public data class TurnInput(
 )
 
 public sealed interface TurnPlan {
-    /** One streamed answer with this system prompt and the saved dialog as history. */
-    public data class Direct(val system: String) : TurnPlan
+    /**
+     * One streamed answer with this system prompt and the saved dialog as history. [note] = a short text the
+     * chat shows with this answer (host-localized), e.g. "Used the last 21 days of records"; null = none.
+     */
+    public data class Direct(val system: String, val note: String? = null) : TurnPlan
 }
 
 public interface LlmGateway {

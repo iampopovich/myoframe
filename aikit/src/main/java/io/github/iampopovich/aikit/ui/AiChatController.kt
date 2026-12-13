@@ -35,6 +35,11 @@ public data class AiChatState(
     val draft: String? = null,
     /** Index of an answer the user stopped. */
     val stoppedIndex: Int? = null,
+    /**
+     * Host notes per answer index ([io.github.iampopovich.aikit.core.ChatEvent.Note]), e.g. that the data were
+     * trimmed to fit the request. Kept for this process only; a reloaded dialog shows the answers without them.
+     */
+    val notes: Map<Int, String> = emptyMap(),
 ) {
     val canRetry: Boolean get() = error != null && (error as? LlmException)?.problem != LlmProblem.NotConfigured
 }
@@ -164,6 +169,7 @@ public class AiChatController(
                             s.copy(messages = s.messages.dropLast(1) + last.copy(text = last.text + event.delta), awaitingFirstToken = false, status = null)
                         }
                         is ChatEvent.Status -> _state.update { it.copy(status = event.key) }
+                        is ChatEvent.Note -> _state.update { it.copy(notes = it.notes + (it.messages.lastIndex to event.text)) }
                     }
                 }
                 val hook = onAnswer
@@ -177,7 +183,7 @@ public class AiChatController(
                     _state.update { s ->
                         // An empty answer bubble is dropped; the question stays with the error under it.
                         val messages = if (s.messages.lastOrNull()?.text.isNullOrEmpty()) s.messages.dropLast(1) else s.messages
-                        s.copy(messages = messages, error = e)
+                        s.copy(messages = messages, error = e, notes = s.notes.filterKeys { it <= messages.lastIndex })
                     }
                 }
             } finally {
@@ -202,6 +208,7 @@ public class AiChatController(
                 status = null,
                 stoppedIndex = if (empty) null else messages.lastIndex,
                 draft = if (empty) lastQuestion else null,
+                notes = st.notes.filterKeys { it <= messages.lastIndex },
             )
         }
     }
@@ -224,7 +231,7 @@ public class AiChatController(
             val id = UUID.randomUUID().toString()
             prefs.setConversationId(id)
             conversationId = id
-            _state.update { it.copy(messages = emptyList(), error = null, stoppedIndex = null) }
+            _state.update { it.copy(messages = emptyList(), error = null, stoppedIndex = null, notes = emptyMap()) }
         }
     }
 }

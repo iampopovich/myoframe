@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Memory and summaries go only to a provider the user allowed to receive the app's data (the same
+ * The memory goes only to a provider the user allowed to receive the app's data (the same
  * per-provider consent as the chat and the host's requests). No provider = nothing is sent.
  */
 public class MemoryConsentGate(private val prefs: ChatPrefs) {

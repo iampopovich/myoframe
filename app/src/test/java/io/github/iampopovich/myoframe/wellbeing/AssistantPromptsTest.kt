@@ -14,7 +14,7 @@ import java.time.LocalDate
 /** The one-tap analysis and chat requests: built internally in the app language, answer language first. */
 class AssistantPromptsTest {
     private fun request(texts: PromptTexts) = AssistantPrompts.analysis(
-        texts, LocalDate.of(2026, 11, 14), LocalDate.of(2026, 12, 13), data, names, zone,
+        texts, AnalysisPeriod.Days(30), DayRange(LocalDate.of(2026, 11, 14), LocalDate.of(2026, 12, 13)), data, names, zone,
     )
 
     @Test
@@ -22,7 +22,7 @@ class AssistantPromptsTest {
         val r = request(en)
         assertEquals("Always answer in English, regardless of the language of the question or the data.", r.system.lines().first())
         assertTrue(r.system.contains("You are a careful sports scientist and psychologist."))
-        assertTrue(r.user, r.user.startsWith("=== DATA: 2026-11-14 .. 2026-12-13"))
+        assertTrue(r.user, r.user.startsWith("=== DATA: last 30 days: 2026-11-14 .. 2026-12-13"))
         assertTrue(r.user, r.user.contains("  Barbell Squat: 40x10 W, 80x8 RIR 2"))
         assertTrue(r.fullText.contains("=== DATA") && r.fullText.startsWith("Always answer in English"))
     }
@@ -32,7 +32,7 @@ class AssistantPromptsTest {
         val r = request(ru)
         assertEquals("Всегда отвечай на русском языке, на каком бы языке ни были вопрос и данные.", r.system.lines().first())
         assertTrue(r.system.contains("Ты — внимательный спортивный физиолог и психолог."))
-        assertTrue(r.user, r.user.startsWith("=== ДАННЫЕ: 2026-11-14 .. 2026-12-13"))
+        assertTrue(r.user, r.user.startsWith("=== ДАННЫЕ: последних дней: 30 (2026-11-14 .. 2026-12-13)"))
         assertTrue(r.user, r.user.contains("утро | настроение -2"))
         listOf("Always answer", "You are", "=== DATA", "## Workouts").forEach { assertFalse(it, r.fullText.contains(it)) }
     }

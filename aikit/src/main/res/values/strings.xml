@@ -116,10 +116,9 @@
     <string name="aikit_memory_updating">Updating the memory…</string>
     <string name="aikit_memory_empty">Nothing remembered yet.</string>
     <string name="aikit_memory_delete_line">Delete this line</string>
-    <string name="aikit_memory_summaries">Summaries of older periods</string>
     <string name="aikit_memory_clear">Clear all</string>
     <string name="aikit_memory_clear_q">Clear the assistant\'s memory?</string>
-    <string name="aikit_memory_clear_text">All remembered notes, their history and the summaries of older periods will be deleted. Your own records stay.</string>
+    <string name="aikit_memory_clear_text">All remembered notes and their history will be deleted. Your own records stay.</string>
     <string name="aikit_memory_history">Version history</string>
     <string name="aikit_memory_current">Current</string>
     <string name="aikit_memory_restore">Restore</string>

@@ -68,8 +68,6 @@ enum class PromptKey {
     MEMORY_HEADER,
     REPORTS_HEADER,
     REPORT_ITEM,
-    SUMMARIES_HEADER,
-    SUMMARY_ITEM,
     MEMORY_INSTRUCTION,
     MEMORY_CURRENT,
     MEMORY_EMPTY,
@@ -77,7 +75,9 @@ enum class PromptKey {
     MEMORY_REQUEST,
     MEMORY_ANSWER,
     MEMORY_ANALYSIS_REQUEST,
-    SUMMARY_INSTRUCTION,
+    PERIOD_DAYS,
+    PERIOD_MONTHS,
+    CHAT_DATA_TRIMMED,
     ;
 
     /** Name of the string resource in llm_prompts.xml. */

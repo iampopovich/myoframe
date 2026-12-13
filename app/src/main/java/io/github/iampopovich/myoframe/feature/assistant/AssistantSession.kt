@@ -12,7 +12,6 @@ import io.github.iampopovich.aikit.core.ProviderInfo
 import io.github.iampopovich.aikit.core.TokenEstimate
 import io.github.iampopovich.aikit.memory.MemoryExchange
 import io.github.iampopovich.aikit.memory.MemoryUpdater
-import io.github.iampopovich.aikit.memory.PeriodSummarizer
 import io.github.iampopovich.myoframe.wellbeing.AssistantContext
 import io.github.iampopovich.myoframe.wellbeing.PromptKey
 import io.github.iampopovich.myoframe.wellbeing.data.ProfileRepository
@@ -20,7 +19,11 @@ import io.github.iampopovich.myoframe.catalog.search.LibraryIndex
 import io.github.iampopovich.myoframe.di.ApplicationScope
 import io.github.iampopovich.myoframe.settings.AppLanguage
 import io.github.iampopovich.myoframe.settings.promptTexts
+import io.github.iampopovich.myoframe.wellbeing.AnalysisPeriod
 import io.github.iampopovich.myoframe.wellbeing.AssistantPrompts
+import io.github.iampopovich.myoframe.wellbeing.Coverage
+import io.github.iampopovich.myoframe.wellbeing.DayRange
+import io.github.iampopovich.myoframe.wellbeing.PeriodLabels
 import io.github.iampopovich.myoframe.wellbeing.PromptBudget
 import io.github.iampopovich.myoframe.wellbeing.PromptBuilder
 import io.github.iampopovich.myoframe.wellbeing.PromptSections
@@ -42,7 +45,10 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Reads the raw records of the last N days and formats them for the LLM (nothing computed). */
+/**
+ * Reads the raw records of a period and formats them for the LLM (nothing computed). Periods are in one unit
+ * each ([AnalysisPeriod]): a day period is exactly N days, a month period runs from the same date N months ago.
+ */
 @Singleton
 class AssistantData @Inject constructor(
     @param:ApplicationContext private val context: Context,
@@ -51,11 +57,6 @@ class AssistantData @Inject constructor(
     private val kit: AiKit,
     private val index: LibraryIndex,
 ) {
-    data class Period(val from: LocalDate, val to: LocalDate)
-
-    /** The last [days] days up to and including today: later-dated records are not part of it. */
-    fun period(days: Int, today: LocalDate = LocalDate.now()) = Period(today.minusDays(days.toLong() - 1), today)
-
     /** Prompt texts in the current app language (read on every request: the language may change). */
     fun texts(): PromptTexts = promptTexts(context)
 
@@ -66,71 +67,56 @@ class AssistantData @Inject constructor(
         return { id -> names[id] ?: id }
     }
 
-    suspend fun records(period: Period, zone: ZoneId = ZoneId.systemDefault()) = repo.between(period.from, period.to, zone)
+    suspend fun records(range: DayRange, zone: ZoneId = ZoneId.systemDefault()) = repo.between(range.from, range.to, zone)
 
-    suspend fun dataBlock(days: Int, texts: PromptTexts = texts()): String = withContext(Dispatchers.Default) {
-        val p = period(days)
-        PromptBuilder.dataBlock(texts, p.from, p.to, records(p), PromptSections(), exerciseNames())
-    }
-
-    /**
-     * Profile + memory (+ the last analyses and the stored summaries of the months before the raw window for an
-     * analysis). Read as stored; the summaries are only those already written ([ensureSummaries]).
-     */
-    suspend fun assistantContext(forAnalysis: Boolean): AssistantContext {
-        val profile = profiles.get().takeUnless { it.isEmpty() }
-        val memory = kit.memory.current()?.text
-        if (!forAnalysis) return AssistantContext(profile, memory)
-        val months = summaryMonths().map { monthKey(it.first) }.toSet()
-        return AssistantContext(
-            profile = profile,
-            memory = memory,
-            reports = repo.latestReports(AssistantPrompts.PREVIOUS_REPORTS),
-            summaries = kit.summaries.list().filter { it.key in months },
-        )
-    }
-
-    private suspend fun summaryMonths() = AssistantPrompts.summaryMonths(period(AssistantPrompts.RAW_WINDOW_DAYS).from, repo.earliestDay())
-
-    /**
-     * Writes the missing summaries of the months before the raw window (lazily, one LLM call per month; a stored
-     * summary of an unchanged month is reused). Months without records get none.
-     */
-    suspend fun ensureSummaries(summarizer: PeriodSummarizer) {
-        val texts = texts()
+    /** Chat data: the records of the last [days] days, named as a day period. */
+    suspend fun chatDataBlock(days: Int, texts: PromptTexts = texts()): String {
+        val today = LocalDate.now()
+        val records = records(AnalysisPeriod.Days(days).range(today))
         val names = exerciseNames()
-        for ((from, to) in summaryMonths()) {
-            val records = records(Period(from, to))
-            if (records.isEmpty()) continue
-            val chunk = withContext(Dispatchers.Default) { PromptBuilder.dataBlock(texts, from, to, records, PromptSections(), names) }
-            summarizer.summary(monthKey(from), from.toString(), to.toString(), chunk, AssistantPrompts.summaryInstruction(texts))
+        return withContext(Dispatchers.Default) { AssistantPrompts.chatDataBlock(texts, days, today, records, names) }
+    }
+
+    /** The data block of an analysis period (also the context of its memory update). */
+    suspend fun dataBlock(period: AnalysisPeriod, texts: PromptTexts = texts()): String {
+        val range = period.range(LocalDate.now())
+        val records = records(range)
+        val names = exerciseNames()
+        return withContext(Dispatchers.Default) {
+            PromptBuilder.dataBlock(texts, range.from, range.to, records, PromptSections(), names, label = PeriodLabels.of(texts, period, range))
         }
     }
 
-    private fun monthKey(d: LocalDate) = "%04d-%02d".format(Locale.ROOT, d.year, d.monthValue)
+    /** Profile + memory only (the chat). */
+    suspend fun chatContext(): AssistantContext = AssistantContext(profiles.get().takeUnless { it.isEmpty() }, kit.memory.current()?.text)
 
-    /** The analysis request for the last [days] days; [Prepared.empty] = no record at all (nothing to send). */
-    suspend fun analysis(days: Int): Prepared {
-        val ctx = assistantContext(forAnalysis = true)
+    /**
+     * The analysis request for [period]. [Prepared.coverage] tells whether it may be sent: no record in the
+     * period, or the user's records start after its first day = "not enough data", nothing is sent.
+     */
+    suspend fun analysis(period: AnalysisPeriod): Prepared {
+        val range = period.range(LocalDate.now())
+        val earliest = repo.earliestDay()
+        val ctx = chatContext().copy(reports = repo.latestReports(AssistantPrompts.PREVIOUS_REPORTS))
         val texts = texts()
         val names = exerciseNames()
         return withContext(Dispatchers.Default) {
-            val p = period(days)
-            val records = records(p)
-            Prepared(AssistantPrompts.analysis(texts, p.from, p.to, records, names, ctx = ctx), records.isEmpty(), p)
+            val records = records(range)
+            val coverage = Coverage.of(range, earliest, !records.isEmpty())
+            Prepared(AssistantPrompts.analysis(texts, period, range, records, names, ctx = ctx), coverage, period, range)
         }
     }
 
-    data class Prepared(val request: AssistantPrompts.Request, val empty: Boolean, val period: Period) {
+    data class Prepared(val request: AssistantPrompts.Request, val coverage: Coverage, val period: AnalysisPeriod, val range: DayRange) {
         val tokens: Int get() = TokenEstimate.of(request.fullText)
     }
 }
 
-/** The request is larger than [PromptBudget.MAX_TOKENS]: send [fitDays] days instead, or cancel. */
-data class TooLarge(val days: Int, val tokens: Int, val fitDays: Int?)
+/** The request is larger than [PromptBudget.MAX_TOKENS]: send the shorter [fit] (same unit) instead, or cancel. */
+data class TooLarge(val period: AnalysisPeriod, val tokens: Int, val fit: AnalysisPeriod?)
 
 data class AnalysisState(
-    val days: Int = 30,
+    val period: AnalysisPeriod = AnalysisPeriod.Days(30),
     val running: Boolean = false,
     /** Answer so far (Markdown). */
     val text: String = "",
@@ -142,6 +128,8 @@ data class AnalysisState(
     val consent: ProviderInfo? = null,
     /** No records in the chosen period: nothing was sent. */
     val empty: Boolean = false,
+    /** The records start after the first day of the chosen period (this day): nothing was sent. */
+    val notEnoughSince: LocalDate? = null,
     /** Size warning shown before a very large request is sent. */
     val tooLarge: TooLarge? = null,
 )
@@ -150,7 +138,8 @@ data class AnalysisState(
  * One-tap "Analysis from the assistant". Lives for the whole process, so a running analysis survives tab
  * switches. The request is built internally and never shown; the finished answer is saved as an LlmReport
  * together with the request. Stop cancels the call; a stopped analysis is not saved or restarted.
- * A period without records sends nothing; a request above [PromptBudget.MAX_TOKENS] asks first.
+ * A period without records, or one the records do not fully cover (they start after its first day), sends
+ * nothing ("not enough data"); a request above [PromptBudget.MAX_TOKENS] asks first.
  */
 @Singleton
 class AssistantSession @Inject constructor(
@@ -160,7 +149,6 @@ class AssistantSession @Inject constructor(
     private val data: AssistantData,
     private val repo: WellbeingRepository,
     private val memory: MemoryUpdater,
-    private val summarizer: PeriodSummarizer,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow(AnalysisState())
@@ -168,8 +156,8 @@ class AssistantSession @Inject constructor(
     private var job: Job? = null
     private var generation = 0
 
-    fun setDays(days: Int) {
-        if (!_state.value.running) _state.update { it.copy(days = days, empty = false) }
+    fun setPeriod(period: AnalysisPeriod) {
+        if (!_state.value.running) _state.update { it.copy(period = period, empty = false, notEnoughSince = null) }
     }
 
     fun start() {
@@ -177,13 +165,21 @@ class AssistantSession @Inject constructor(
         scope.launch {
             val provider = gateway.provider()
             if (provider == null) {
-                _state.update { it.copy(error = LlmException(LlmProblem.NotConfigured), text = "", stopped = false, savedId = null, empty = false) }
+                _state.update { it.copy(error = LlmException(LlmProblem.NotConfigured), text = "", stopped = false, savedId = null, empty = false, notEnoughSince = null) }
                 return@launch
             }
-            // Nothing recorded in the period: no request at all (and no consent question).
-            if (data.analysis(_state.value.days).empty) {
-                _state.update { it.copy(empty = true, error = null, text = "", stopped = false, savedId = null) }
-                return@launch
+            // Nothing recorded in the period, or the records start after its first day: no request at all (and
+            // no consent question). The period is never stretched or shrunk to fit the data.
+            when (val c = data.analysis(_state.value.period).coverage) {
+                Coverage.Empty -> {
+                    _state.update { it.copy(empty = true, notEnoughSince = null, error = null, text = "", stopped = false, savedId = null) }
+                    return@launch
+                }
+                is Coverage.NotEnough -> {
+                    _state.update { it.copy(notEnoughSince = c.earliest, empty = false, error = null, text = "", stopped = false, savedId = null) }
+                    return@launch
+                }
+                Coverage.Ok -> Unit
             }
             if (!kit.chatPrefs.hasConsent(provider.key)) {
                 _state.update { it.copy(consent = provider) }
@@ -206,33 +202,35 @@ class AssistantSession @Inject constructor(
 
     /** Sends at once when the request fits the budget, else shows the size warning. */
     private suspend fun checkSize(provider: ProviderInfo) {
-        val days = _state.value.days
-        val prepared = data.analysis(days)
+        val period = _state.value.period
+        val prepared = data.analysis(period)
         if (prepared.tokens <= PromptBudget.MAX_TOKENS) {
-            run(provider, days)
+            run(provider, period)
             return
         }
-        val fit = PromptBudget.fitDays(days) { d -> data.analysis(d).tokens }
-        _state.update { it.copy(tooLarge = TooLarge(days, prepared.tokens, fit), empty = false, error = null, text = "", savedId = null, stopped = false) }
+        // A shorter period of the SAME unit: fewer days for a day period, fewer months for a month period.
+        val fit: AnalysisPeriod? = when (period) {
+            is AnalysisPeriod.Days -> PromptBudget.fitDays(period.days) { d -> data.analysis(AnalysisPeriod.Days(d)).tokens }?.let { AnalysisPeriod.Days(it) }
+            is AnalysisPeriod.Months -> period.shorter().firstOrNull { data.analysis(it).tokens <= PromptBudget.MAX_TOKENS }
+        }
+        _state.update { it.copy(tooLarge = TooLarge(period, prepared.tokens, fit), empty = false, notEnoughSince = null, error = null, text = "", savedId = null, stopped = false) }
     }
 
-    /** "Send the last N days instead" of the size warning. */
+    /** "Send the last N days / months instead" of the size warning. */
     fun sendShorter() {
-        val fit = _state.value.tooLarge?.fitDays ?: return
+        val fit = _state.value.tooLarge?.fit ?: return
         _state.update { it.copy(tooLarge = null) }
         scope.launch { gateway.provider()?.let { run(it, fit) } }
     }
 
     fun cancelLarge() = _state.update { it.copy(tooLarge = null) }
 
-    private fun run(provider: ProviderInfo, days: Int) {
+    private fun run(provider: ProviderInfo, period: AnalysisPeriod) {
         val gen = ++generation
-        _state.update { it.copy(running = true, text = "", error = null, stopped = false, savedId = null, empty = false, tooLarge = null) }
+        _state.update { it.copy(running = true, text = "", error = null, stopped = false, savedId = null, empty = false, notEnoughSince = null, tooLarge = null) }
         job = scope.launch {
             try {
-                // Summaries of older months are written first (lazily, only the missing ones; Stop cancels them).
-                data.ensureSummaries(summarizer)
-                val prepared = data.analysis(days)
+                val prepared = data.analysis(period)
                 val request = prepared.request
                 val answer = StringBuilder()
                 gateway.stream(request.system, listOf(ChatMessage(ChatMessage.Role.USER, request.user))).collect { delta ->
@@ -244,12 +242,11 @@ class AssistantSession @Inject constructor(
                 if (gen == generation) _state.update { it.copy(running = false, savedId = id) }
                 // One memory update per analysis, in the background: its failure never touches the saved report.
                 val texts = data.texts()
-                val p = prepared.period
                 memory.launch(
                     MemoryExchange(
-                        request = texts.format(PromptKey.MEMORY_ANALYSIS_REQUEST, p.from, p.to),
+                        request = texts.format(PromptKey.MEMORY_ANALYSIS_REQUEST, PeriodLabels.of(texts, prepared.period, prepared.range)),
                         answer = answer.toString(),
-                        context = data.dataBlock(days, texts),
+                        context = data.dataBlock(period, texts),
                     ),
                     AssistantPrompts.memoryTexts(texts),
                 )
@@ -271,7 +268,7 @@ class AssistantSession @Inject constructor(
 
     /** Hide the last answer/error panel. */
     fun dismiss() {
-        if (!_state.value.running) _state.update { AnalysisState(days = it.days) }
+        if (!_state.value.running) _state.update { AnalysisState(period = it.period) }
     }
 
     /** "OpenRouter · openai/gpt-4.1-mini": what the history shows for a report. */

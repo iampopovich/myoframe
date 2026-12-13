@@ -7,12 +7,9 @@ import io.github.iampopovich.aikit.R
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import io.github.iampopovich.aikit.memory.FileMemoryStore
-import io.github.iampopovich.aikit.memory.FilePeriodSummaryStore
 import io.github.iampopovich.aikit.memory.MemoryConsentGate
 import io.github.iampopovich.aikit.memory.MemoryStore
 import io.github.iampopovich.aikit.memory.MemoryUpdater
-import io.github.iampopovich.aikit.memory.PeriodSummarizer
-import io.github.iampopovich.aikit.memory.PeriodSummaryStore
 import kotlinx.coroutines.CoroutineScope
 import java.io.File
 
@@ -30,7 +27,7 @@ public data class AiStorage(
     /** Directory under filesDir for chat dialogs. */
     val chatDirectory: String = "ai_chat",
     val keystoreAlias: String = "aikit_llm_keys",
-    /** Directory under filesDir for the assistant memory and period summaries. */
+    /** Directory under filesDir for the assistant memory. */
     val memoryDirectory: String = "ai_memory",
 )
 
@@ -56,21 +53,16 @@ public class AiKit private constructor(
     public val history: ChatHistoryStore,
     /** Assistant memory: verbatim versioned documents on the device. */
     public val memory: MemoryStore,
-    /** Period summaries written by the model, stored verbatim. */
-    public val summaries: PeriodSummaryStore,
 ) {
-    /** Memory and summaries go only to a provider with the user's data consent. */
+    /** The memory goes only to a provider with the user's data consent. */
     public val memoryGate: MemoryConsentGate = MemoryConsentGate(chatPrefs)
 
     /** Background memory update after each answer (one per host process, e.g. a DI singleton). */
     public fun memoryUpdater(gateway: LlmGateway, scope: CoroutineScope): MemoryUpdater = MemoryUpdater(gateway, memory, memoryGate, scope)
 
-    public fun summarizer(gateway: LlmGateway): PeriodSummarizer = PeriodSummarizer(gateway, summaries, memoryGate)
-
-    /** "Clear all" of the memory screen: every memory version and every period summary. */
+    /** "Clear all" of the memory screen: every memory version. */
     public suspend fun clearMemory() {
         memory.clearAll()
-        summaries.clear()
     }
 
     /** Gateway for chat and one-shot requests; [planner] decides the system prompt of each chat turn. */
@@ -106,8 +98,10 @@ public class AiKit private constructor(
                 chatPrefs = DataStoreChatPrefs(PreferenceDataStoreFactory.create { app.preferencesDataStoreFile(s.chatPrefsDataStore) }),
                 history = FileChatHistory(File(app.filesDir, s.chatDirectory)),
                 memory = FileMemoryStore(File(File(app.filesDir, s.memoryDirectory), "memory.json")),
-                summaries = FilePeriodSummaryStore(File(File(app.filesDir, s.memoryDirectory), "summaries.json")),
-            )
+            ).also {
+                // v0.18.0 kept LLM period summaries here; the feature is gone: drop the old file (no migration).
+                File(File(app.filesDir, s.memoryDirectory), "summaries.json").delete()
+            }
         }
     }
 }

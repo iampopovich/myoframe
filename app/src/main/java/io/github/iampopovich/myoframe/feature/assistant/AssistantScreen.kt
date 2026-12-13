@@ -31,6 +31,9 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.res.pluralStringResource
 import io.github.iampopovich.myoframe.ui.components.SectionHeader
 import io.github.iampopovich.myoframe.ui.components.appLocale
+import io.github.iampopovich.myoframe.wellbeing.AnalysisPeriod
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -215,7 +218,12 @@ private fun IntroCard(onConnect: () -> Unit) {
     }
 }
 
-private val PERIODS = listOf(7, 30, 90)
+/** Label of an analysis period in its own unit ("30 days", "3 months"). */
+@Composable
+private fun periodLabel(p: AnalysisPeriod): String = when (p) {
+    is AnalysisPeriod.Days -> pluralStringResource(R.plurals.as_days, p.days, p.days)
+    is AnalysisPeriod.Months -> pluralStringResource(R.plurals.as_months, p.months, p.months)
+}
 
 /**
  * One-tap analysis: period as a segmented button, Start / Stop, live text while streaming, and a
@@ -233,13 +241,13 @@ private fun AnalysisCard(settings: LlmSettings, state: AnalysisState, session: A
             colors = itemColors,
         )
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            PERIODS.forEachIndexed { i, d ->
+            AnalysisPeriod.CHOICES.forEachIndexed { i, p ->
                 SegmentedButton(
-                    selected = state.days == d,
-                    onClick = { session.setDays(d) },
+                    selected = state.period == p,
+                    onClick = { session.setPeriod(p) },
                     enabled = !state.running,
-                    shape = SegmentedButtonDefaults.itemShape(i, PERIODS.size),
-                    label = { Text(pluralStringResource(R.plurals.as_days, d, d)) },
+                    shape = SegmentedButtonDefaults.itemShape(i, AnalysisPeriod.CHOICES.size),
+                    label = { Text(periodLabel(p)) },
                 )
             }
         }
@@ -272,6 +280,14 @@ private fun AnalysisCard(settings: LlmSettings, state: AnalysisState, session: A
                 colors = itemColors,
             )
         }
+        state.notEnoughSince?.let { since ->
+            val date = since.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(appLocale()))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.as_not_enough, periodLabel(state.period), date)) },
+                leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                colors = itemColors,
+            )
+        }
         if (state.text.isNotEmpty() && (state.running || state.stopped)) {
             HorizontalDivider()
             AiMarkdown(state.text, streaming = state.running, modifier = Modifier.padding(16.dp))
@@ -287,7 +303,7 @@ private fun AnalysisCard(settings: LlmSettings, state: AnalysisState, session: A
                 modifier = Modifier.clickable { onOpenReport(saved) },
             )
         }
-        if (!state.running && (state.stopped || state.error != null || saved != null || state.empty)) {
+        if (!state.running && (state.stopped || state.error != null || saved != null || state.empty || state.notEnoughSince != null)) {
             Row(Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = session::dismiss) { Text(stringResource(R.string.as_hide)) }
             }
@@ -295,7 +311,7 @@ private fun AnalysisCard(settings: LlmSettings, state: AnalysisState, session: A
     }
 }
 
-/** Warning before a very large request: send fewer days, or cancel. */
+/** Warning before a very large request: send a shorter period of the same unit, or cancel. */
 @Composable
 private fun TooLargeDialog(large: TooLarge, onShorter: () -> Unit, onCancel: () -> Unit) {
     val locale = appLocale()
@@ -305,11 +321,15 @@ private fun TooLargeDialog(large: TooLarge, onShorter: () -> Unit, onCancel: () 
         text = {
             Text(
                 stringResource(R.string.as_too_large_text, "%,d".format(locale, large.tokens), "%,d".format(locale, PromptBudget.MAX_TOKENS)) +
-                    if (large.fitDays == null) "\n\n" + stringResource(R.string.as_too_large_none) else "",
+                    if (large.fit == null) "\n\n" + stringResource(R.string.as_too_large_none) else "",
             )
         },
         confirmButton = {
-            large.fitDays?.let { d -> TextButton(onClick = onShorter) { Text(pluralStringResource(R.plurals.as_too_large_send, d, d)) } }
+            when (val fit = large.fit) {
+                is AnalysisPeriod.Days -> TextButton(onClick = onShorter) { Text(pluralStringResource(R.plurals.as_too_large_send, fit.days, fit.days)) }
+                is AnalysisPeriod.Months -> TextButton(onClick = onShorter) { Text(pluralStringResource(R.plurals.as_too_large_send_months, fit.months, fit.months)) }
+                null -> Unit
+            }
         },
         dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
     )

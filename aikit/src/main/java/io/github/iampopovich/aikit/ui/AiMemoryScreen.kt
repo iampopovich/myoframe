@@ -63,7 +63,6 @@ public fun AiMemoryScreen(
     document: String = MemoryStore.MAIN,
 ) {
     val versions by remember(kit, document) { kit.memory.versions(document) }.collectAsState(emptyList())
-    val summaries by remember(kit) { kit.summaries.all() }.collectAsState(emptyList())
     val updating by (updater?.running ?: remember { MutableStateFlow(false) }).collectAsState()
     val scope = rememberCoroutineScope()
     var confirmClear by remember { mutableStateOf(false) }
@@ -78,7 +77,7 @@ public fun AiMemoryScreen(
                 IconButton(onClick = { showHistory = true }, enabled = versions.isNotEmpty()) {
                     Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.aikit_memory_history))
                 }
-                IconButton(onClick = { confirmClear = true }, enabled = versions.isNotEmpty() || summaries.isNotEmpty()) {
+                IconButton(onClick = { confirmClear = true }, enabled = versions.isNotEmpty()) {
                     Icon(Icons.Outlined.DeleteSweep, contentDescription = stringResource(R.string.aikit_memory_clear))
                 }
             },
@@ -109,18 +108,6 @@ public fun AiMemoryScreen(
                         }
                     },
                 )
-            }
-            if (summaries.isNotEmpty()) {
-                item { HorizontalDivider() }
-                item {
-                    ListItem(headlineContent = { Text(stringResource(R.string.aikit_memory_summaries), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) })
-                }
-                items(summaries.reversed(), key = { it.key }) { s ->
-                    ListItem(
-                        overlineContent = { Text("${s.from} – ${s.to}") },
-                        headlineContent = { Text(s.text, maxLines = 6, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium) },
-                    )
-                }
             }
         }
     }

@@ -3,7 +3,6 @@ package io.github.iampopovich.myoframe.wellbeing
 import io.github.iampopovich.aikit.memory.ContextAssembler
 import io.github.iampopovich.aikit.memory.ContextSection
 import io.github.iampopovich.aikit.memory.MemoryUpdateTexts
-import io.github.iampopovich.aikit.memory.PeriodSummary
 import io.github.iampopovich.myoframe.wellbeing.data.AthleteProfileEntity
 import io.github.iampopovich.myoframe.wellbeing.data.LlmReportEntity
 import io.github.iampopovich.myoframe.wellbeing.data.PromptData
@@ -14,15 +13,13 @@ import java.time.format.DateTimeFormatter
 
 /**
  * What goes with a request besides the raw records (v0.18): the profile the user typed, the assistant's
- * memory, its previous analyses and its summaries of older months. All texts go in exactly as stored.
+ * memory and its previous analyses. All texts go in exactly as stored.
  */
 data class AssistantContext(
     val profile: AthleteProfileEntity? = null,
     val memory: String? = null,
     /** Newest first. */
     val reports: List<LlmReportEntity> = emptyList(),
-    /** Oldest period first. */
-    val summaries: List<PeriodSummary> = emptyList(),
 )
 
 /**
@@ -30,22 +27,21 @@ data class AssistantContext(
  * RU prompt and an RU answer). Internal only: the user never sees or edits a prompt (Alex, 13.12.2026).
  * The app computes nothing about the data; all analysis and advice come from the model.
  *
- * Order of the context (analysis and chat): profile, memory, previous analyses, summaries of older months,
- * raw records. Over [PromptBudget.MAX_TOKENS] the summaries go first, then the previous analyses
- * ([ContextAssembler]); profile, memory and the records always stay (the size warning offers fewer days).
+ * Order of the context: profile, memory, previous analyses (analysis only), raw records of the period. Over
+ * [PromptBudget.MAX_TOKENS] the previous analyses go first ([ContextAssembler]); profile, memory and the records
+ * always stay (the size warning offers a shorter period of the same unit).
+ *
+ * Periods (Alex, 13.12.2026): a day period is exactly N days, a month period runs from the same date N calendar
+ * months ago to today; never converted into each other ([AnalysisPeriod]). There are no summaries of older
+ * records (v0.18.1): older knowledge comes only from the assistant memory and the last [PREVIOUS_REPORTS]
+ * analyses. The chat is day-based (last [CHAT_DATA_DAYS] days).
  */
 object AssistantPrompts {
     /** Period of records the chat gets with "use my data". */
     const val CHAT_DATA_DAYS = 30
 
-    /** Raw records of this many days go to the model; older months only as summaries. */
-    const val RAW_WINDOW_DAYS = 90
-
     /** Previous analyses attached to a new one. */
     const val PREVIOUS_REPORTS = 3
-
-    /** Months before the raw window that get a summary (the newest ones). */
-    const val SUMMARY_MONTHS = 6
 
     data class Request(val system: String, val user: String, val dropped: List<String> = emptyList()) {
         /** What is stored with the report (never shown in the UI). */
@@ -76,17 +72,17 @@ object AssistantPrompts {
             }
             add(ContextSection("reports", texts[PromptKey.REPORTS_HEADER], body, priority = 1))
         }
-        if (ctx.summaries.isNotEmpty()) {
-            val body = ctx.summaries.joinToString("\n\n") { s -> texts.format(PromptKey.SUMMARY_ITEM, s.from, s.to) + "\n" + s.text.trim() }
-            add(ContextSection("summaries", texts[PromptKey.SUMMARIES_HEADER], body, priority = 0))
-        }
         dataBlock?.let { add(ContextSection("data", "", it, droppable = false)) }
     }
 
+    /**
+     * The analysis request for [period] = [range] (see [AnalysisPeriod.range]); the data block names the period in
+     * its own unit ([PeriodLabels]).
+     */
     fun analysis(
         texts: PromptTexts,
-        from: LocalDate,
-        to: LocalDate,
+        period: AnalysisPeriod,
+        range: DayRange,
         data: PromptData,
         exerciseName: (String) -> String,
         zone: ZoneId = ZoneId.systemDefault(),
@@ -94,14 +90,15 @@ object AssistantPrompts {
         budgetTokens: Int = PromptBudget.MAX_TOKENS,
     ): Request {
         val system = texts[PromptKey.ANSWER_LANGUAGE] + "\n" + texts[PromptKey.ANALYSIS_INSTRUCTION]
-        val block = PromptBuilder.dataBlock(texts, from, to, data, PromptSections(), exerciseName, zone)
+        val block = PromptBuilder.dataBlock(texts, range.from, range.to, data, PromptSections(), exerciseName, zone, PeriodLabels.of(texts, period, range))
         val a = ContextAssembler(budgetTokens).assemble(system, sections(texts, ctx, block, zone))
         return Request(system, a.context, a.dropped)
     }
 
     /**
      * Chat system prompt; [dataBlock] = the user's records when "use my data" is on. Profile and memory go
-     * only together with the data (the same consent).
+     * only together with the data (the same consent). [trimmedDays] = the records were cut to the last N days
+     * (fewer than [CHAT_DATA_DAYS]) to fit the request: the prompt says so.
      */
     fun chatSystem(
         texts: PromptTexts,
@@ -109,6 +106,7 @@ object AssistantPrompts {
         ctx: AssistantContext = AssistantContext(),
         zone: ZoneId = ZoneId.systemDefault(),
         budgetTokens: Int = PromptBudget.MAX_TOKENS,
+        trimmedDays: Int? = null,
     ): String = buildString {
         appendLine(texts[PromptKey.ANSWER_LANGUAGE])
         append(texts[PromptKey.CHAT_ROLE])
@@ -116,8 +114,39 @@ object AssistantPrompts {
             appendLine()
             appendLine()
             appendLine(texts[PromptKey.CHAT_DATA_INTRO])
+            trimmedDays?.let { appendLine(texts.format(PromptKey.CHAT_DATA_TRIMMED, it, CHAT_DATA_DAYS)) }
             append(ContextAssembler(budgetTokens).assemble(toString(), sections(texts, ctx, dataBlock, zone)).context)
         }
+    }
+
+    /**
+     * The chat system prompt with data: the last [CHAT_DATA_DAYS] days when they fit [budgetTokens], else the
+     * longest last-N-days period that fits ([ChatPlan.days] < [CHAT_DATA_DAYS], said in the prompt), else no
+     * records at all ([ChatPlan.days] = 0). [block] renders the data block of the last N days.
+     */
+    suspend fun chatPlan(
+        texts: PromptTexts,
+        ctx: AssistantContext,
+        budgetTokens: Int = PromptBudget.MAX_TOKENS,
+        block: suspend (days: Int) -> String,
+    ): ChatPlan {
+        fun size(b: String) = io.github.iampopovich.aikit.core.TokenEstimate.of(chatSystem(texts, b, ctx, budgetTokens = budgetTokens))
+        val full = block(CHAT_DATA_DAYS)
+        if (size(full) <= budgetTokens) return ChatPlan(chatSystem(texts, full, ctx, budgetTokens = budgetTokens), CHAT_DATA_DAYS)
+        val fit = PromptBudget.fitDays(CHAT_DATA_DAYS, budgetTokens) { d -> size(block(d)) }
+            ?: return ChatPlan(chatSystem(texts, "", ctx, budgetTokens = budgetTokens), 0)
+        return ChatPlan(chatSystem(texts, block(fit), ctx, budgetTokens = budgetTokens, trimmedDays = fit), fit)
+    }
+
+    /** [days] = days of records sent; fewer than [CHAT_DATA_DAYS] = trimmed to fit (0 = none fit). */
+    data class ChatPlan(val system: String, val days: Int) {
+        val trimmed: Boolean get() = days < CHAT_DATA_DAYS
+    }
+
+    /** Data block of the chat: the last [days] days, named as a day period. */
+    fun chatDataBlock(texts: PromptTexts, days: Int, today: LocalDate, data: PromptData, exerciseName: (String) -> String, zone: ZoneId = ZoneId.systemDefault()): String {
+        val range = AnalysisPeriod.Days(days).range(today)
+        return PromptBuilder.dataBlock(texts, range.from, range.to, data, PromptSections(), exerciseName, zone, PeriodLabels.days(texts, days, range))
     }
 
     /** Texts of the memory update call (aikit MemoryUpdater). */
@@ -129,23 +158,4 @@ object AssistantPrompts {
         requestHeader = texts[PromptKey.MEMORY_REQUEST],
         answerHeader = texts[PromptKey.MEMORY_ANSWER],
     )
-
-    fun summaryInstruction(texts: PromptTexts): String = texts[PromptKey.ANSWER_LANGUAGE] + "\n" + texts[PromptKey.SUMMARY_INSTRUCTION]
-
-    /**
-     * Whole calendar months before the raw window that get a summary: up to [SUMMARY_MONTHS] newest months
-     * ending before [rawFrom] and not before the month of [earliest]. The partial month just before the
-     * window is left out (its summary would change every day). Oldest first.
-     */
-    fun summaryMonths(rawFrom: LocalDate, earliest: LocalDate?): List<Pair<LocalDate, LocalDate>> {
-        if (earliest == null) return emptyList()
-        val first = earliest.withDayOfMonth(1)
-        val months = mutableListOf<Pair<LocalDate, LocalDate>>()
-        var m = rawFrom.withDayOfMonth(1).minusMonths(1)
-        while (months.size < SUMMARY_MONTHS && !m.isBefore(first)) {
-            months += m to m.plusMonths(1).minusDays(1)
-            m = m.minusMonths(1)
-        }
-        return months.reversed()
-    }
 }

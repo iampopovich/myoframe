@@ -382,7 +382,7 @@
     <string name="settings_wellbeing_export_hint">Check-ins, notes, WHO-5 answers, reaction tests, the assistant\'s reports and memory, and your athlete profile go into the export file only when this is on.</string>
     <string name="settings_data">Data</string>
     <string name="settings_export_hint_without">A JSON file with your routines, plan, workouts, body weight and the list of video analyses. Wellbeing records and the assistant\'s data are not included (see Privacy).</string>
-    <string name="settings_export_hint_with">A JSON file with your routines, plan, workouts, body weight, the list of video analyses, wellbeing records, athlete profile and the assistant\'s reports, memory and summaries.</string>
+    <string name="settings_export_hint_with">A JSON file with your routines, plan, workouts, body weight, the list of video analyses, wellbeing records, athlete profile and the assistant\'s reports and memory.</string>
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_licence">Free software under the GNU General Public License v3.0 or later (GPL-3.0-or-later). Source code: github.com/iampopovich/myoframe</string>
     <string name="about_third_party">Third-party code and data</string>
@@ -409,11 +409,27 @@
     <string name="as_empty_period">No records in this period: nothing was sent. Choose a longer period or add records first.</string>
     <string name="as_too_large_title">Large request</string>
     <string name="as_too_large_text">This request is about %1$s tokens, more than the assistant sends at once (%2$s). A shorter period fits.</string>
-    <string name="as_too_large_none">Even one day of records is too large to send.</string>
+    <string name="as_too_large_none">Even a shorter period is too large to send.</string>
     <plurals name="as_too_large_send">
         <item quantity="one">Send the last %d day</item>
         <item quantity="other">Send the last %d days</item>
     </plurals>
+    <!-- v0.18.1: periods in one unit each; a month period runs from the same date N months ago to today. -->
+    <plurals name="as_months">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
+    </plurals>
+    <plurals name="as_too_large_send_months">
+        <item quantity="one">Send the last %d month</item>
+        <item quantity="other">Send the last %d months</item>
+    </plurals>
+    <!-- %1$s = the period ("30 days", "3 months"), %2$s = date of the earliest record. -->
+    <string name="as_not_enough">Not enough data for %1$s: records start on %2$s. Nothing was sent.</string>
+    <plurals name="as_chat_trimmed">
+        <item quantity="one">Used the last %d day of records</item>
+        <item quantity="other">Used the last %d days of records</item>
+    </plurals>
+    <string name="as_chat_trimmed_none">Your records did not fit into the request: answered without them</string>
     <string name="forgotten_title">Finish or discard?</string>
     <string name="forgotten_since">Workout open, no activity since %1$s</string>
     <string name="forgotten_answer">Decide</string>

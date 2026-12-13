@@ -118,10 +118,9 @@
     <string name="aikit_memory_updating">Память обновляется…</string>
     <string name="aikit_memory_empty">Пока ничего не запомнено.</string>
     <string name="aikit_memory_delete_line">Удалить строку</string>
-    <string name="aikit_memory_summaries">Сводки за прошлые периоды</string>
     <string name="aikit_memory_clear">Очистить всё</string>
     <string name="aikit_memory_clear_q">Очистить память ассистента?</string>
-    <string name="aikit_memory_clear_text">Будут удалены все заметки, их история и сводки за прошлые периоды. Твои собственные записи останутся.</string>
+    <string name="aikit_memory_clear_text">Будут удалены все заметки и их история. Твои собственные записи останутся.</string>
     <string name="aikit_memory_history">История версий</string>
     <string name="aikit_memory_current">Текущая</string>
     <string name="aikit_memory_restore">Вернуть</string>
