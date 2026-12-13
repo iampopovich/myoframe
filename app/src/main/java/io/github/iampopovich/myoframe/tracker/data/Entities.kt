@@ -43,6 +43,8 @@ data class SessionEntity(
     val endedAt: Long? = null,
     val routineId: Long? = null,
     val note: String = "",
+    /** Session RPE 0..10 asked at the finish (Foster sRPE), raw. */
+    val rpe: Int? = null,
 )
 
 /** One logged set. [kind]: work or warmup (warm-ups do not count for 1RM and progression). */

@@ -10,6 +10,8 @@ import io.github.iampopovich.myoframe.tracker.data.BodyWeightEntity
 import io.github.iampopovich.myoframe.tracker.data.RoutineEntity
 import io.github.iampopovich.myoframe.tracker.data.SessionEntity
 import io.github.iampopovich.myoframe.tracker.data.TrackerRepository
+import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
+import io.github.iampopovich.myoframe.wellbeing.data.WellbeingRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -30,6 +32,8 @@ data class TodayUiState(
     val active: SessionEntity? = null,
     val weights: List<BodyWeightEntity> = emptyList(),
     val recent: List<SessionEntity> = emptyList(),
+    /** Latest wellbeing entry, shown as is (time + kind); nothing derived. */
+    val lastEntry: MoodEntryEntity? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,6 +41,7 @@ data class TodayUiState(
 class TodayViewModel @Inject constructor(
     private val repo: TrackerRepository,
     private val startWorkout: StartWorkout,
+    wellbeing: WellbeingRepository,
     index: LibraryIndex,
 ) : ViewModel() {
     private val catalog = flow { emit(index.get().exercises.associateBy { it.id }) }
@@ -49,8 +54,8 @@ class TodayViewModel @Inject constructor(
         else combine(repo.slots(r.id), catalog) { slots, c -> r to slots.mapNotNull { c[it.exerciseId] } }
     }
 
-    val state: StateFlow<TodayUiState> = combine(todayRoutine, repo.activeSession, repo.bodyWeights, repo.recentSessions(5)) { (r, ex), a, w, recent ->
-        TodayUiState(today, r, ex, a, w, recent)
+    val state: StateFlow<TodayUiState> = combine(todayRoutine, repo.activeSession, repo.bodyWeights, repo.recentSessions(5), wellbeing.entries) { (r, ex), a, w, recent, entries ->
+        TodayUiState(today, r, ex, a, w, recent, entries.firstOrNull())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 
     fun start(routineId: Long?, then: () -> Unit) = viewModelScope.launch { startWorkout(routineId); then() }

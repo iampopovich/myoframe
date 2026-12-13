@@ -10,6 +10,11 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.github.iampopovich.myoframe.wellbeing.data.LlmReportEntity
+import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
+import io.github.iampopovich.myoframe.wellbeing.data.ReactionTestEntity
+import io.github.iampopovich.myoframe.wellbeing.data.WellbeingCheckEntity
+import io.github.iampopovich.myoframe.wellbeing.data.WellbeingDao
 import javax.inject.Singleton
 
 @Database(
@@ -17,14 +22,16 @@ import javax.inject.Singleton
         RoutineEntity::class, RoutineSlotEntity::class, WeekPlanEntity::class,
         SessionEntity::class, SetEntity::class, BodyWeightEntity::class, MediaEntity::class,
         PoseTrackEntity::class,
+        MoodEntryEntity::class, WellbeingCheckEntity::class, ReactionTestEntity::class, LlmReportEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class MyoframeDatabase : RoomDatabase() {
     abstract fun tracker(): TrackerDao
     abstract fun pose(): PoseDao
+    abstract fun wellbeing(): WellbeingDao
 }
 
 @Module
@@ -40,4 +47,7 @@ object DatabaseModule {
 
     @Provides
     fun poseDao(db: MyoframeDatabase): PoseDao = db.pose()
+
+    @Provides
+    fun wellbeingDao(db: MyoframeDatabase): WellbeingDao = db.wellbeing()
 }

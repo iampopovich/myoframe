@@ -11,6 +11,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import io.github.iampopovich.myoframe.feature.wellbeing.formatAt
+import io.github.iampopovich.myoframe.feature.wellbeing.kindTitle
+import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -39,13 +45,21 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 @Composable
-fun TodayRoute(onOpenWorkout: () -> Unit, modifier: Modifier = Modifier, viewModel: TodayViewModel = hiltViewModel()) {
+fun TodayRoute(
+    onOpenWorkout: () -> Unit,
+    onCheckIn: (String) -> Unit,
+    onJournal: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: TodayViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     TodayScreen(
         state = state,
         onStart = { id -> viewModel.start(id, onOpenWorkout) },
         onContinue = onOpenWorkout,
         onSaveWeight = viewModel::saveWeight,
+        onCheckIn = onCheckIn,
+        onJournal = onJournal,
         modifier = modifier,
     )
 }
@@ -56,6 +70,8 @@ fun TodayScreen(
     onStart: (Long?) -> Unit,
     onContinue: () -> Unit,
     onSaveWeight: (Double) -> Unit,
+    onCheckIn: (String) -> Unit = {},
+    onJournal: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val lang = catalogLanguage()
@@ -84,6 +100,7 @@ fun TodayScreen(
                 }
             }
         }
+        WellbeingCard(state, onCheckIn, onJournal)
         BodyWeightCard(state, onSaveWeight)
         if (state.recent.isNotEmpty()) {
             Text(stringResource(R.string.today_recent), style = MaterialTheme.typography.titleMedium)
@@ -91,6 +108,25 @@ fun TodayScreen(
                 val day = Instant.ofEpochMilli(s.startedAt).atZone(ZoneId.systemDefault()).toLocalDate()
                 val minutes = ((s.endedAt ?: s.startedAt) - s.startedAt) / 60_000
                 Text(stringResource(R.string.today_session_line, day.format(dateFormat), minutes), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+/** Entry points to the wellbeing journal; shows only when the last record was made. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WellbeingCard(state: TodayUiState, onCheckIn: (String) -> Unit, onJournal: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.wb_today_title), style = MaterialTheme.typography.titleMedium)
+            state.lastEntry?.let { e ->
+                Text(stringResource(R.string.wb_today_last, formatAt(e.at), kindTitle(e.kind)), style = MaterialTheme.typography.bodySmall)
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onCheckIn(MoodEntryEntity.KIND_MORNING) }) { Text(stringResource(R.string.wb_kind_morning)) }
+                OutlinedButton(onClick = { onCheckIn(MoodEntryEntity.KIND_ADHOC) }) { Text(stringResource(R.string.wb_kind_adhoc)) }
+                TextButton(onClick = onJournal) { Text(stringResource(R.string.wb_title)) }
             }
         }
     }

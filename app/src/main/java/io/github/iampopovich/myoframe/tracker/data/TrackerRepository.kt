@@ -56,9 +56,9 @@ class TrackerRepository @Inject constructor(
         dao.activeSessionOnce()?.id ?: dao.insertSession(SessionEntity(startedAt = now(), routineId = routineId))
 
     /** Ends the session; an empty one is dropped instead of cluttering the history. */
-    suspend fun finishSession(id: Long) = db.withTransaction {
+    suspend fun finishSession(id: Long, rpe: Int? = null) = db.withTransaction {
         val s = dao.activeSessionOnce()?.takeIf { it.id == id } ?: return@withTransaction
-        if (dao.setCount(id) == 0) dao.deleteSession(id) else dao.updateSession(s.copy(endedAt = now()))
+        if (dao.setCount(id) == 0) dao.deleteSession(id) else dao.updateSession(s.copy(endedAt = now(), rpe = rpe))
     }
 
     suspend fun discardSession(id: Long) = dao.deleteSession(id)
@@ -108,7 +108,7 @@ class TrackerRepository @Inject constructor(
             },
             "weekPlan" to dao.allWeekPlan().map { obj("weekday" to it.weekday, "routineId" to it.routineId) },
             "sessions" to dao.allSessions().map {
-                obj("id" to it.id, "startedAt" to it.startedAt, "endedAt" to it.endedAt, "routineId" to it.routineId, "note" to it.note)
+                obj("id" to it.id, "startedAt" to it.startedAt, "endedAt" to it.endedAt, "routineId" to it.routineId, "note" to it.note, "rpe" to it.rpe)
             },
             "sets" to dao.allSets().map {
                 obj("id" to it.id, "sessionId" to it.sessionId, "exerciseId" to it.exerciseId, "position" to it.position,

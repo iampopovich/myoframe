@@ -224,4 +224,124 @@
     <string name="crash_clear_q">Удалить все журналы сбоев?</string>
     <string name="crash_saved">Журналы сохранены</string>
     <string name="crash_save_failed">Не удалось сохранить файл</string>
+    <!-- Wellbeing (spec 4.10) -->
+    <string name="wb_title">Самочувствие</string>
+    <string name="wb_today_title">Как ты?</string>
+    <string name="wb_today_last">Последняя запись: %1$s · %2$s</string>
+    <string name="wb_kind_morning">Утренний чек-ин</string>
+    <string name="wb_kind_pre">До тренировки</string>
+    <string name="wb_kind_post">После тренировки</string>
+    <string name="wb_kind_adhoc">Заметка</string>
+    <string name="wb_all_optional">Все поля необязательны: заполняй только то, что хочешь. Нетронутые ползунки не сохраняются.</string>
+    <string name="wb_not_set">не задано</string>
+    <string name="wb_clear">Сбросить</string>
+    <string name="wb_mood">Настроение</string>
+    <string name="wb_mood_low">подавленность</string>
+    <string name="wb_mood_high">подъём</string>
+    <string name="wb_energy">Энергия</string>
+    <string name="wb_calm">Спокойствие</string>
+    <string name="wb_calm_low">тревога, напряжение</string>
+    <string name="wb_calm_high">спокойно</string>
+    <string name="wb_stress">Стресс</string>
+    <string name="wb_motivation">Мотивация</string>
+    <string name="wb_focus">Сосредоточенность</string>
+    <string name="wb_low">низко</string>
+    <string name="wb_high">высоко</string>
+    <string name="wb_bad">плохо</string>
+    <string name="wb_good">хорошо</string>
+    <string name="wb_cognitive_load">Умственная нагрузка сегодня (работа, учёба)</string>
+    <string name="wb_load_low">Низкая</string>
+    <string name="wb_load_mid">Средняя</string>
+    <string name="wb_load_high">Высокая</string>
+    <string name="wb_sleep">Сон</string>
+    <string name="wb_sleep_hours">Часов сна</string>
+    <string name="wb_sleep_quality">Качество сна</string>
+    <string name="wb_hooper">Восстановление (Hooper)</string>
+    <string name="wb_hooper_hint">1 = очень хорошо, 7 = очень плохо</string>
+    <string name="wb_hooper_good">очень хорошо</string>
+    <string name="wb_hooper_bad">очень плохо</string>
+    <string name="wb_hooper_sleep">Сон</string>
+    <string name="wb_hooper_stress">Стресс</string>
+    <string name="wb_hooper_fatigue">Усталость</string>
+    <string name="wb_hooper_doms">Мышечная боль</string>
+    <string name="wb_tags">Ощущения</string>
+    <string name="wb_tag_low">Подавленность</string>
+    <string name="wb_tag_apathy">Апатия</string>
+    <string name="wb_tag_uplifted">Подъём</string>
+    <string name="wb_tag_calm">Спокойствие</string>
+    <string name="wb_tag_anxious">Тревога</string>
+    <string name="wb_tag_irritated">Раздражение</string>
+    <string name="wb_tag_focused">Собранность</string>
+    <string name="wb_tag_scattered">Рассеянность</string>
+    <string name="wb_tag_energetic">Бодрость</string>
+    <string name="wb_tag_drained">Опустошённость</string>
+    <string name="wb_own_tag">Своё слово</string>
+    <string name="wb_add">Добавить</string>
+    <string name="wb_note">Заметка</string>
+    <string name="wb_note_hint">Своими словами. Можно надиктовать микрофоном клавиатуры.</string>
+    <string name="wb_delete_q">Удалить запись?</string>
+    <string name="wb_journal_hint">Твои записи ровно так, как ты их ввёл. Приложение не делает выводов: чтобы найти закономерности, собери промпт и спроси ИИ.</string>
+    <string name="wb_empty">Записей пока нет.</string>
+    <string name="wb_who5_short">WHO-5</string>
+    <string name="wb_reaction_short">Тест реакции</string>
+    <string name="wb_reaction_raw">попыток: %1$d</string>
+    <string name="wb_report">Ответ ИИ (%1$s)</string>
+    <string name="wb_prompt_open">Промпт для анализа ИИ</string>
+    <string name="wb_help_title">Где получить помощь</string>
+    <string name="wb_help_text">Если сейчас очень тяжело или появляются мысли навредить себе, звони 112. Бесплатные анонимные линии помощи по странам: findahelpline.com. Поговорить с врачом или психологом — нормальный шаг.</string>
+    <string name="wb_prompt_title">Промпт для ИИ</string>
+    <string name="wb_prompt_hint">Это единственный путь, которым данные покидают приложение. Здесь ничего не вычисляется: в тексте твои сырые записи, анализ делает ИИ.</string>
+    <string name="wb_prompt_period">Период</string>
+    <string name="wb_days">%1$d дн.</string>
+    <string name="wb_prompt_include">Что включить</string>
+    <string name="wb_sec_checkins">Чек-ины</string>
+    <string name="wb_sec_notes">Метки и заметки</string>
+    <string name="wb_sec_workouts">Тренировки</string>
+    <string name="wb_sec_weight">Вес тела</string>
+    <string name="wb_sec_who5">WHO-5</string>
+    <string name="wb_sec_reaction">Тесты реакции</string>
+    <string name="wb_prompt_instruction">Инструкция для ИИ</string>
+    <string name="wb_prompt_reset">Вернуть инструкцию по умолчанию</string>
+    <string name="wb_prompt_preview">Полный текст (%1$d символов)</string>
+    <string name="wb_copy">Копировать</string>
+    <string name="wb_copied">Скопировано</string>
+    <string name="wb_send_title">Данные покинут приложение</string>
+    <string name="wb_send_text">В тексте твои записи о самочувствии и заметки. Тот, кому ты его вставишь или отправишь (например, облачный ИИ-чат), их получит. Локальная модель на телефоне оставляет их на устройстве.</string>
+    <string name="wb_send_ok">Продолжить</string>
+    <string name="wb_answer_title">Сохранить ответ ИИ</string>
+    <string name="wb_answer_hint">Вставь сюда ответ, чтобы он остался в журнале вместе с промптом. Хранится как есть.</string>
+    <string name="wb_answer_provider">Откуда ответ (например, Claude, ChatGPT, локальная)</string>
+    <string name="wb_answer">Ответ</string>
+    <string name="wb_answer_save">Сохранить ответ</string>
+    <string name="wb_answer_saved">Сохранено в журнал</string>
+    <string name="wb_who5_intro">За последние две недели… Выбери, как часто каждое утверждение было верно для тебя.</string>
+    <string name="wb_who5_source">Индекс благополучия WHO-5 (ВОЗ, 1998), свободное использование. Хранятся только ответы, балл в приложении не считается.</string>
+    <string name="wb_reaction_intro">60 секунд. Жди круг и как можно быстрее нажми в любом месте экрана. Нажатие раньше времени — фальстарт. Для сравнения проходи в одно и то же время дня. Хранятся только сырые времена.</string>
+    <string name="wb_reaction_start">Начать</string>
+    <string name="wb_reaction_wait">Жди круг…</string>
+    <string name="wb_reaction_stop">Стоп</string>
+    <string name="wb_reaction_done">Готово: попыток %1$d</string>
+    <string name="wb_discard">Не сохранять</string>
+    <string name="wb_pre_prompt">Как ты себя чувствуешь перед стартом? (необязательно)</string>
+    <string name="wb_rpe">Насколько тяжёлой была тренировка</string>
+    <string name="wb_rpe_hint">Необязательно: 0 = отдых, 10 = предельное усилие.</string>
+    <string name="wb_rpe_low">отдых</string>
+    <string name="wb_rpe_high">предел</string>
+    <string name="wb_finish_and_note">Завершить и записать самочувствие</string>
+    <string name="wb_prompt_default">Ты внимательный спортивный учёный и психолог. Ниже мои сырые записи из приложения для тренировок: чек-ины самочувствия, заметки, тренировки, вес, опросники и тесты реакции. Проанализируй, как тренировки влияют на моё восстановление, настроение, стресс, сон и способность выдерживать умственную нагрузку (работа, учёба). Посмотри на следующий день и через два дня после тяжёлых, лёгких дней и дней отдыха, и на сдвиг до → после тренировки. Описывай закономерности как наблюдения с цифрами, говори, насколько уверен, диагнозов не ставь. Предложи практичные изменения тренировок и восстановления. Если в записях видно стойко низкое настроение, безнадёжность или мысли навредить себе — скажи об этом бережно и посоветуй обратиться к врачу или психологу и как найти линию помощи. Отвечай по-русски.</string>
+    <string-array name="who5_items">
+        <item>Я чувствовал(а) себя бодрым(ой) и в хорошем настроении</item>
+        <item>Я чувствовал(а) себя спокойным(ой) и расслабленным(ой)</item>
+        <item>Я чувствовал(а) себя активным(ой) и энергичным(ой)</item>
+        <item>Я просыпался(ась) свежим(ей) и отдохнувшим(ей)</item>
+        <item>Моя повседневная жизнь была наполнена тем, что меня интересует</item>
+    </string-array>
+    <string-array name="who5_options">
+        <item>Всё время</item>
+        <item>Большую часть времени</item>
+        <item>Больше половины времени</item>
+        <item>Меньше половины времени</item>
+        <item>Иногда</item>
+        <item>Ни разу</item>
+    </string-array>
 </resources>

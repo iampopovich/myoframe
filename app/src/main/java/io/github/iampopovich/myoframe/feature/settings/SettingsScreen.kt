@@ -41,6 +41,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.iampopovich.myoframe.BuildConfig
 import io.github.iampopovich.myoframe.R
+import io.github.iampopovich.myoframe.feature.wellbeing.HelpCard
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -86,6 +87,7 @@ fun SettingsRoute(modifier: Modifier = Modifier, viewModel: SettingsViewModel = 
             }
             HorizontalDivider()
         }
+        item { HelpCard(Modifier.padding(top = 16.dp)) }
         item {
             Text(
                 "Myoframe ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",

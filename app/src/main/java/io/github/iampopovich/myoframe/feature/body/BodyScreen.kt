@@ -5,12 +5,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.FileDownload
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -40,6 +42,7 @@ import java.time.LocalDate
 @Composable
 fun BodyRoute(
     onOpenLibrary: (Muscle?) -> Unit,
+    onOpenWellbeing: () -> Unit = {},
     modifier: Modifier = Modifier,
     viewModel: BodyViewModel = hiltViewModel(),
 ) {
@@ -59,17 +62,20 @@ fun BodyRoute(
         weeklySets = weekly,
         onOpenLibrary = onOpenLibrary,
         onExport = { exporter.launch("myoframe-export-${LocalDate.now()}.json") },
+        onOpenWellbeing = onOpenWellbeing,
         modifier = modifier,
     )
 }
 
 /** Body map coloured by weekly sets; tapping a muscle opens the library filtered by it. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BodyScreen(
     bodyMap: BodyMapRepository,
     weeklySets: Map<Muscle, Float>,
     onOpenLibrary: (Muscle?) -> Unit,
     onExport: () -> Unit,
+    onOpenWellbeing: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val idle = MaterialTheme.colorScheme.surfaceVariant
@@ -85,7 +91,7 @@ fun BodyScreen(
             style = MaterialTheme.typography.bodyMedium,
         )
         BodyMapPair(bodyMap, colors, Modifier.weight(1f), onMuscleTap = { onOpenLibrary(it) })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             Button(onClick = { onOpenLibrary(null) }) {
                 Icon(Icons.Outlined.Search, null)
                 Text(stringResource(R.string.open_library), Modifier.padding(start = 8.dp))
@@ -93,6 +99,10 @@ fun BodyScreen(
             OutlinedButton(onClick = onExport) {
                 Icon(Icons.Outlined.FileDownload, null)
                 Text(stringResource(R.string.export_data), Modifier.padding(start = 8.dp))
+            }
+            OutlinedButton(onClick = onOpenWellbeing) {
+                Icon(Icons.Outlined.SelfImprovement, null)
+                Text(stringResource(R.string.wb_title), Modifier.padding(start = 8.dp))
             }
         }
     }

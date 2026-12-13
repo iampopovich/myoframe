@@ -36,3 +36,20 @@ data class RecordKey(val sessionId: Long, val exerciseId: String) : NavKey
 
 @Serializable
 data class ExerciseKey(val id: String) : NavKey
+
+/** Wellbeing journal (spec 4.10), opened from Today and Body. */
+@Serializable
+data object JournalKey : NavKey
+
+/** New wellbeing entry of [kind] (optionally tied to a session), or editing [entryId]. */
+@Serializable
+data class CheckInKey(val kind: String, val sessionId: Long? = null, val entryId: Long? = null) : NavKey
+
+@Serializable
+data object PromptKey : NavKey
+
+@Serializable
+data object Who5Key : NavKey
+
+@Serializable
+data object ReactionKey : NavKey

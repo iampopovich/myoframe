@@ -226,4 +226,124 @@
     <string name="crash_clear_q">Delete all crash logs?</string>
     <string name="crash_saved">Crash logs saved</string>
     <string name="crash_save_failed">Could not save the file</string>
+    <!-- Wellbeing (spec 4.10): collection only, analysis happens in an LLM -->
+    <string name="wb_title">Wellbeing</string>
+    <string name="wb_today_title">How are you?</string>
+    <string name="wb_today_last">Last entry: %1$s · %2$s</string>
+    <string name="wb_kind_morning">Morning check-in</string>
+    <string name="wb_kind_pre">Before the workout</string>
+    <string name="wb_kind_post">After the workout</string>
+    <string name="wb_kind_adhoc">Note</string>
+    <string name="wb_all_optional">Every field is optional: fill in only what you want. Untouched sliders are not saved.</string>
+    <string name="wb_not_set">not set</string>
+    <string name="wb_clear">Clear</string>
+    <string name="wb_mood">Mood</string>
+    <string name="wb_mood_low">low</string>
+    <string name="wb_mood_high">high</string>
+    <string name="wb_energy">Energy</string>
+    <string name="wb_calm">Calm</string>
+    <string name="wb_calm_low">anxious, tense</string>
+    <string name="wb_calm_high">calm</string>
+    <string name="wb_stress">Stress</string>
+    <string name="wb_motivation">Motivation</string>
+    <string name="wb_focus">Focus</string>
+    <string name="wb_low">low</string>
+    <string name="wb_high">high</string>
+    <string name="wb_bad">bad</string>
+    <string name="wb_good">good</string>
+    <string name="wb_cognitive_load">Mental load today (work, study)</string>
+    <string name="wb_load_low">Low</string>
+    <string name="wb_load_mid">Medium</string>
+    <string name="wb_load_high">High</string>
+    <string name="wb_sleep">Sleep</string>
+    <string name="wb_sleep_hours">Hours slept</string>
+    <string name="wb_sleep_quality">Sleep quality</string>
+    <string name="wb_hooper">Recovery (Hooper)</string>
+    <string name="wb_hooper_hint">1 = very good, 7 = very bad</string>
+    <string name="wb_hooper_good">very good</string>
+    <string name="wb_hooper_bad">very bad</string>
+    <string name="wb_hooper_sleep">Sleep</string>
+    <string name="wb_hooper_stress">Stress</string>
+    <string name="wb_hooper_fatigue">Fatigue</string>
+    <string name="wb_hooper_doms">Muscle soreness</string>
+    <string name="wb_tags">How it feels</string>
+    <string name="wb_tag_low">Low</string>
+    <string name="wb_tag_apathy">Apathy</string>
+    <string name="wb_tag_uplifted">Uplifted</string>
+    <string name="wb_tag_calm">Calm</string>
+    <string name="wb_tag_anxious">Anxious</string>
+    <string name="wb_tag_irritated">Irritated</string>
+    <string name="wb_tag_focused">Focused</string>
+    <string name="wb_tag_scattered">Scattered</string>
+    <string name="wb_tag_energetic">Energetic</string>
+    <string name="wb_tag_drained">Drained</string>
+    <string name="wb_own_tag">Your own word</string>
+    <string name="wb_add">Add</string>
+    <string name="wb_note">Note</string>
+    <string name="wb_note_hint">Anything in your own words. The keyboard microphone works here.</string>
+    <string name="wb_delete_q">Delete this entry?</string>
+    <string name="wb_journal_hint">Your records exactly as you entered them. The app draws no conclusions: to look for patterns, build a prompt and ask an AI.</string>
+    <string name="wb_empty">No records yet.</string>
+    <string name="wb_who5_short">WHO-5</string>
+    <string name="wb_reaction_short">Reaction test</string>
+    <string name="wb_reaction_raw">%1$d tries</string>
+    <string name="wb_report">AI answer (%1$s)</string>
+    <string name="wb_prompt_open">Prompt for AI analysis</string>
+    <string name="wb_help_title">Where to get help</string>
+    <string name="wb_help_text">If it is very hard right now, or you think about hurting yourself, call 112. Free, confidential helplines for your country: findahelpline.com. Talking to a doctor or a psychologist is a normal step.</string>
+    <string name="wb_prompt_title">Prompt for AI</string>
+    <string name="wb_prompt_hint">This is the only way your data leaves the app. Nothing is computed here: the text contains your raw records, and the AI does the analysis.</string>
+    <string name="wb_prompt_period">Period</string>
+    <string name="wb_days">%1$d days</string>
+    <string name="wb_prompt_include">Include</string>
+    <string name="wb_sec_checkins">Check-ins</string>
+    <string name="wb_sec_notes">Tags and notes</string>
+    <string name="wb_sec_workouts">Workouts</string>
+    <string name="wb_sec_weight">Body weight</string>
+    <string name="wb_sec_who5">WHO-5</string>
+    <string name="wb_sec_reaction">Reaction tests</string>
+    <string name="wb_prompt_instruction">Instruction for the AI</string>
+    <string name="wb_prompt_reset">Restore the default instruction</string>
+    <string name="wb_prompt_preview">Full text (%1$d characters)</string>
+    <string name="wb_copy">Copy</string>
+    <string name="wb_copied">Copied</string>
+    <string name="wb_send_title">Your data will leave the app</string>
+    <string name="wb_send_text">The text contains your wellbeing records and notes. Whoever you paste or send it to (for example, a cloud AI chat) will receive it. A local model on your phone keeps it on the device.</string>
+    <string name="wb_send_ok">Continue</string>
+    <string name="wb_answer_title">Save the AI answer</string>
+    <string name="wb_answer_hint">Paste the answer here to keep it in the journal with the prompt it answered. It is stored as is.</string>
+    <string name="wb_answer_provider">Where it came from (e.g. Claude, ChatGPT, local)</string>
+    <string name="wb_answer">Answer</string>
+    <string name="wb_answer_save">Save the answer</string>
+    <string name="wb_answer_saved">Saved to the journal</string>
+    <string name="wb_who5_intro">Over the last two weeks… Choose how often each statement was true for you.</string>
+    <string name="wb_who5_source">WHO-5 Well-Being Index (WHO, 1998), free to use. Only your answers are stored; no score is calculated in the app.</string>
+    <string name="wb_reaction_intro">60 seconds. Wait for the circle and tap anywhere as fast as you can. Tapping too early counts as a false start. Do it at the same time of day to compare. Only raw times are stored.</string>
+    <string name="wb_reaction_start">Start</string>
+    <string name="wb_reaction_wait">Wait for the circle…</string>
+    <string name="wb_reaction_stop">Stop</string>
+    <string name="wb_reaction_done">Done: %1$d tries</string>
+    <string name="wb_discard">Discard</string>
+    <string name="wb_pre_prompt">How do you feel before you start? (optional)</string>
+    <string name="wb_rpe">How hard was the session</string>
+    <string name="wb_rpe_hint">Optional: 0 = rest, 10 = maximal effort.</string>
+    <string name="wb_rpe_low">rest</string>
+    <string name="wb_rpe_high">maximal</string>
+    <string name="wb_finish_and_note">Finish and note how I feel</string>
+    <string name="wb_prompt_default">You are a careful sports scientist and psychologist. Below are my raw records from a training app: wellbeing check-ins, notes, workouts, body weight, questionnaires and reaction tests. Analyse how training affects my recovery, mood, stress, sleep and ability to handle mental load (work, study). Look at the next day and two days after hard, light and rest days, and at the change from before to after a workout. Describe patterns as observations with the numbers behind them, say how confident you are, and do not diagnose. Suggest practical changes to training and recovery. If the records show persistent low mood, hopelessness or thoughts of self-harm, say so gently and recommend talking to a doctor or psychologist, with how to find a helpline. Answer in English.</string>
+    <string-array name="who5_items">
+        <item>I have felt cheerful and in good spirits</item>
+        <item>I have felt calm and relaxed</item>
+        <item>I have felt active and vigorous</item>
+        <item>I woke up feeling fresh and rested</item>
+        <item>My daily life has been filled with things that interest me</item>
+    </string-array>
+    <string-array name="who5_options">
+        <item>All of the time</item>
+        <item>Most of the time</item>
+        <item>More than half of the time</item>
+        <item>Less than half of the time</item>
+        <item>Some of the time</item>
+        <item>At no time</item>
+    </string-array>
 </resources>

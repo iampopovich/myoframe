@@ -57,6 +57,13 @@ interface TrackerDao {
     @Query("SELECT e.* FROM set_entry e JOIN session s ON s.id = e.sessionId WHERE s.startedAt >= :since")
     fun setsSince(since: Long): Flow<List<SetEntity>>
 
+    // Raw reads for the LLM prompt (spec 4.10)
+    @Query("SELECT * FROM session WHERE id = :id") suspend fun session(id: Long): SessionEntity?
+    @Query("SELECT * FROM session WHERE startedAt >= :since ORDER BY startedAt") suspend fun sessionsSince(since: Long): List<SessionEntity>
+    @Query("SELECT e.* FROM set_entry e JOIN session s ON s.id = e.sessionId WHERE s.startedAt >= :since ORDER BY e.sessionId, e.position")
+    suspend fun setsOfSessionsSince(since: Long): List<SetEntity>
+    @Query("SELECT * FROM body_weight WHERE epochDay >= :fromDay ORDER BY epochDay") suspend fun bodyWeightsSince(fromDay: Long): List<BodyWeightEntity>
+
     // Body weight
     @Query("SELECT * FROM body_weight ORDER BY epochDay DESC LIMIT :limit") fun bodyWeights(limit: Int): Flow<List<BodyWeightEntity>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putBodyWeight(b: BodyWeightEntity)

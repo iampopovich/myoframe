@@ -1,0 +1,66 @@
+package io.github.iampopovich.myoframe.wellbeing.data
+
+import io.github.iampopovich.myoframe.tracker.data.BodyWeightEntity
+import io.github.iampopovich.myoframe.tracker.data.SessionEntity
+import io.github.iampopovich.myoframe.tracker.data.SetEntity
+import io.github.iampopovich.myoframe.tracker.data.TrackerDao
+import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Raw records of one period, exactly as stored; input of [PromptBuilder]. */
+data class PromptData(
+    val entries: List<MoodEntryEntity> = emptyList(),
+    val sessions: List<SessionEntity> = emptyList(),
+    val sets: List<SetEntity> = emptyList(),
+    val weights: List<BodyWeightEntity> = emptyList(),
+    val checks: List<WellbeingCheckEntity> = emptyList(),
+    val reactions: List<ReactionTestEntity> = emptyList(),
+)
+
+@Singleton
+class WellbeingRepository @Inject constructor(
+    private val dao: WellbeingDao,
+    private val tracker: TrackerDao,
+) {
+    val entries: Flow<List<MoodEntryEntity>> = dao.entries()
+    val checks: Flow<List<WellbeingCheckEntity>> = dao.checks()
+    val reactions: Flow<List<ReactionTestEntity>> = dao.reactions()
+    val reports: Flow<List<LlmReportEntity>> = dao.reports()
+
+    fun entriesOfSession(sessionId: Long) = dao.entriesOfSession(sessionId)
+    suspend fun entry(id: Long) = dao.entry(id)
+
+    /** Inserts a new entry ([MoodEntryEntity.id] == 0) or updates an existing one. */
+    suspend fun save(e: MoodEntryEntity): Long {
+        // A session without sets is dropped at the finish: keep the entry, without the link.
+        val entry = if (e.sessionId != null && tracker.session(e.sessionId) == null) e.copy(sessionId = null) else e
+        return if (entry.id == 0L) dao.insertEntry(entry) else entry.id.also { dao.updateEntry(entry) }
+    }
+    suspend fun delete(e: MoodEntryEntity) = dao.deleteEntry(e)
+
+    suspend fun saveWho5(answers: List<Int>) =
+        dao.insertCheck(WellbeingCheckEntity(at = System.currentTimeMillis(), instrument = WellbeingCheckEntity.WHO5, answers = answers.joinToString(",")))
+    suspend fun delete(c: WellbeingCheckEntity) = dao.deleteCheck(c)
+
+    suspend fun saveReaction(trials: List<Long?>) =
+        dao.insertReaction(ReactionTestEntity(at = System.currentTimeMillis(), trialsMs = trials.joinToString(",") { it?.toString() ?: "F" }))
+    suspend fun delete(r: ReactionTestEntity) = dao.deleteReaction(r)
+
+    suspend fun saveReport(provider: String, prompt: String, response: String) =
+        dao.insertReport(LlmReportEntity(at = System.currentTimeMillis(), provider = provider, prompt = prompt, response = response))
+    suspend fun delete(r: LlmReportEntity) = dao.deleteReport(r)
+
+    /** Everything recorded since [since] (epoch ms). Plain selects, nothing computed. */
+    suspend fun since(since: Long): PromptData {
+        val sessions = tracker.sessionsSince(since)
+        return PromptData(
+            entries = dao.entriesSince(since),
+            sessions = sessions,
+            sets = tracker.setsOfSessionsSince(since),
+            weights = tracker.bodyWeightsSince(java.time.Instant.ofEpochMilli(since).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()),
+            checks = dao.checksSince(since),
+            reactions = dao.reactionsSince(since),
+        )
+    }
+}

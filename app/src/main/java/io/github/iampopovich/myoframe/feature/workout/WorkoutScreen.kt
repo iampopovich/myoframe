@@ -55,16 +55,20 @@ import io.github.iampopovich.myoframe.tracker.WorkoutState
 import io.github.iampopovich.myoframe.tracker.data.SetEntity
 import io.github.iampopovich.myoframe.tracker.logic.Strength
 import io.github.iampopovich.myoframe.ui.components.formatKg
+import io.github.iampopovich.myoframe.feature.wellbeing.OptionalSlider
+import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
 import kotlinx.coroutines.delay
 
 @Composable
 fun WorkoutRoute(
     onPickExercise: () -> Unit,
     onRecord: (sessionId: Long, exerciseId: String) -> Unit,
+    onCheckIn: (kind: String, sessionId: Long) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val hasPre by viewModel.hasPreEntry.collectAsStateWithLifecycle()
     when (val s = state) {
         WorkoutUiState.Loading -> Box(modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
         is WorkoutUiState.Idle -> IdleWorkout(s, onStart = viewModel::start, modifier = modifier)
@@ -75,7 +79,13 @@ fun WorkoutRoute(
             onAddExercise = { viewModel.requestExercise(); onPickExercise() },
             onAdjustRest = viewModel::adjustRest,
             onStopRest = viewModel::stopRest,
-            onFinish = viewModel::finish,
+            onFinish = { rpe, note ->
+                val id = s.session.id
+                viewModel.finish(rpe)
+                if (note) onCheckIn(MoodEntryEntity.KIND_POST, id)
+            },
+            hasPre = hasPre,
+            onPre = { onCheckIn(MoodEntryEntity.KIND_PRE, s.session.id) },
             onDiscard = viewModel::discard,
             onRecord = { onRecord(s.session.id, it) },
             onOpenVideo = viewModel::openVideo,
@@ -105,10 +115,12 @@ private fun ActiveWorkout(
     onAddExercise: () -> Unit,
     onAdjustRest: (Int) -> Unit,
     onStopRest: () -> Unit,
-    onFinish: () -> Unit,
+    onFinish: (rpe: Int?, note: Boolean) -> Unit,
     onDiscard: () -> Unit,
     onRecord: (String) -> Unit,
     onOpenVideo: (String) -> Unit,
+    hasPre: Boolean = true,
+    onPre: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // The screen stays on during a workout (spec 4.3).
@@ -120,13 +132,16 @@ private fun ActiveWorkout(
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(500) } }
     var confirmDiscard by remember { mutableStateOf(false) }
+    var finishing by remember { mutableStateOf(false) }
 
     Column(modifier.fillMaxSize().padding(horizontal = 12.dp)) {
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(clock(now - state.session.startedAt), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             IconButton(onClick = { confirmDiscard = true }) { Icon(Icons.Outlined.Close, stringResource(R.string.workout_discard)) }
-            Button(onClick = onFinish) { Text(stringResource(R.string.workout_finish)) }
+            Button(onClick = { finishing = true }) { Text(stringResource(R.string.workout_finish)) }
         }
+        // Optional, one tap away; never blocks the workout.
+        if (!hasPre) TextButton(onClick = onPre) { Text(stringResource(R.string.wb_pre_prompt)) }
         state.rest?.let { RestBar(it, now, onAdjustRest, onStopRest) }
         LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.blocks, key = { it.exerciseId }) { block ->
@@ -139,6 +154,28 @@ private fun ActiveWorkout(
                 }
             }
         }
+    }
+    if (finishing) {
+        var rpe by remember { mutableStateOf<Int?>(null) }
+        val hasSets = state.blocks.any { it.sets.isNotEmpty() }
+        AlertDialog(
+            onDismissRequest = { finishing = false },
+            title = { Text(stringResource(R.string.workout_finish)) },
+            text = {
+                Column {
+                    Text(stringResource(R.string.wb_rpe_hint), style = MaterialTheme.typography.bodySmall)
+                    OptionalSlider(stringResource(R.string.wb_rpe), rpe, 0..10, { rpe = it },
+                        lowHint = stringResource(R.string.wb_rpe_low), highHint = stringResource(R.string.wb_rpe_high))
+                }
+            },
+            confirmButton = {
+                Column(horizontalAlignment = Alignment.End) {
+                    if (hasSets) TextButton(onClick = { finishing = false; onFinish(rpe, true) }) { Text(stringResource(R.string.wb_finish_and_note)) }
+                    TextButton(onClick = { finishing = false; onFinish(rpe, false) }) { Text(stringResource(R.string.workout_finish)) }
+                }
+            },
+            dismissButton = { TextButton(onClick = { finishing = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
     if (confirmDiscard) {
         AlertDialog(

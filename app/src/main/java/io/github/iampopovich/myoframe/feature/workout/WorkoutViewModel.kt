@@ -25,6 +25,9 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.map
+import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
+import io.github.iampopovich.myoframe.wellbeing.data.WellbeingRepository
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -62,6 +65,7 @@ class WorkoutViewModel @Inject constructor(
     private val picker: ExercisePicker,
     private val startWorkout: StartWorkout,
     private val incoming: IncomingVideos,
+    wellbeing: WellbeingRepository,
     index: LibraryIndex,
 ) : ViewModel() {
     private val catalog = flow { emit(index.get().exercises.associateBy { it.id }) }
@@ -92,6 +96,11 @@ class WorkoutViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WorkoutUiState.Loading)
 
+    /** Whether the running session already has a "before" wellbeing entry. */
+    val hasPreEntry: StateFlow<Boolean> = repo.activeSession.flatMapLatest { s ->
+        if (s == null) flowOf(true) else wellbeing.entriesOfSession(s.id).map { list -> list.any { it.kind == MoodEntryEntity.KIND_PRE } }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
     fun start(routineId: Long?) = viewModelScope.launch { startWorkout(routineId) }
 
     fun logSet(block: ExerciseBlock, weight: Double?, amount: Int?, rir: Int?, warmup: Boolean) {
@@ -116,10 +125,10 @@ class WorkoutViewModel @Inject constructor(
     fun adjustRest(delta: Int) = workout.adjustRest(delta)
     fun stopRest() = workout.stopRest()
 
-    fun finish() {
+    fun finish(rpe: Int? = null) {
         val s = (state.value as? WorkoutUiState.Active)?.session ?: return
         viewModelScope.launch {
-            repo.finishSession(s.id)
+            repo.finishSession(s.id, rpe)
             workout.reset()
             lastCache.clear()
         }

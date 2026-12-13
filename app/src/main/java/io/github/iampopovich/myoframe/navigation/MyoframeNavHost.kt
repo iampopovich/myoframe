@@ -40,6 +40,11 @@ import io.github.iampopovich.myoframe.feature.record.RecordRoute
 import io.github.iampopovich.myoframe.feature.review.ReviewRoute
 import io.github.iampopovich.myoframe.feature.today.TodayRoute
 import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
+import io.github.iampopovich.myoframe.feature.wellbeing.CheckInRoute
+import io.github.iampopovich.myoframe.feature.wellbeing.JournalRoute
+import io.github.iampopovich.myoframe.feature.wellbeing.PromptRoute
+import io.github.iampopovich.myoframe.feature.wellbeing.ReactionRoute
+import io.github.iampopovich.myoframe.feature.wellbeing.Who5Route
 
 /**
  * App shell: bottom bar + NavDisplay. It knows only destinations, never a feature's state:
@@ -122,14 +127,19 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
 private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavKey>, open: (TopLevel) -> Unit) {
     entry<TopLevel> { key ->
         when (key) {
-            TopLevel.Today -> TodayRoute(onOpenWorkout = { open(TopLevel.Workout) })
+            TopLevel.Today -> TodayRoute(
+                onOpenWorkout = { open(TopLevel.Workout) },
+                onCheckIn = { kind -> backStack.add(CheckInKey(kind)) },
+                onJournal = { backStack.add(JournalKey) },
+            )
             TopLevel.Workout -> WorkoutRoute(
                 onPickExercise = { backStack.add(LibraryKey(pick = true)) },
                 onRecord = { session, exercise -> backStack.add(RecordKey(session, exercise)) },
+                onCheckIn = { kind, session -> backStack.add(CheckInKey(kind, sessionId = session)) },
             )
             TopLevel.Review -> ReviewRoute()
             TopLevel.Plan -> PlanRoute(onOpenRoutine = { backStack.add(RoutineKey(it)) })
-            TopLevel.Body -> BodyRoute(onOpenLibrary = { m -> backStack.add(LibraryKey(m?.id)) })
+            TopLevel.Body -> BodyRoute(onOpenLibrary = { m -> backStack.add(LibraryKey(m?.id)) }, onOpenWellbeing = { backStack.add(JournalKey) })
             TopLevel.Settings -> SettingsRoute()
         }
     }
@@ -154,4 +164,20 @@ private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavK
     entry<ExerciseKey> { key ->
         ExerciseDetailRoute(exerciseId = key.id, onBack = { backStack.removeLastOrNull() })
     }
+    entry<JournalKey> {
+        JournalRoute(
+            onNew = { kind -> backStack.add(CheckInKey(kind)) },
+            onEdit = { id -> backStack.add(CheckInKey(kind = "", entryId = id)) },
+            onWho5 = { backStack.add(Who5Key) },
+            onReaction = { backStack.add(ReactionKey) },
+            onPrompt = { backStack.add(PromptKey) },
+            onBack = { backStack.removeLastOrNull() },
+        )
+    }
+    entry<CheckInKey> { key ->
+        CheckInRoute(kind = key.kind, sessionId = key.sessionId, entryId = key.entryId, onDone = { backStack.removeLastOrNull() })
+    }
+    entry<PromptKey> { PromptRoute(onBack = { backStack.removeLastOrNull() }) }
+    entry<Who5Key> { Who5Route(onDone = { backStack.removeLastOrNull() }) }
+    entry<ReactionKey> { ReactionRoute(onDone = { backStack.removeLastOrNull() }) }
 }
