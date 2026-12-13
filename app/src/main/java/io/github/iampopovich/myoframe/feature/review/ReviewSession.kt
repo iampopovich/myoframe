@@ -15,6 +15,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.iampopovich.myoframe.di.ApplicationScope
 import io.github.iampopovich.myoframe.pose.AnalysisWorker
 import io.github.iampopovich.myoframe.pose.PoseStore
+import io.github.iampopovich.myoframe.pose.VideoName
 import io.github.iampopovich.myoframe.pose.analysis.PoseAnalyzer
 import io.github.iampopovich.myoframe.pose.analysis.PoseTrackJson
 import io.github.iampopovich.myoframe.pose.analysis.spec.SpecEngine
@@ -87,14 +88,16 @@ class ReviewSession @Inject constructor(
         observer?.cancel()
         _state.value = ReviewUiState.Analyzing(0f)
         observer = scope.launch {
-            if (!force) repSpec = hintedSpec(uri)
+            if (!force) repSpec = hintedSpec(uri) ?: store.repSpec(uri.toString())
             if (!force && showStored(uri)) return@launch
             val tag = TAG_PREFIX + uri
             val running = work.getWorkInfosByTagFlow(tag).first().any { !it.state.isFinished }
             var watchId: java.util.UUID? = null
             if (start && !running) {
+                // The name is read now, while the picker/share grant certainly holds.
+                val name = withContext(Dispatchers.IO) { VideoName.resolve(context, uri) }
                 val request = OneTimeWorkRequestBuilder<AnalysisWorker>()
-                    .setInputData(workDataOf(AnalysisWorker.KEY_URI to uri.toString(), AnalysisWorker.KEY_FPS to fpsFor(repSpec)))
+                    .setInputData(workDataOf(AnalysisWorker.KEY_URI to uri.toString(), AnalysisWorker.KEY_FPS to fpsFor(repSpec), AnalysisWorker.KEY_NAME to name))
                     .addTag(tag)
                     .build()
                 watchId = request.id
@@ -136,7 +139,10 @@ class ReviewSession @Inject constructor(
     fun selectRepSpec(id: String?) {
         repSpec = id
         val ready = _state.value as? ReviewUiState.Ready ?: return
-        scope.launch { _state.value = withTechnique(ready) }
+        scope.launch {
+            store.setRepSpec(ready.videoUri.toString(), id)
+            _state.value = withTechnique(ready)
+        }
     }
 
     /** Analyses the open video again at the frame rate the chosen exercise needs (jump rope: 30). */

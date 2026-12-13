@@ -379,10 +379,10 @@
     <string name="settings_not_connected">Not connected</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_wellbeing_export">Include wellbeing in export</string>
-    <string name="settings_wellbeing_export_hint">Check-ins, notes, WHO-5 answers and reaction tests go into the export file only when this is on.</string>
+    <string name="settings_wellbeing_export_hint">Check-ins, notes, WHO-5 answers, reaction tests and the assistant\'s reports go into the export file only when this is on.</string>
     <string name="settings_data">Data</string>
-    <string name="settings_export_hint_without">A JSON file with your routines, plan, workouts and body weight. Wellbeing records are not included (see Privacy).</string>
-    <string name="settings_export_hint_with">A JSON file with your routines, plan, workouts, body weight and wellbeing records.</string>
+    <string name="settings_export_hint_without">A JSON file with your routines, plan, workouts, body weight and the list of video analyses. Wellbeing records and assistant reports are not included (see Privacy).</string>
+    <string name="settings_export_hint_with">A JSON file with your routines, plan, workouts, body weight, the list of video analyses, wellbeing records and assistant reports.</string>
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_licence">Free software under the GNU General Public License v3.0 or later (GPL-3.0-or-later). Source code: github.com/iampopovich/myoframe</string>
     <string name="about_third_party">Third-party code and data</string>
@@ -405,4 +405,26 @@
         <item quantity="one">Done: %1$d try</item>
         <item quantity="other">Done: %1$d tries</item>
     </plurals>
+    <!-- v0.17.2 -->
+    <string name="as_empty_period">No records in this period: nothing was sent. Choose a longer period or add records first.</string>
+    <string name="as_too_large_title">Large request</string>
+    <string name="as_too_large_text">This request is about %1$s tokens, more than the assistant sends at once (%2$s). A shorter period fits.</string>
+    <string name="as_too_large_none">Even one day of records is too large to send.</string>
+    <plurals name="as_too_large_send">
+        <item quantity="one">Send the last %d day</item>
+        <item quantity="other">Send the last %d days</item>
+    </plurals>
+    <string name="forgotten_title">Finish or discard?</string>
+    <string name="forgotten_since">Workout open, no activity since %1$s</string>
+    <string name="forgotten_answer">Decide</string>
+    <string name="forgotten_text">No sets were logged since %1$s. Finish keeps the sets and ends the workout at that time. Discard deletes the workout with its sets.</string>
+    <string name="forgotten_finish">Finish</string>
+    <string name="forgotten_discard">Discard</string>
+    <string name="forgotten_discard_q">Discard the workout?</string>
+    <string name="forgotten_discard_text">The workout and all its sets will be deleted. This cannot be undone.</string>
+    <string name="today_no_plan">No weekly plan yet</string>
+    <string name="today_no_plan_hint">Create a plan to see the workout of the day here, or start an empty workout.</string>
+    <string name="today_create_plan">Create a plan</string>
+    <string name="export_running_data">Exporting…</string>
+    <string name="diary_video_untitled">Video</string>
 </resources>

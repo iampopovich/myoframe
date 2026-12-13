@@ -57,7 +57,8 @@ fun PlanRoute(
     modifier: Modifier = Modifier,
     viewModel: PlanViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val loaded by viewModel.state.collectAsStateWithLifecycle()
+    val state = loaded ?: PlanUiState()
     val weekly by viewModel.weeklySets.collectAsStateWithLifecycle()
     var creating by remember { mutableStateOf(false) }
     val idle = MaterialTheme.colorScheme.surfaceVariant
@@ -66,8 +67,11 @@ fun PlanRoute(
 
     LazyColumn(modifier.fillMaxSize()) {
         item { SectionHeader(stringResource(R.string.plan_week)) }
-        items((1..7).toList()) { day ->
-            WeekdayRow(day, state.routines, state.week[day], onAssign = { viewModel.assign(day, it) })
+        // Rows appear once the plan was read: before that every day would read "Rest".
+        if (loaded != null) {
+            items((1..7).toList()) { day ->
+                WeekdayRow(day, state.routines, state.week[day], onAssign = { viewModel.assign(day, it) })
+            }
         }
         item { HorizontalDivider() }
         item {
@@ -81,7 +85,7 @@ fun PlanRoute(
                 },
             )
         }
-        if (state.routines.isEmpty()) item { ListItem(headlineContent = { Text(stringResource(R.string.plan_no_routines)) }) }
+        if (loaded != null && state.routines.isEmpty()) item { ListItem(headlineContent = { Text(stringResource(R.string.plan_no_routines)) }) }
         items(state.routines, key = { it.id }) { r ->
             ListItem(
                 headlineContent = { Text(r.name) },

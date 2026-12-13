@@ -10,6 +10,8 @@ import io.github.iampopovich.aikit.core.AiKit
 import io.github.iampopovich.aikit.core.AiKitConfig
 import io.github.iampopovich.aikit.core.AiStorage
 import io.github.iampopovich.aikit.core.LlmGateway
+import io.github.iampopovich.aikit.core.TokenEstimate
+import io.github.iampopovich.myoframe.wellbeing.PromptBudget
 import io.github.iampopovich.aikit.core.TurnPlan
 import io.github.iampopovich.aikit.core.TurnPlanner
 import io.github.iampopovich.aikit.ui.AiChatController
@@ -39,13 +41,23 @@ object AiKitModule {
         ),
     )
 
-    /** Chat turns: with "use my data" on, the system prompt carries the records of the last 30 days. */
+    /**
+     * Chat turns: with "use my data" on, the system prompt carries the records of the last 30 days (fewer
+     * when that would exceed the request budget).
+     */
     @Provides
     @Singleton
     fun gateway(kit: AiKit, data: AssistantData): LlmGateway = kit.gateway(
         TurnPlanner { input ->
             val texts = data.texts()
-            val block = if (input.useContext) data.dataBlock(AssistantPrompts.CHAT_DATA_DAYS, texts) else null
+            val block = if (input.useContext) {
+                val full = data.dataBlock(AssistantPrompts.CHAT_DATA_DAYS, texts)
+                if (TokenEstimate.of(full) <= PromptBudget.MAX_TOKENS) full
+                else PromptBudget.fitDays(AssistantPrompts.CHAT_DATA_DAYS) { d -> TokenEstimate.of(data.dataBlock(d, texts)) }
+                    ?.let { data.dataBlock(it, texts) }
+            } else {
+                null
+            }
             TurnPlan.Direct(AssistantPrompts.chatSystem(texts, block))
         },
     )

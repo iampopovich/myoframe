@@ -9,15 +9,16 @@ import io.github.iampopovich.aikit.core.LlmGateway
 import io.github.iampopovich.aikit.core.LlmProblem
 import io.github.iampopovich.aikit.core.LlmProviderKind
 import io.github.iampopovich.aikit.core.ProviderInfo
+import io.github.iampopovich.aikit.core.TokenEstimate
 import io.github.iampopovich.myoframe.catalog.search.LibraryIndex
 import io.github.iampopovich.myoframe.di.ApplicationScope
+import io.github.iampopovich.myoframe.settings.AppLanguage
+import io.github.iampopovich.myoframe.settings.promptTexts
 import io.github.iampopovich.myoframe.wellbeing.AssistantPrompts
+import io.github.iampopovich.myoframe.wellbeing.PromptBudget
 import io.github.iampopovich.myoframe.wellbeing.PromptBuilder
 import io.github.iampopovich.myoframe.wellbeing.PromptSections
 import io.github.iampopovich.myoframe.wellbeing.PromptTexts
-import io.github.iampopovich.myoframe.settings.AppLanguage
-import io.github.iampopovich.myoframe.settings.promptTexts
-import java.util.Locale
 import io.github.iampopovich.myoframe.wellbeing.data.WellbeingRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +32,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,6 +45,7 @@ class AssistantData @Inject constructor(
 ) {
     data class Period(val from: LocalDate, val to: LocalDate)
 
+    /** The last [days] days up to and including today: later-dated records are not part of it. */
     fun period(days: Int, today: LocalDate = LocalDate.now()) = Period(today.minusDays(days.toLong() - 1), today)
 
     /** Prompt texts in the current app language (read on every request: the language may change). */
@@ -55,19 +58,27 @@ class AssistantData @Inject constructor(
         return { id -> names[id] ?: id }
     }
 
-    suspend fun records(period: Period, zone: ZoneId = ZoneId.systemDefault()) =
-        repo.since(period.from.atStartOfDay(zone).toInstant().toEpochMilli())
+    suspend fun records(period: Period, zone: ZoneId = ZoneId.systemDefault()) = repo.between(period.from, period.to, zone)
 
     suspend fun dataBlock(days: Int, texts: PromptTexts = texts()): String = withContext(Dispatchers.Default) {
         val p = period(days)
         PromptBuilder.dataBlock(texts, p.from, p.to, records(p), PromptSections(), exerciseNames())
     }
 
-    suspend fun analysis(days: Int): AssistantPrompts.Request = withContext(Dispatchers.Default) {
+    /** The analysis request for the last [days] days; [Prepared.empty] = no record at all (nothing to send). */
+    suspend fun analysis(days: Int): Prepared = withContext(Dispatchers.Default) {
         val p = period(days)
-        AssistantPrompts.analysis(texts(), p.from, p.to, records(p), exerciseNames())
+        val records = records(p)
+        Prepared(AssistantPrompts.analysis(texts(), p.from, p.to, records, exerciseNames()), records.isEmpty())
+    }
+
+    data class Prepared(val request: AssistantPrompts.Request, val empty: Boolean) {
+        val tokens: Int get() = TokenEstimate.of(request.fullText)
     }
 }
+
+/** The request is larger than [PromptBudget.MAX_TOKENS]: send [fitDays] days instead, or cancel. */
+data class TooLarge(val days: Int, val tokens: Int, val fitDays: Int?)
 
 data class AnalysisState(
     val days: Int = 30,
@@ -80,12 +91,17 @@ data class AnalysisState(
     val savedId: Long? = null,
     /** Consent dialog to show before the data first goes to this provider. */
     val consent: ProviderInfo? = null,
+    /** No records in the chosen period: nothing was sent. */
+    val empty: Boolean = false,
+    /** Size warning shown before a very large request is sent. */
+    val tooLarge: TooLarge? = null,
 )
 
 /**
  * One-tap "Analysis from the assistant". Lives for the whole process, so a running analysis survives tab
  * switches. The request is built internally and never shown; the finished answer is saved as an LlmReport
  * together with the request. Stop cancels the call; a stopped analysis is not saved or restarted.
+ * A period without records sends nothing; a request above [PromptBudget.MAX_TOKENS] asks first.
  */
 @Singleton
 class AssistantSession @Inject constructor(
@@ -102,7 +118,7 @@ class AssistantSession @Inject constructor(
     private var generation = 0
 
     fun setDays(days: Int) {
-        if (!_state.value.running) _state.update { it.copy(days = days) }
+        if (!_state.value.running) _state.update { it.copy(days = days, empty = false) }
     }
 
     fun start() {
@@ -110,14 +126,19 @@ class AssistantSession @Inject constructor(
         scope.launch {
             val provider = gateway.provider()
             if (provider == null) {
-                _state.update { it.copy(error = LlmException(LlmProblem.NotConfigured), text = "", stopped = false, savedId = null) }
+                _state.update { it.copy(error = LlmException(LlmProblem.NotConfigured), text = "", stopped = false, savedId = null, empty = false) }
+                return@launch
+            }
+            // Nothing recorded in the period: no request at all (and no consent question).
+            if (data.analysis(_state.value.days).empty) {
+                _state.update { it.copy(empty = true, error = null, text = "", stopped = false, savedId = null) }
                 return@launch
             }
             if (!kit.chatPrefs.hasConsent(provider.key)) {
                 _state.update { it.copy(consent = provider) }
                 return@launch
             }
-            run(provider)
+            checkSize(provider)
         }
     }
 
@@ -126,19 +147,39 @@ class AssistantSession @Inject constructor(
         _state.update { it.copy(consent = null) }
         scope.launch {
             kit.chatPrefs.grantConsent(provider.key)
-            run(provider)
+            checkSize(provider)
         }
     }
 
     fun cancelConsent() = _state.update { it.copy(consent = null) }
 
-    private fun run(provider: ProviderInfo) {
-        val gen = ++generation
+    /** Sends at once when the request fits the budget, else shows the size warning. */
+    private suspend fun checkSize(provider: ProviderInfo) {
         val days = _state.value.days
-        _state.update { it.copy(running = true, text = "", error = null, stopped = false, savedId = null) }
+        val prepared = data.analysis(days)
+        if (prepared.tokens <= PromptBudget.MAX_TOKENS) {
+            run(provider, days)
+            return
+        }
+        val fit = PromptBudget.fitDays(days) { d -> data.analysis(d).tokens }
+        _state.update { it.copy(tooLarge = TooLarge(days, prepared.tokens, fit), empty = false, error = null, text = "", savedId = null, stopped = false) }
+    }
+
+    /** "Send the last N days instead" of the size warning. */
+    fun sendShorter() {
+        val fit = _state.value.tooLarge?.fitDays ?: return
+        _state.update { it.copy(tooLarge = null) }
+        scope.launch { gateway.provider()?.let { run(it, fit) } }
+    }
+
+    fun cancelLarge() = _state.update { it.copy(tooLarge = null) }
+
+    private fun run(provider: ProviderInfo, days: Int) {
+        val gen = ++generation
+        _state.update { it.copy(running = true, text = "", error = null, stopped = false, savedId = null, empty = false, tooLarge = null) }
         job = scope.launch {
             try {
-                val request = data.analysis(days)
+                val request = data.analysis(days).request
                 val answer = StringBuilder()
                 gateway.stream(request.system, listOf(ChatMessage(ChatMessage.Role.USER, request.user))).collect { delta ->
                     answer.append(delta)

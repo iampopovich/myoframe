@@ -31,7 +31,7 @@ class AnalysisWorker @AssistedInject constructor(
                 val pct = (p * 100).toInt()
                 if (pct != last) { last = pct; setProgressAsync(workDataOf(KEY_PROGRESS to p)) }
             }
-            store.save(uri, track, System.currentTimeMillis() - started)
+            store.save(uri, track, System.currentTimeMillis() - started, inputData.getString(KEY_NAME))
             Result.success()
         } catch (e: SecurityException) {
             // Access to a shared/picked video ends with the process that received it.
@@ -44,6 +44,8 @@ class AnalysisWorker @AssistedInject constructor(
     companion object {
         const val UNIQUE = "pose-analysis"
         const val KEY_URI = "uri"
+        /** File name resolved at import (picker/share grants may be gone later). */
+        const val KEY_NAME = "name"
         /** Frames per second to analyse: 15 by default, 30 for fast cycles such as jump rope. */
         const val KEY_FPS = "fps"
         const val DEFAULT_FPS = 15f

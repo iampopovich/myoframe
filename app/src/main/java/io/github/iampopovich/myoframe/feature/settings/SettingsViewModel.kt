@@ -2,6 +2,11 @@ package io.github.iampopovich.myoframe.feature.settings
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -27,7 +32,7 @@ class SettingsViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     val kit: AiKit,
     private val settings: AppSettings,
-    private val export: DataExport,
+    private val dataExport: DataExport,
 ) : ViewModel() {
     val connection: StateFlow<LlmSettings?> = kit.settings.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -35,13 +40,56 @@ class SettingsViewModel @Inject constructor(
 
     fun setWellbeingInExport(on: Boolean) = settings.setWellbeingInExport(on)
 
-    /** Writes the JSON export to a file the user chose (Storage Access Framework). */
-    fun exportTo(uri: Uri, then: (Boolean) -> Unit) = viewModelScope.launch {
-        val ok = runCatching {
-            val json = export.json()
-            withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri)!!.use { it.write(json.toByteArray()) } }
-        }.isSuccess
-        then(ok)
+    enum class ExportState { Idle, Running, Done, Failed }
+
+    private val _export = MutableStateFlow(ExportState.Idle)
+    /** Running = progress + Cancel in the Data section; Done/Failed are shown once, then [exportShown]. */
+    val export: StateFlow<ExportState> = _export.asStateFlow()
+    private var exportJob: Job? = null
+
+    /**
+     * Writes the JSON export to a file the user chose (Storage Access Framework). Cancel stops it and deletes
+     * the half-written file; nothing is restarted.
+     */
+    fun exportTo(uri: Uri) {
+        if (_export.value == ExportState.Running) return
+        _export.value = ExportState.Running
+        exportJob = viewModelScope.launch {
+            try {
+                val json = dataExport.json()
+                withContext(Dispatchers.IO) {
+                    context.contentResolver.openOutputStream(uri, "wt")!!.use { out ->
+                        val bytes = json.toByteArray()
+                        var at = 0
+                        while (at < bytes.size) {
+                            ensureActive()
+                            val n = minOf(CHUNK, bytes.size - at)
+                            out.write(bytes, at, n)
+                            at += n
+                        }
+                    }
+                }
+                _export.value = ExportState.Done
+            } catch (e: CancellationException) {
+                withContext(NonCancellable + Dispatchers.IO) { runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) } }
+                _export.value = ExportState.Idle
+                throw e
+            } catch (e: Exception) {
+                _export.value = ExportState.Failed
+            }
+        }
+    }
+
+    fun cancelExport() {
+        exportJob?.cancel()
+    }
+
+    fun exportShown() {
+        if (_export.value != ExportState.Running) _export.value = ExportState.Idle
+    }
+
+    private companion object {
+        const val CHUNK = 64 * 1024
     }
 }
 

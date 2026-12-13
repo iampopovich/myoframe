@@ -53,6 +53,7 @@ import io.github.iampopovich.myoframe.feature.wellbeing.formatAt
 import io.github.iampopovich.myoframe.feature.wellbeing.formatTime
 import io.github.iampopovich.myoframe.feature.wellbeing.kindTitle
 import io.github.iampopovich.myoframe.ui.components.appLocale
+import io.github.iampopovich.myoframe.ui.components.formatClock
 import io.github.iampopovich.myoframe.ui.components.formatDate
 import io.github.iampopovich.myoframe.ui.components.formatKg
 import io.github.iampopovich.myoframe.ui.components.weekdayName
@@ -184,5 +185,9 @@ private fun itemBody(item: DiaryItem): String = when (item) {
         pluralStringResource(R.plurals.wb_reaction_raw, n, n) + ": " + item.r.trialsMs
     }
     is DiaryItem.Weight -> stringResource(R.string.diary_weight, formatKg(item.w.kg, appLocale()))
-    is DiaryItem.Video -> item.name + " · " + pluralStringResource(R.plurals.diary_frames, item.v.frameCount, item.v.frameCount)
+    is DiaryItem.Video -> listOfNotNull(
+        item.name ?: stringResource(R.string.diary_video_untitled),
+        item.v.durationMs?.let(::formatClock),
+        pluralStringResource(R.plurals.diary_frames, item.v.frameCount, item.v.frameCount),
+    ).joinToString(" · ")
 }

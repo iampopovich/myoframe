@@ -1,6 +1,7 @@
 package io.github.iampopovich.myoframe.tracker.data
 
 import androidx.room.withTransaction
+import io.github.iampopovich.myoframe.tracker.logic.ForgottenWorkout
 import io.github.iampopovich.myoframe.tracker.logic.SetResult
 import io.github.iampopovich.myoframe.tracker.logic.Strength
 import kotlinx.coroutines.flow.Flow
@@ -62,6 +63,19 @@ class TrackerRepository @Inject constructor(
     }
 
     suspend fun discardSession(id: Long) = dao.deleteSession(id)
+
+    /** Last activity of a session (latest set, else start) for the forgotten-workout question. */
+    fun lastActivity(s: SessionEntity): Flow<Long> = dao.lastSetAt(s.id).map { ForgottenWorkout.lastActivity(s.startedAt, it) }
+
+    /**
+     * "Finish" of a forgotten workout: the sets stay and the workout ends at its last activity, not now
+     * (hours later). A workout without sets is dropped, as at a normal finish.
+     */
+    suspend fun finishAtLastActivity(id: Long) = db.withTransaction {
+        val s = dao.activeSessionOnce()?.takeIf { it.id == id } ?: return@withTransaction
+        if (dao.setCount(id) == 0) dao.deleteSession(id)
+        else dao.updateSession(s.copy(endedAt = ForgottenWorkout.lastActivity(s.startedAt, dao.lastSetAtOnce(id))))
+    }
 
     suspend fun lastSets(exerciseId: String, excludeSession: Long) = dao.lastSetsOf(exerciseId, excludeSession)
 

@@ -2,6 +2,8 @@ package io.github.iampopovich.myoframe.feature.today
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.FitnessCenter
 import androidx.compose.material.icons.outlined.Hotel
 import androidx.compose.material.icons.outlined.Mood
@@ -25,6 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.iampopovich.myoframe.feature.workout.ForgottenWorkoutDialog
+import io.github.iampopovich.myoframe.feature.workout.isForgotten
+import io.github.iampopovich.myoframe.feature.workout.rememberNow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -50,17 +59,31 @@ import java.time.LocalDate
 fun TodayRoute(
     onOpenWorkout: () -> Unit,
     onCheckIn: (String) -> Unit,
+    onOpenPlan: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var askForgotten by remember { mutableStateOf(false) }
     TodayScreen(
         state = state,
         onStart = { id -> viewModel.start(id, onOpenWorkout) },
         onContinue = onOpenWorkout,
         onCheckIn = onCheckIn,
+        onOpenPlan = onOpenPlan,
+        onForgotten = { askForgotten = true },
         modifier = modifier,
     )
+    val running = state.running
+    if (askForgotten && running != null) {
+        ForgottenWorkoutDialog(
+            running,
+            onFinish = { askForgotten = false; viewModel.finishForgotten(running.session.id) },
+            onDiscard = { askForgotten = false; viewModel.discard(running.session.id) },
+            onContinue = { askForgotten = false; onOpenWorkout() },
+            onDismiss = { askForgotten = false },
+        )
+    }
 }
 
 @Composable
@@ -69,17 +92,29 @@ fun TodayScreen(
     onStart: (Long?) -> Unit,
     onContinue: () -> Unit,
     onCheckIn: (String) -> Unit = {},
+    onOpenPlan: () -> Unit = {},
+    onForgotten: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val lang = catalogLanguage()
     val locale = appLocale()
+    val now = rememberNow()
     Column(
         modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text("${weekdayName(state.weekday, full = true, locale = locale)}, ${formatDate(LocalDate.now(), locale)}", style = MaterialTheme.typography.titleMedium)
+        val running = state.running
         when {
-            state.active != null -> TodayCard(Icons.Outlined.FitnessCenter, stringResource(R.string.today_running), null) {
+            !state.loaded -> Unit
+            running != null && running.isForgotten(now) -> TodayCard(
+                Icons.Outlined.FitnessCenter,
+                stringResource(R.string.forgotten_title),
+                stringResource(R.string.forgotten_since, formatAt(running.lastActivity, locale)),
+            ) {
+                Button(onClick = onForgotten) { Text(stringResource(R.string.forgotten_answer)) }
+            }
+            running != null -> TodayCard(Icons.Outlined.FitnessCenter, stringResource(R.string.today_running), null) {
                 Button(onClick = onContinue) { Text(stringResource(R.string.today_continue)) }
             }
             state.routine != null -> TodayCard(
@@ -88,6 +123,16 @@ fun TodayScreen(
                 state.exercises.joinToString("\n") { "• ${it.name[lang]}" }.ifBlank { null },
             ) {
                 Button(onClick = { onStart(state.routine.id) }) { Text(stringResource(R.string.today_start)) }
+            }
+            !state.hasPlan -> TodayCard(Icons.Outlined.CalendarMonth, stringResource(R.string.today_no_plan), stringResource(R.string.today_no_plan_hint)) {
+                // Wraps onto a second line when both labels do not fit (long in some languages).
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(onClick = { onStart(null) }) { Text(stringResource(R.string.workout_start_empty)) }
+                    Button(onClick = onOpenPlan) { Text(stringResource(R.string.today_create_plan)) }
+                }
             }
             else -> TodayCard(Icons.Outlined.Hotel, stringResource(R.string.today_rest_day), null) {
                 FilledTonalButton(onClick = { onStart(null) }) { Text(stringResource(R.string.workout_start_empty)) }

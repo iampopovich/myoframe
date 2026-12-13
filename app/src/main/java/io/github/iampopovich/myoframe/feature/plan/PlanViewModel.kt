@@ -26,8 +26,9 @@ class PlanViewModel @Inject constructor(
     val bodyMap: BodyMapRepository,
     index: LibraryIndex,
 ) : ViewModel() {
-    val state: StateFlow<PlanUiState> = combine(repo.routines, repo.weekPlan, ::PlanUiState)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlanUiState())
+    /** null until routines and the week plan were read: no "Rest" flash on every day while loading. */
+    val state: StateFlow<PlanUiState?> = combine(repo.routines, repo.weekPlan, ::PlanUiState)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val since = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
     private val catalog = flow { emit(index.get().exercises.associateBy { it.id }) }

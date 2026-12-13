@@ -13,18 +13,18 @@ interface WellbeingDao {
     @Query("SELECT * FROM mood_entry ORDER BY at DESC") fun entries(): Flow<List<MoodEntryEntity>>
     @Query("SELECT * FROM mood_entry WHERE id = :id") suspend fun entry(id: Long): MoodEntryEntity?
     @Query("SELECT * FROM mood_entry WHERE sessionId = :sessionId") fun entriesOfSession(sessionId: Long): Flow<List<MoodEntryEntity>>
-    @Query("SELECT * FROM mood_entry WHERE at >= :since ORDER BY at") suspend fun entriesSince(since: Long): List<MoodEntryEntity>
+    @Query("SELECT * FROM mood_entry WHERE at >= :from AND at < :until ORDER BY at") suspend fun entriesBetween(from: Long, until: Long): List<MoodEntryEntity>
     @Insert suspend fun insertEntry(e: MoodEntryEntity): Long
     @Update suspend fun updateEntry(e: MoodEntryEntity)
     @Delete suspend fun deleteEntry(e: MoodEntryEntity)
 
     @Query("SELECT * FROM wellbeing_check ORDER BY at DESC") fun checks(): Flow<List<WellbeingCheckEntity>>
-    @Query("SELECT * FROM wellbeing_check WHERE at >= :since ORDER BY at") suspend fun checksSince(since: Long): List<WellbeingCheckEntity>
+    @Query("SELECT * FROM wellbeing_check WHERE at >= :from AND at < :until ORDER BY at") suspend fun checksBetween(from: Long, until: Long): List<WellbeingCheckEntity>
     @Insert suspend fun insertCheck(c: WellbeingCheckEntity): Long
     @Delete suspend fun deleteCheck(c: WellbeingCheckEntity)
 
     @Query("SELECT * FROM reaction_test ORDER BY at DESC") fun reactions(): Flow<List<ReactionTestEntity>>
-    @Query("SELECT * FROM reaction_test WHERE at >= :since ORDER BY at") suspend fun reactionsSince(since: Long): List<ReactionTestEntity>
+    @Query("SELECT * FROM reaction_test WHERE at >= :from AND at < :until ORDER BY at") suspend fun reactionsBetween(from: Long, until: Long): List<ReactionTestEntity>
     @Insert suspend fun insertReaction(r: ReactionTestEntity): Long
     @Delete suspend fun deleteReaction(r: ReactionTestEntity)
 
@@ -37,4 +37,5 @@ interface WellbeingDao {
     @Query("SELECT * FROM mood_entry ORDER BY at") suspend fun allEntries(): List<MoodEntryEntity>
     @Query("SELECT * FROM wellbeing_check ORDER BY at") suspend fun allChecks(): List<WellbeingCheckEntity>
     @Query("SELECT * FROM reaction_test ORDER BY at") suspend fun allReactions(): List<ReactionTestEntity>
+    @Query("SELECT * FROM llm_report ORDER BY at") suspend fun allReports(): List<LlmReportEntity>
 }

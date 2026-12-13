@@ -12,8 +12,16 @@ import kotlinx.coroutines.flow.Flow
 /** Set count of one session (a plain COUNT for the Diary row). */
 data class SessionSetCount(val sessionId: Long, val sets: Int)
 
-/** An analysed video without its pose blob (Diary feed). */
-data class PoseTrackInfo(val videoUri: String, val frameCount: Int, val createdAt: Long)
+/** An analysed video without its pose blob (Diary feed, export). */
+data class PoseTrackInfo(
+    val videoUri: String,
+    val frameCount: Int,
+    val createdAt: Long,
+    val displayName: String? = null,
+    val durationMs: Long? = null,
+    val repSpec: String? = null,
+    val model: String = "",
+)
 
 @Dao
 interface TrackerDao {
@@ -70,10 +78,17 @@ interface TrackerDao {
 
     // Raw reads for the LLM prompt (spec 4.10)
     @Query("SELECT * FROM session WHERE id = :id") suspend fun session(id: Long): SessionEntity?
-    @Query("SELECT * FROM session WHERE startedAt >= :since ORDER BY startedAt") suspend fun sessionsSince(since: Long): List<SessionEntity>
-    @Query("SELECT e.* FROM set_entry e JOIN session s ON s.id = e.sessionId WHERE s.startedAt >= :since ORDER BY e.sessionId, e.position")
-    suspend fun setsOfSessionsSince(since: Long): List<SetEntity>
-    @Query("SELECT * FROM body_weight WHERE epochDay >= :fromDay ORDER BY epochDay") suspend fun bodyWeightsSince(fromDay: Long): List<BodyWeightEntity>
+    // Bounded on both sides: a record dated after the period (wrong clock) never goes into the prompt.
+    @Query("SELECT * FROM session WHERE startedAt >= :from AND startedAt < :until ORDER BY startedAt")
+    suspend fun sessionsBetween(from: Long, until: Long): List<SessionEntity>
+    @Query("SELECT e.* FROM set_entry e JOIN session s ON s.id = e.sessionId WHERE s.startedAt >= :from AND s.startedAt < :until ORDER BY e.sessionId, e.position")
+    suspend fun setsOfSessionsBetween(from: Long, until: Long): List<SetEntity>
+    @Query("SELECT * FROM body_weight WHERE epochDay >= :fromDay AND epochDay <= :toDay ORDER BY epochDay")
+    suspend fun bodyWeightsBetween(fromDay: Long, toDay: Long): List<BodyWeightEntity>
+
+    /** Time of the latest set of a session (forgotten-workout check), null without sets. */
+    @Query("SELECT MAX(createdAt) FROM set_entry WHERE sessionId = :sessionId") fun lastSetAt(sessionId: Long): Flow<Long?>
+    @Query("SELECT MAX(createdAt) FROM set_entry WHERE sessionId = :sessionId") suspend fun lastSetAtOnce(sessionId: Long): Long?
 
     // Body weight
     @Query("SELECT * FROM body_weight ORDER BY epochDay DESC LIMIT :limit") fun bodyWeights(limit: Int): Flow<List<BodyWeightEntity>>

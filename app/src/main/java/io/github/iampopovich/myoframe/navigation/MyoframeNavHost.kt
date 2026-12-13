@@ -56,6 +56,7 @@ import io.github.iampopovich.myoframe.feature.wellbeing.BackHeader
 import io.github.iampopovich.myoframe.feature.wellbeing.CheckInRoute
 import io.github.iampopovich.myoframe.feature.wellbeing.ReactionRoute
 import io.github.iampopovich.myoframe.feature.wellbeing.Who5Route
+import io.github.iampopovich.myoframe.feature.workout.ForgottenWorkoutDialog
 import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
 import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
 
@@ -77,11 +78,12 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
 
     val hasIncomingVideo by shell.hasIncomingVideo.collectAsStateWithLifecycle()
     LaunchedEffect(hasIncomingVideo) { if (hasIncomingVideo && backStack.lastOrNull() !is ReviewKey) nav.openReview() }
-    val active by shell.activeSession.collectAsStateWithLifecycle()
+    val running by shell.running.collectAsStateWithLifecycle()
     val rest by shell.rest.collectAsStateWithLifecycle()
 
     var adding by rememberSaveable { mutableStateOf(false) }
     var weighing by rememberSaveable { mutableStateOf(false) }
+    var askForgotten by rememberSaveable { mutableStateOf(false) }
 
     val navigation = @Composable { horizontal: Boolean ->
         if (horizontal) {
@@ -128,8 +130,8 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
     }
     val fab = @Composable { if (onTopLevel && (current == TopLevel.Today || current == TopLevel.Diary)) AddFab { adding = true } }
     val miniBar = @Composable {
-        val s = active
-        if (onTopLevel && s != null) WorkoutMiniBar(s, rest, onOpen = { backStack.add(ActiveWorkoutKey) })
+        val w = running
+        if (onTopLevel && w != null) WorkoutMiniBar(w, rest, onOpen = { backStack.add(ActiveWorkoutKey) }, onForgotten = { askForgotten = true })
     }
     val content = @Composable { m: Modifier ->
         NavDisplay(
@@ -184,6 +186,17 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
         }
     }
     if (weighing) WeightDialog(onDismiss = { weighing = false }) { kg -> shell.saveWeight(kg); weighing = false }
+    val forgotten = running
+    if (askForgotten && forgotten != null) {
+        ForgottenWorkoutDialog(
+            forgotten,
+            onFinish = { askForgotten = false; shell.finishForgotten(forgotten.session.id) },
+            onDiscard = { askForgotten = false; shell.discard(forgotten.session.id) },
+            onContinue = { askForgotten = false; backStack.add(ActiveWorkoutKey) },
+            onDismiss = { askForgotten = false },
+        )
+    }
+    LaunchedEffect(forgotten == null) { if (forgotten == null) askForgotten = false }
 }
 
 /** Navigation actions shared by the shell and the destinations. */
@@ -212,6 +225,7 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator) {
             TopLevel.Today -> TodayRoute(
                 onOpenWorkout = { backStack.add(ActiveWorkoutKey) },
                 onCheckIn = { kind -> backStack.add(CheckInKey(kind)) },
+                onOpenPlan = { nav.open(TopLevel.Plan) },
             )
             TopLevel.Diary -> DiaryRoute(
                 onOpenSession = { backStack.add(SessionKey(it)) },

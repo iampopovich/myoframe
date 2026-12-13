@@ -65,6 +65,7 @@ private val PROMPT_RES: Map<PromptKey, Int> = mapOf(
     PromptKey.CHAT_ROLE to R.string.llm_chat_role,
     PromptKey.CHAT_DATA_INTRO to R.string.llm_chat_data_intro,
     PromptKey.DATA_HEADER to R.string.llm_data_header,
+    PromptKey.DATA_NOTICE to R.string.llm_data_notice,
     PromptKey.DATA_LEGEND to R.string.llm_data_legend,
     PromptKey.SECTION_ENTRIES to R.string.llm_section_entries,
     PromptKey.SECTION_WORKOUTS to R.string.llm_section_workouts,

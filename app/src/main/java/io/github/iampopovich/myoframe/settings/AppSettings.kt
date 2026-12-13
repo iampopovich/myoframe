@@ -3,8 +3,11 @@ package io.github.iampopovich.myoframe.settings
 import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.iampopovich.myoframe.tracker.data.PoseDao
 import io.github.iampopovich.myoframe.tracker.data.TrackerRepository
 import io.github.iampopovich.myoframe.wellbeing.data.WellbeingDao
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,16 +35,28 @@ class AppSettings @Inject constructor(@ApplicationContext context: Context) {
     }
 }
 
-/** The JSON export of Settings > Data: workouts always, wellbeing only with the Privacy switch on. */
+/**
+ * The JSON export of Settings > Data: workouts and the list of video analyses (metadata only, never pose
+ * frames) always; wellbeing records and the assistant's reports only with the Privacy switch on.
+ */
 class DataExport @Inject constructor(
     private val tracker: TrackerRepository,
     private val wellbeing: WellbeingDao,
+    private val poses: PoseDao,
     private val settings: AppSettings,
 ) {
     suspend fun json(): String {
-        if (!settings.wellbeingInExport.value) return tracker.exportJson()
         val t = tracker
+        val videos = JsonArray(poses.allInfos().map {
+            t.exportObject(
+                "analysedAt" to it.createdAt, "fileName" to it.displayName, "durationMs" to it.durationMs,
+                "frameCount" to it.frameCount, "exercise" to it.repSpec, "model" to it.model,
+            )
+        })
+        if (!settings.wellbeingInExport.value) return tracker.exportJson(mapOf("videoAnalyses" to videos))
+        currentCoroutineContext().ensureActive()
         val extra: Map<String, JsonElement> = mapOf(
+            "videoAnalyses" to videos,
             "wellbeingEntries" to JsonArray(wellbeing.allEntries().map {
                 t.exportObject(
                     "id" to it.id, "at" to it.at, "kind" to it.kind, "sessionId" to it.sessionId, "mood" to it.mood,
@@ -53,7 +68,10 @@ class DataExport @Inject constructor(
             }),
             "questionnaires" to JsonArray(wellbeing.allChecks().map { t.exportObject("id" to it.id, "at" to it.at, "instrument" to it.instrument, "answers" to it.answers) }),
             "reactionTests" to JsonArray(wellbeing.allReactions().map { t.exportObject("id" to it.id, "at" to it.at, "trialsMs" to it.trialsMs) }),
+            // The assistant's answers as saved (the internal request is not exported).
+            "assistantReports" to JsonArray(wellbeing.allReports().map { t.exportObject("id" to it.id, "at" to it.at, "provider" to it.provider, "response" to it.response) }),
         )
+        currentCoroutineContext().ensureActive()
         return tracker.exportJson(extra)
     }
 }

@@ -17,6 +17,8 @@ import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Info
+import io.github.iampopovich.myoframe.wellbeing.PromptBudget
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
@@ -133,6 +135,7 @@ fun AssistantRoute(
     state.consent?.let { provider ->
         AiConsentDialog(provider, consentItems(), onAccept = session::acceptConsent, onCancel = session::cancelConsent)
     }
+    state.tooLarge?.let { large -> TooLargeDialog(large, onShorter = session::sendShorter, onCancel = session::cancelLarge) }
 
     LazyColumn(modifier.fillMaxSize()) {
         when (val c = connection) {
@@ -239,6 +242,13 @@ private fun AnalysisCard(settings: LlmSettings, state: AnalysisState, session: A
                 colors = itemColors,
             )
         }
+        if (state.empty) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.as_empty_period)) },
+                leadingContent = { Icon(Icons.Outlined.Info, contentDescription = null) },
+                colors = itemColors,
+            )
+        }
         if (state.text.isNotEmpty() && (state.running || state.stopped)) {
             HorizontalDivider()
             AiMarkdown(state.text, streaming = state.running, modifier = Modifier.padding(16.dp))
@@ -254,12 +264,32 @@ private fun AnalysisCard(settings: LlmSettings, state: AnalysisState, session: A
                 modifier = Modifier.clickable { onOpenReport(saved) },
             )
         }
-        if (!state.running && (state.stopped || state.error != null || saved != null)) {
+        if (!state.running && (state.stopped || state.error != null || saved != null || state.empty)) {
             Row(Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = session::dismiss) { Text(stringResource(R.string.as_hide)) }
             }
         }
     }
+}
+
+/** Warning before a very large request: send fewer days, or cancel. */
+@Composable
+private fun TooLargeDialog(large: TooLarge, onShorter: () -> Unit, onCancel: () -> Unit) {
+    val locale = appLocale()
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(R.string.as_too_large_title)) },
+        text = {
+            Text(
+                stringResource(R.string.as_too_large_text, "%,d".format(locale, large.tokens), "%,d".format(locale, PromptBudget.MAX_TOKENS)) +
+                    if (large.fitDays == null) "\n\n" + stringResource(R.string.as_too_large_none) else "",
+            )
+        },
+        confirmButton = {
+            large.fitDays?.let { d -> TextButton(onClick = onShorter) { Text(pluralStringResource(R.plurals.as_too_large_send, d, d)) } }
+        },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** A saved analysis: the full Markdown answer (the request it answered is stored but never shown). */

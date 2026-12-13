@@ -52,7 +52,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.iampopovich.myoframe.R
 import io.github.iampopovich.myoframe.tracker.WorkoutState
-import io.github.iampopovich.myoframe.tracker.data.SessionEntity
+import io.github.iampopovich.myoframe.tracker.RunningWorkout
+import io.github.iampopovich.myoframe.feature.wellbeing.formatAt
+import io.github.iampopovich.myoframe.feature.workout.isForgotten
+import io.github.iampopovich.myoframe.ui.components.appLocale
 import io.github.iampopovich.myoframe.ui.components.formatClock
 import io.github.iampopovich.myoframe.ui.components.parseDecimal
 import kotlinx.coroutines.delay
@@ -83,26 +86,39 @@ fun ShellTopBar(
     )
 }
 
-/** "Workout · 12:34 · Rest 0:45" above the navigation while a workout runs; tap returns to it. */
+/**
+ * "Workout · 12:34 · Rest 0:45" above the navigation while a workout runs; tap returns to it. A workout
+ * without activity for hours turns into "Finish or discard?" ([onForgotten] opens the question).
+ */
 @Composable
-fun WorkoutMiniBar(session: SessionEntity, rest: WorkoutState.Rest?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun WorkoutMiniBar(workout: RunningWorkout, rest: WorkoutState.Rest?, onOpen: () -> Unit, onForgotten: () -> Unit, modifier: Modifier = Modifier) {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { now = System.currentTimeMillis(); delay(500) } }
+    val session = workout.session
+    val forgotten = workout.isForgotten(now)
     val parts = buildList {
         add(stringResource(R.string.mini_workout, formatClock(now - session.startedAt)))
         rest?.let { add(stringResource(R.string.workout_rest, formatClock(((it.endsAt - now) / 1000).coerceAtLeast(0) * 1000))) }
     }
     ListItem(
-        headlineContent = { Text(parts.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        headlineContent = {
+            Text(if (forgotten) stringResource(R.string.forgotten_title) else parts.joinToString(" · "), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        },
+        supportingContent = if (forgotten) {
+            { Text(stringResource(R.string.forgotten_since, formatAt(workout.lastActivity, appLocale())), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        } else {
+            null
+        },
         leadingContent = { Icon(Icons.Outlined.FitnessCenter, contentDescription = null) },
-        trailingContent = { Text(stringResource(R.string.today_continue), style = MaterialTheme.typography.labelLarge) },
+        trailingContent = { Text(stringResource(if (forgotten) R.string.forgotten_answer else R.string.today_continue), style = MaterialTheme.typography.labelLarge) },
         colors = ListItemDefaults.colors(
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             headlineColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            supportingColor = MaterialTheme.colorScheme.onPrimaryContainer,
             leadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
             trailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ),
-        modifier = modifier.fillMaxWidth().clickable(onClick = onOpen),
+        modifier = modifier.fillMaxWidth().clickable(onClick = if (forgotten) onForgotten else onOpen),
     )
 }
 

@@ -5,6 +5,8 @@ import io.github.iampopovich.myoframe.tracker.data.SessionEntity
 import io.github.iampopovich.myoframe.tracker.data.SetEntity
 import io.github.iampopovich.myoframe.tracker.data.TrackerDao
 import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,7 +18,10 @@ data class PromptData(
     val weights: List<BodyWeightEntity> = emptyList(),
     val checks: List<WellbeingCheckEntity> = emptyList(),
     val reactions: List<ReactionTestEntity> = emptyList(),
-)
+) {
+    /** No record at all in the period: nothing to send to the model. */
+    fun isEmpty(): Boolean = entries.isEmpty() && sessions.isEmpty() && weights.isEmpty() && checks.isEmpty() && reactions.isEmpty()
+}
 
 @Singleton
 class WellbeingRepository @Inject constructor(
@@ -52,16 +57,25 @@ class WellbeingRepository @Inject constructor(
     fun report(id: Long): Flow<LlmReportEntity?> = dao.report(id)
     suspend fun delete(r: LlmReportEntity) = dao.deleteReport(r)
 
-    /** Everything recorded since [since] (epoch ms). Plain selects, nothing computed. */
-    suspend fun since(since: Long): PromptData {
-        val sessions = tracker.sessionsSince(since)
+    /**
+     * Everything recorded from the start of [from] to the end of [to] (local days, both included). Records
+     * dated after [to] (a wrong clock) are left out. Plain selects, nothing computed.
+     */
+    suspend fun between(from: LocalDate, to: LocalDate, zone: ZoneId = ZoneId.systemDefault()): PromptData {
+        val (start, until) = bounds(from, to, zone)
         return PromptData(
-            entries = dao.entriesSince(since),
-            sessions = sessions,
-            sets = tracker.setsOfSessionsSince(since),
-            weights = tracker.bodyWeightsSince(java.time.Instant.ofEpochMilli(since).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay()),
-            checks = dao.checksSince(since),
-            reactions = dao.reactionsSince(since),
+            entries = dao.entriesBetween(start, until),
+            sessions = tracker.sessionsBetween(start, until),
+            sets = tracker.setsOfSessionsBetween(start, until),
+            weights = tracker.bodyWeightsBetween(from.toEpochDay(), to.toEpochDay()),
+            checks = dao.checksBetween(start, until),
+            reactions = dao.reactionsBetween(start, until),
         )
+    }
+
+    companion object {
+        /** [from] 00:00 (inclusive) .. the day after [to] 00:00 (exclusive), epoch ms in [zone]. */
+        fun bounds(from: LocalDate, to: LocalDate, zone: ZoneId): Pair<Long, Long> =
+            from.atStartOfDay(zone).toInstant().toEpochMilli() to to.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
     }
 }

@@ -2,7 +2,7 @@ package io.github.iampopovich.myoframe.feature.diary
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
+import io.github.iampopovich.myoframe.pose.VideoName
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -58,7 +58,8 @@ sealed interface DiaryItem {
         override val at get() = LocalDate.ofEpochDay(w.epochDay).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         override val key get() = "w${w.epochDay}"
     }
-    data class Video(val v: PoseTrackInfo, val name: String) : DiaryItem {
+    /** [name] = the file name, null when the source never exposed one (photo picker). */
+    data class Video(val v: PoseTrackInfo, val name: String?) : DiaryItem {
         override val at get() = v.createdAt
         override val key get() = "v${v.videoUri}"
     }
@@ -95,7 +96,7 @@ class DiaryViewModel @Inject constructor(
     fun setFilter(f: DiaryFilter) { _filter.value = f }
 
     private val workouts = combine(tracker.finishedSessions, tracker.setCounts) { s, counts -> s.map { DiaryItem.Workout(it, counts[it.id] ?: 0) } }
-    private val videos = poses.infos().map { list -> list.map { DiaryItem.Video(it, displayName(it.videoUri)) } }.flowOn(Dispatchers.IO)
+    private val videos = poses.infos().map { list -> list.map { DiaryItem.Video(it, it.displayName ?: displayName(it.videoUri)) } }.flowOn(Dispatchers.IO)
     private val records = combine(wellbeing.entries, wellbeing.checks, wellbeing.reactions, tracker.allBodyWeights) { e, c, r, w ->
         e.map(DiaryItem::Entry) + c.map(DiaryItem::Check) + r.map(DiaryItem::Reaction) + w.map(DiaryItem::Weight)
     }
@@ -105,16 +106,8 @@ class DiaryViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The file name the user knows, else the last path segment of the URI. */
-    private fun displayName(uri: String): String {
-        val u = Uri.parse(uri)
-        val name = runCatching {
-            context.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
-            }
-        }.getOrNull()
-        return name ?: u.lastPathSegment ?: uri
-    }
+    /** Older analyses (before v5) have no stored name: ask the provider; null when it exposes none. */
+    private fun displayName(uri: String): String? = VideoName.resolve(context, Uri.parse(uri))
 
     fun openVideo(uri: String) = incoming.post(Uri.parse(uri))
 

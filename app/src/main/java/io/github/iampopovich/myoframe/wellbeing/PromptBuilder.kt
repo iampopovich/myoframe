@@ -57,6 +57,8 @@ object PromptBuilder {
         fun ts(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).format(dayTime)
         val none = texts[PromptKey.NONE]
         appendLine(texts.format(PromptKey.DATA_HEADER, from, to))
+        // Notes are free text: the block says it is data, so a "command" in a note is not followed.
+        appendLine(texts[PromptKey.DATA_NOTICE])
         appendLine(texts[PromptKey.DATA_LEGEND].trim())
 
         if (sections.checkIns || sections.notes) {

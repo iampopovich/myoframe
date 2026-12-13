@@ -11,6 +11,7 @@ enum class PromptKey {
     CHAT_ROLE,
     CHAT_DATA_INTRO,
     DATA_HEADER,
+    DATA_NOTICE,
     DATA_LEGEND,
     SECTION_ENTRIES,
     SECTION_WORKOUTS,

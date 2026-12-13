@@ -384,10 +384,10 @@
     <string name="settings_not_connected">Не подключён</string>
     <string name="settings_privacy">Конфиденциальность</string>
     <string name="settings_wellbeing_export">Самочувствие в экспорте</string>
-    <string name="settings_wellbeing_export_hint">Чек-ины, заметки, ответы WHO-5 и тесты реакции попадают в файл экспорта, только если это включено.</string>
+    <string name="settings_wellbeing_export_hint">Чек-ины, заметки, ответы WHO-5, тесты реакции и отчёты ассистента попадают в файл экспорта, только если это включено.</string>
     <string name="settings_data">Данные</string>
-    <string name="settings_export_hint_without">JSON-файл с программами, планом, тренировками и весом тела. Записи о самочувствии не входят (см. «Конфиденциальность»).</string>
-    <string name="settings_export_hint_with">JSON-файл с программами, планом, тренировками, весом тела и записями о самочувствии.</string>
+    <string name="settings_export_hint_without">JSON-файл с программами, планом, тренировками, весом тела и списком анализов видео. Записи о самочувствии и отчёты ассистента не входят (см. «Конфиденциальность»).</string>
+    <string name="settings_export_hint_with">JSON-файл с программами, планом, тренировками, весом тела, списком анализов видео, записями о самочувствии и отчётами ассистента.</string>
     <string name="about_version">Версия %1$s (%2$d)</string>
     <string name="about_licence">Свободная программа под лицензией GNU General Public License v3.0 или новее (GPL-3.0-or-later). Исходный код: github.com/iampopovich/myoframe</string>
     <string name="about_third_party">Сторонний код и данные</string>
@@ -413,4 +413,28 @@
         <item quantity="many">Готово: %1$d попыток</item>
         <item quantity="other">Готово: %1$d попытки</item>
     </plurals>
+    <!-- v0.17.2 -->
+    <string name="as_empty_period">За этот период записей нет, поэтому ничего не отправлено. Выберите период длиннее или сначала добавьте записи.</string>
+    <string name="as_too_large_title">Большой запрос</string>
+    <string name="as_too_large_text">В запросе около %1$s токенов — больше, чем ассистент отправляет за раз (%2$s). Короткий период поместится.</string>
+    <string name="as_too_large_none">Даже записи за один день слишком велики для отправки.</string>
+    <plurals name="as_too_large_send">
+        <item quantity="one">Отправить последний %d день</item>
+        <item quantity="few">Отправить последние %d дня</item>
+        <item quantity="many">Отправить последние %d дней</item>
+        <item quantity="other">Отправить последние %d дня</item>
+    </plurals>
+    <string name="forgotten_title">Завершить или удалить?</string>
+    <string name="forgotten_since">Тренировка открыта, без действий с %1$s</string>
+    <string name="forgotten_answer">Решить</string>
+    <string name="forgotten_text">С %1$s не записано ни одного подхода. «Завершить» сохранит подходы и закончит тренировку этим временем. «Удалить» сотрёт тренировку вместе с подходами.</string>
+    <string name="forgotten_finish">Завершить</string>
+    <string name="forgotten_discard">Удалить</string>
+    <string name="forgotten_discard_q">Удалить тренировку?</string>
+    <string name="forgotten_discard_text">Тренировка и все её подходы будут удалены. Отменить это нельзя.</string>
+    <string name="today_no_plan">Плана на неделю пока нет</string>
+    <string name="today_no_plan_hint">Составьте план, чтобы здесь была тренировка дня, или начните пустую тренировку.</string>
+    <string name="today_create_plan">Составить план</string>
+    <string name="export_running_data">Экспорт…</string>
+    <string name="diary_video_untitled">Видео</string>
 </resources>

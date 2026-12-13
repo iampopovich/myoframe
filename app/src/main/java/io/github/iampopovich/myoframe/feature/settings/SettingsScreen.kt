@@ -32,6 +32,8 @@ import androidx.compose.material.icons.outlined.Save
 import androidx.compose.material.icons.outlined.SmartToy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Switch
@@ -74,11 +76,20 @@ import java.time.format.DateTimeFormatter
 fun SettingsRoute(section: String?, onBack: () -> Unit, onConnection: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
     val wellbeingInExport by viewModel.wellbeingInExport.collectAsStateWithLifecycle()
+    val exportState by viewModel.export.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val list = rememberLazyListState()
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         uri ?: return@rememberLauncherForActivityResult
-        viewModel.exportTo(uri) { ok -> Toast.makeText(context, if (ok) R.string.export_done else R.string.crash_save_failed, Toast.LENGTH_SHORT).show() }
+        viewModel.exportTo(uri)
+    }
+    LaunchedEffect(exportState) {
+        when (exportState) {
+            SettingsViewModel.ExportState.Done -> Toast.makeText(context, R.string.export_done, Toast.LENGTH_SHORT).show()
+            SettingsViewModel.ExportState.Failed -> Toast.makeText(context, R.string.crash_save_failed, Toast.LENGTH_SHORT).show()
+            else -> return@LaunchedEffect
+        }
+        viewModel.exportShown()
     }
     LaunchedEffect(section) {
         SECTION_INDEX[section]?.let { list.scrollToItem(it) }
@@ -113,13 +124,23 @@ fun SettingsRoute(section: String?, onBack: () -> Unit, onConnection: () -> Unit
             item { HorizontalDivider() }
             item(key = SettingsKey.DATA) { SectionHeader(stringResource(R.string.settings_data)) }
             item {
+                val running = exportState == SettingsViewModel.ExportState.Running
                 ListItem(
-                    headlineContent = { Text(stringResource(R.string.export_data)) },
+                    headlineContent = { Text(stringResource(if (running) R.string.export_running_data else R.string.export_data)) },
                     supportingContent = {
-                        Text(stringResource(if (wellbeingInExport) R.string.settings_export_hint_with else R.string.settings_export_hint_without))
+                        if (running) {
+                            LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 8.dp))
+                        } else {
+                            Text(stringResource(if (wellbeingInExport) R.string.settings_export_hint_with else R.string.settings_export_hint_without))
+                        }
                     },
                     leadingContent = { Icon(Icons.Outlined.FileDownload, contentDescription = null) },
-                    modifier = Modifier.clickable { exporter.launch("myoframe-export-${LocalDate.now()}.json") },
+                    trailingContent = if (running) {
+                        { TextButton(onClick = viewModel::cancelExport) { Text(stringResource(R.string.cancel)) } }
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.clickable(enabled = !running) { exporter.launch("myoframe-export-${LocalDate.now()}.json") },
                 )
             }
             item { HorizontalDivider() }
