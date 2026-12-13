@@ -55,6 +55,9 @@ fun CheckInRoute(
     ),
 ) {
     val entry by viewModel.entry.collectAsStateWithLifecycle()
+    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
+    // An existing entry is shown only once it was read (no blank form flashing before the real values).
+    if (!loaded) return
     CheckInScreen(
         entry = entry,
         editing = entryId != null,

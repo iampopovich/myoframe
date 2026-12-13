@@ -242,6 +242,7 @@
     <string name="wb_load_low">Низкая</string>
     <string name="wb_load_mid">Средняя</string>
     <string name="wb_load_high">Высокая</string>
+    <string name="wb_load_short">Умственная нагрузка</string>
     <string name="wb_sleep">Сон</string>
     <string name="wb_sleep_hours">Часов сна</string>
     <string name="wb_sleep_quality">Качество сна</string>

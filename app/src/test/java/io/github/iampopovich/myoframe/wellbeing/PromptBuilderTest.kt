@@ -72,6 +72,33 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun `every stored set value goes in, line breaks never split a record`() {
+        val d = io.github.iampopovich.myoframe.wellbeing.data.PromptData(
+            entries = listOf(
+                io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity(
+                    id = 1, at = TestPrompts.ms(8), note = "line one\r\nline two\rthree\u2028four\nfive",
+                ),
+            ),
+            sessions = listOf(io.github.iampopovich.myoframe.tracker.data.SessionEntity(id = 9, startedAt = TestPrompts.ms(10), endedAt = TestPrompts.ms(11), note = "a\r\nb")),
+            sets = listOf(
+                io.github.iampopovich.myoframe.tracker.data.SetEntity(sessionId = 9, exerciseId = "plank", position = 0, weight = 20.0, durationS = 60, createdAt = 0),
+                io.github.iampopovich.myoframe.tracker.data.SetEntity(sessionId = 9, exerciseId = "curl", position = 1, weight = 30.0, createdAt = 0),
+                io.github.iampopovich.myoframe.tracker.data.SetEntity(sessionId = 9, exerciseId = "crunch", position = 2, createdAt = 0),
+                io.github.iampopovich.myoframe.tracker.data.SetEntity(sessionId = 9, exerciseId = "squat", position = 3, weight = 0.0, reps = 5, createdAt = 0),
+            ),
+        )
+        val t = PromptBuilder.dataBlock(en, LocalDate.of(2026, 12, 13), LocalDate.of(2026, 12, 13), d, exerciseName = names, zone = zone)
+        assertTrue(t, t.contains("  plank: 20x60s"))
+        assertTrue(t, t.contains("  curl: 30x?"))
+        assertTrue(t, t.contains("  crunch: ?"))
+        assertTrue(t, t.contains("  Barbell Squat: 0x5"))
+        assertTrue(t, t.contains("note: \"line one line two three four five\""))
+        assertTrue(t, t.contains("| note: \"a b\""))
+        assertFalse(t.contains('\r'))
+        assertFalse(t.contains('\u2028'))
+    }
+
+    @Test
     fun `sections can be left out`() {
         val t = build(sections = PromptSections(checkIns = false, notes = true, workouts = false, bodyWeight = false, questionnaires = false, reactionTests = false))
         assertFalse(t.contains("mood -2"))

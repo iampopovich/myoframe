@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -115,11 +117,16 @@ fun PlanRoute(
 private fun WeekdayRow(day: Int, routines: List<RoutineEntity>, selected: Long?, onAssign: (Long?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     ListItem(
-        headlineContent = { Text(weekdayName(day, full = true, locale = appLocale())) },
+        headlineContent = { Text(weekdayName(day, full = true, locale = appLocale()), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         trailingContent = {
-            Box {
+            // A long routine name must not squeeze the weekday: cap it at about half the row and ellipsize.
+            Box(Modifier.widthIn(max = 200.dp)) {
                 TextButton(onClick = { open = true }) {
-                    Text(routines.firstOrNull { it.id == selected }?.name ?: stringResource(R.string.plan_rest_day))
+                    Text(
+                        routines.firstOrNull { it.id == selected }?.name ?: stringResource(R.string.plan_rest_day),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 DropdownMenu(open, onDismissRequest = { open = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.plan_rest_day)) }, onClick = { onAssign(null); open = false })

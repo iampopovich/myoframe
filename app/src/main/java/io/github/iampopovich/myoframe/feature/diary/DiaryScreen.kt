@@ -74,7 +74,7 @@ fun DiaryRoute(
     var open by remember { mutableStateOf<DiaryItem?>(null) }
     var confirmDelete by remember { mutableStateOf<DiaryItem?>(null) }
     val locale = appLocale()
-    val days = remember(items, filter) { group(items.filter { it.matches(filter) }) }
+    val days = remember(items, filter) { group(items.orEmpty().filter { it.matches(filter) }) }
 
     LazyColumn(modifier.fillMaxSize()) {
         item {
@@ -87,7 +87,7 @@ fun DiaryRoute(
                 ListItem(headlineContent = { Text(stringResource(R.string.wb_journal_hint)) })
                 HelpCard(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
-            if (days.isEmpty()) ListItem(headlineContent = { Text(stringResource(R.string.diary_empty)) })
+            if (showEmptyState(items, filter)) ListItem(headlineContent = { Text(stringResource(R.string.diary_empty)) })
         }
         days.forEach { (day, dayItems) ->
             item(key = "d$day") { SectionHeader("${weekdayName(day.dayOfWeek.value, full = true)}, ${formatDate(day, locale)}") }

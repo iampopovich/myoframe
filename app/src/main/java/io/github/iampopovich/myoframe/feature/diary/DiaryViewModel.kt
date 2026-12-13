@@ -79,6 +79,9 @@ fun group(items: List<DiaryItem>, zone: ZoneId = ZoneId.systemDefault()): List<P
         .groupBy { Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() }
         .toList()
 
+/** "Nothing here yet" only once the records were read and the filter leaves nothing (not while loading). */
+fun showEmptyState(items: List<DiaryItem>?, filter: DiaryFilter): Boolean = items != null && items.none { it.matches(filter) }
+
 @HiltViewModel
 class DiaryViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -97,8 +100,10 @@ class DiaryViewModel @Inject constructor(
         e.map(DiaryItem::Entry) + c.map(DiaryItem::Check) + r.map(DiaryItem::Reaction) + w.map(DiaryItem::Weight)
     }
 
-    val items: StateFlow<List<DiaryItem>> = combine(workouts, videos, records) { a, b, c -> (a + b + c).sortedByDescending { it.at } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    /** All records, newest first; null until the first load finished (then the empty state is real). */
+    val items: StateFlow<List<DiaryItem>?> = combine(workouts, videos, records) { a, b, c -> (a + b + c).sortedByDescending { it.at } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The file name the user knows, else the last path segment of the URI. */
     private fun displayName(uri: String): String {

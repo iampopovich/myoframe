@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.iampopovich.myoframe.R
+import io.github.iampopovich.myoframe.ui.components.appLocale
 import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
 import java.time.Instant
 import java.time.ZoneId
@@ -39,18 +40,29 @@ fun formatTime(ms: Long, locale: Locale = Locale.getDefault()): String = Instant
 
 /** The stored values of a wellbeing entry as they are, labelled; nothing computed. */
 @Composable
-fun entryBody(e: MoodEntryEntity): String = listOfNotNull(
-    e.mood?.let { stringResource(R.string.wb_mood) + " " + (if (it > 0) "+$it" else "$it") },
-    e.energy?.let { stringResource(R.string.wb_energy) + " $it" },
-    e.calm?.let { stringResource(R.string.wb_calm) + " $it" },
-    e.stress?.let { stringResource(R.string.wb_stress) + " $it" },
-    e.motivation?.let { stringResource(R.string.wb_motivation) + " $it" },
-    e.focus?.let { stringResource(R.string.wb_focus) + " $it" },
-    e.sleepH?.let { stringResource(R.string.wb_sleep_hours) + " $it" },
-    e.sleepQ?.let { stringResource(R.string.wb_sleep_quality) + " $it" },
-    e.tagList.takeIf { it.isNotEmpty() }?.map { tagLabel(it) }?.joinToString(", "),
-    e.note.takeIf { it.isNotBlank() },
-).joinToString(" · ")
+fun entryBody(e: MoodEntryEntity): String {
+    val labels = EntryLabels(
+        mood = stringResource(R.string.wb_mood),
+        energy = stringResource(R.string.wb_energy),
+        calm = stringResource(R.string.wb_calm),
+        stress = stringResource(R.string.wb_stress),
+        motivation = stringResource(R.string.wb_motivation),
+        focus = stringResource(R.string.wb_focus),
+        load = stringResource(R.string.wb_load_short),
+        loadLow = stringResource(R.string.wb_load_low),
+        loadMid = stringResource(R.string.wb_load_mid),
+        loadHigh = stringResource(R.string.wb_load_high),
+        sleepHours = stringResource(R.string.wb_sleep_hours),
+        sleepQuality = stringResource(R.string.wb_sleep_quality),
+        hooper = stringResource(R.string.wb_hooper),
+        hooperSleep = stringResource(R.string.wb_hooper_sleep),
+        hooperStress = stringResource(R.string.wb_hooper_stress),
+        hooperFatigue = stringResource(R.string.wb_hooper_fatigue),
+        hooperDoms = stringResource(R.string.wb_hooper_doms),
+    )
+    val tags = e.tagList.associateWith { tagLabel(it) }
+    return entrySummary(e, labels, appLocale()) { tags[it] ?: it }
+}
 
 /** Static, unconditional "where to get help" card (spec 4.10: no logic decides when to show it). Tap opens findahelpline.com. */
 @Composable

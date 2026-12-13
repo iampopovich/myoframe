@@ -30,8 +30,15 @@ class CheckInViewModel @AssistedInject constructor(
     private val _entry = MutableStateFlow(MoodEntryEntity(at = System.currentTimeMillis(), kind = kind, sessionId = sessionId))
     val entry: StateFlow<MoodEntryEntity> = _entry.asStateFlow()
 
+    /** False while an existing entry is being read: the form is not shown, so nothing can be typed over it. */
+    private val _loaded = MutableStateFlow(entryId == null)
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
+
     init {
-        if (entryId != null) viewModelScope.launch { repo.entry(entryId)?.let { _entry.value = it } }
+        if (entryId != null) viewModelScope.launch {
+            repo.entry(entryId)?.let { _entry.value = it }
+            _loaded.value = true
+        }
     }
 
     fun update(f: (MoodEntryEntity) -> MoodEntryEntity) = _entry.update(f)
@@ -41,6 +48,6 @@ class CheckInViewModel @AssistedInject constructor(
         e.copy(tags = (if (tag in list) list - tag else list + tag).joinToString("\n"))
     }
 
-    fun save(then: () -> Unit) = viewModelScope.launch { repo.save(_entry.value); then() }
+    fun save(then: () -> Unit) = viewModelScope.launch { if (_loaded.value) repo.save(_entry.value); then() }
     fun delete(then: () -> Unit) = viewModelScope.launch { if (_entry.value.id != 0L) repo.delete(_entry.value); then() }
 }

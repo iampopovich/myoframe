@@ -139,11 +139,11 @@ object PromptBuilder {
     }
 
     private fun setText(t: PromptTexts, s: SetEntity): String {
+        // Every stored value goes in: a weighted hold is "20x60s", a weight without reps "30x?".
+        val count = s.durationS?.let { "$it${t[PromptKey.SECONDS]}" } ?: s.reps?.toString()
         val amount = when {
-            s.durationS != null -> "${s.durationS}${t[PromptKey.SECONDS]}"
-            s.weight != null && s.reps != null -> "${fmt(s.weight)}x${s.reps}"
-            s.reps != null -> "${s.reps}"
-            else -> "?"
+            s.weight != null -> "${fmt(s.weight)}x${count ?: "?"}"
+            else -> count ?: "?"
         }
         val rir = s.rir?.let { " ${t[PromptKey.RIR]} $it" } ?: ""
         val w = if (s.kind == SetEntity.KIND_WARMUP) " ${t[PromptKey.WARMUP]}" else ""
@@ -151,5 +151,8 @@ object PromptBuilder {
     }
 
     private fun fmt(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
-    private fun String.oneLine() = replace('\n', ' ').replace("\"", "'").trim()
+
+    /** One data line per record: every line break (CRLF, CR, Unicode separators) becomes a space. */
+    private val lineBreaks = Regex("\r\n|[\r\n\u0085\u2028\u2029]")
+    private fun String.oneLine() = replace(lineBreaks, " ").replace("\"", "'").trim()
 }

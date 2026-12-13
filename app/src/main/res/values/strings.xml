@@ -244,6 +244,8 @@
     <string name="wb_load_low">Low</string>
     <string name="wb_load_mid">Medium</string>
     <string name="wb_load_high">High</string>
+    <!-- Short label of the mental load in a record summary (Diary row). -->
+    <string name="wb_load_short">Mental load</string>
     <string name="wb_sleep">Sleep</string>
     <string name="wb_sleep_hours">Hours slept</string>
     <string name="wb_sleep_quality">Sleep quality</string>
