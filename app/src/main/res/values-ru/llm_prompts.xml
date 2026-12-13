@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    ТЕКСТЫ ДЛЯ LLM. В интерфейсе не показываются: уходят только провайдеру ИИ (spec 4.10).
+    LLM-facing texts, never shown in the UI. Russian app language -> Russian prompt -> Russian answer.
+    Keep the meaning identical to values/llm_prompts.xml; data values are never translated or computed.
+-->
+<resources>
+    <string name="llm_answer_language">Всегда отвечай на русском языке, на каком бы языке ни были вопрос и данные.</string>
+    <string name="llm_analysis_instruction">Ты — внимательный спортивный физиолог и психолог. Ниже — мои исходные записи из приложения для тренировок: отметки самочувствия, заметки, тренировки, вес тела, опросники и тесты на реакцию. Проанализируй, как тренировки влияют на моё восстановление, настроение, стресс, сон и способность справляться с умственной нагрузкой (работа, учёба). Посмотри на следующий день и на два дня после тяжёлых, лёгких тренировок и дней отдыха, а также на изменения от «до» к «после» тренировки. Описывай закономерности как наблюдения и приводи числа, на которых они основаны; указывай, насколько ты уверен; диагнозов не ставь. Предложи практические изменения в тренировках и восстановлении. Если в записях видно стойко подавленное настроение, безнадёжность или мысли о самоповреждении, бережно скажи об этом и посоветуй обратиться к врачу или психологу, объяснив, как найти телефон доверия. Если записей мало для выводов, скажи, что стоит записывать. Используй заголовки и списки Markdown.</string>
+    <string name="llm_chat_role">Ты — ассистент в Myoframe, приложении-дневнике тренировок и самочувствия. Само приложение никаких выводов не делает: анализ и советы даёшь ты. Отвечай коротко и по существу — на заданный вопрос. Диагнозов не ставь; при стойко подавленном настроении или мыслях о самоповреждении советуй обратиться к врачу, психологу или на телефон доверия. Используй Markdown, когда это помогает.</string>
+    <string name="llm_chat_data_intro">Ниже — собственные записи пользователя. Опирайся на них, когда вопрос касается самого пользователя; не пересказывай их.</string>
+
+    <!-- %1$s = первый день, %2$s = последний день (даты ISO). -->
+    <string name="llm_data_header">=== ДАННЫЕ: %1$s .. %2$s (исходные записи из приложения Myoframe, в том виде, как их ввёл пользователь) ===</string>
+    <string name="llm_data_legend">Шкалы: настроение -3..+3 (плохое..хорошее); энергия, спокойствие (1 = тревожно/напряжённо, 5 = спокойно), стресс, мотивация, концентрация, качество сна 1..5;\nпункты Хупера (сон, стресс, усталость, мышечная боль) 1..7 (1 = очень хорошо, 7 = очень плохо); умственная нагрузка за день низкая/средняя/высокая.\nВиды записей: утро = утренняя отметка, до/после тренировки = непосредственно до/после тренировки с указанным номером, в любое время = запись в другой момент.\nПропущенные значения не вводились (это не ноль).</string>
+    <string name="llm_section_entries">## Записи о самочувствии</string>
+    <string name="llm_section_workouts">## Тренировки (вес кг x повторения или удержание в секундах; RIR = повторения в запасе; Р = разминочный подход)</string>
+    <string name="llm_section_body_weight">## Вес тела (кг)</string>
+    <string name="llm_section_who5">## Ответы на опросник WHO-5 (пункты по порядку: бодрое и хорошее настроение; спокойствие и расслабленность;\nактивность и энергичность; просыпался свежим и отдохнувшим; повседневная жизнь полна интересного.\nКаждый 0..5: 5 = всё время, 0 = ни разу; за последние две недели)</string>
+    <string name="llm_section_reactions">## Тесты на реакцию (60 с, нажать при появлении сигнала; время реакции в мс по порядку, F = фальстарт)</string>
+    <string name="llm_none">(нет)</string>
+
+    <!-- %1$s = номер тренировки, %2$s = начало, %3$s = время окончания. -->
+    <string name="llm_session_line">тренировка %1$s: %2$s - %3$s</string>
+    <string name="llm_session_ref">" (тренировка %1$s)"</string>
+    <string name="llm_session_rpe">RPE тренировки %1$s/10</string>
+    <string name="llm_not_finished">не завершена</string>
+    <string name="llm_note">заметка: «%1$s»</string>
+    <string name="llm_tags">метки: %1$s</string>
+    <string name="llm_kind_morning">утро</string>
+    <string name="llm_kind_pre">до тренировки</string>
+    <string name="llm_kind_post">после тренировки</string>
+    <string name="llm_kind_adhoc">в любое время</string>
+    <string name="llm_mood">настроение</string>
+    <string name="llm_energy">энергия</string>
+    <string name="llm_calm">спокойствие</string>
+    <string name="llm_stress">стресс</string>
+    <string name="llm_motivation">мотивация</string>
+    <string name="llm_focus">концентрация</string>
+    <string name="llm_cognitive_load">умственная нагрузка</string>
+    <string name="llm_slept">сон %1$s ч</string>
+    <string name="llm_sleep_quality">качество сна</string>
+    <string name="llm_hooper">Хупер</string>
+    <string name="llm_hooper_sleep">сон</string>
+    <string name="llm_hooper_stress">стресс</string>
+    <string name="llm_hooper_fatigue">усталость</string>
+    <string name="llm_hooper_soreness">мышечная боль</string>
+    <string name="llm_load_low">низкая</string>
+    <string name="llm_load_mid">средняя</string>
+    <string name="llm_load_high">высокая</string>
+    <string name="llm_seconds">с</string>
+    <string name="llm_warmup">Р</string>
+    <string name="llm_rir">RIR</string>
+    <string name="llm_tag_low">подавленность</string>
+    <string name="llm_tag_apathy">апатия</string>
+    <string name="llm_tag_uplifted">подъём</string>
+    <string name="llm_tag_calm">спокойствие</string>
+    <string name="llm_tag_anxious">тревога</string>
+    <string name="llm_tag_irritated">раздражение</string>
+    <string name="llm_tag_focused">собранность</string>
+    <string name="llm_tag_scattered">рассеянность</string>
+    <string name="llm_tag_energetic">бодрость</string>
+    <string name="llm_tag_drained">опустошённость</string>
+</resources>

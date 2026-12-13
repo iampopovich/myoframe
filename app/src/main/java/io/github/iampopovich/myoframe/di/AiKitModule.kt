@@ -16,7 +16,7 @@ import io.github.iampopovich.aikit.ui.AiChatController
 import io.github.iampopovich.myoframe.feature.assistant.AssistantData
 import io.github.iampopovich.myoframe.wellbeing.AssistantPrompts
 import kotlinx.coroutines.CoroutineScope
-import java.util.Locale
+import io.github.iampopovich.myoframe.settings.AppLanguage
 import javax.inject.Singleton
 
 /** :aikit wiring (android-ai-kit spec 6.2): the library has no DI of its own. */
@@ -34,8 +34,8 @@ object AiKitModule {
                 chatDirectory = "ai_chat",
                 keystoreAlias = "myoframe_llm_keys",
             ),
-            // The app language (per-app language on Android 13+ updates the default locale of the process).
-            languageTag = { Locale.getDefault().toLanguageTag() },
+            // The language the app UI is shown in (per-app language included); also the prompt language.
+            languageTag = { AppLanguage.uiTag(context) },
         ),
     )
 
@@ -44,8 +44,9 @@ object AiKitModule {
     @Singleton
     fun gateway(kit: AiKit, data: AssistantData): LlmGateway = kit.gateway(
         TurnPlanner { input ->
-            val block = if (input.useContext) data.dataBlock(AssistantPrompts.CHAT_DATA_DAYS) else null
-            TurnPlan.Direct(AssistantPrompts.chatSystem(input.languageTag, block))
+            val texts = data.texts()
+            val block = if (input.useContext) data.dataBlock(AssistantPrompts.CHAT_DATA_DAYS, texts) else null
+            TurnPlan.Direct(AssistantPrompts.chatSystem(texts, block))
         },
     )
 

@@ -60,7 +60,7 @@ class KoogLlmGatewayTest {
         return "http://127.0.0.1:${http.address.port}/v1"
     }
 
-    private suspend fun gateway(url: String, planner: TurnPlanner = TurnPlanner.plain()): Pair<LlmGateway, ChatHistoryStore> {
+    private suspend fun gateway(url: String, planner: TurnPlanner = TurnPlanner.plain { "You are a helpful assistant ($it)." }): Pair<LlmGateway, ChatHistoryStore> {
         val store = LlmSettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "s.preferences_pb") }, plain)
         store.save(LlmProviderKind.OTHER, "mock-mini", url, "sk-test")
         val history = FileChatHistory(tmp.newFolder("chat"))
@@ -78,12 +78,12 @@ class KoogLlmGatewayTest {
     @Test
     fun `chat uses the planner prompt with the language line and keeps the dialog`() = runBlocking {
         val planner = TurnPlanner { input ->
-            TurnPlan.Direct(PromptLanguage.languageLine(input.languageTag) + "\nDATA=" + input.useContext)
+            TurnPlan.Direct("Always answer in the language ${input.languageTag}.\nDATA=" + input.useContext)
         }
         val (gw, history) = gateway(serve(200, sse("answer one")), planner)
         val first = gw.chat("c1", "question one", useContext = true).filterIsInstance<ChatEvent.Text>().toList()
         assertEquals("answer one", first.joinToString("") { it.delta })
-        assertTrue(bodies[0], bodies[0].contains("Always answer in Russian (language tag: ru)"))
+        assertTrue(bodies[0], bodies[0].contains("Always answer in the language ru."))
         assertTrue(bodies[0], bodies[0].contains("DATA=true"))
         assertEquals(
             listOf(ChatMessage(ChatMessage.Role.USER, "question one"), ChatMessage(ChatMessage.Role.ASSISTANT, "answer one")),
@@ -113,7 +113,7 @@ class KoogLlmGatewayTest {
     @Test
     fun `not configured is reported before any request`() = runBlocking {
         val store = LlmSettingsStore(PreferenceDataStoreFactory.create(scope = scope) { File(tmp.root, "empty.preferences_pb") }, plain)
-        val gw = KoogLlmGateway(store, FileChatHistory(tmp.newFolder("c")), TurnPlanner.plain(), { "en" })
+        val gw = KoogLlmGateway(store, FileChatHistory(tmp.newFolder("c")), TurnPlanner.plain { "You are a helpful assistant ($it)." }, { "en" })
         try {
             gw.stream("s", emptyList()).toList()
             fail("expected an error")

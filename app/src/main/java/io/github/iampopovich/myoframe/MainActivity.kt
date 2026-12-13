@@ -4,7 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import dagger.hilt.android.AndroidEntryPoint
@@ -14,7 +14,8 @@ import io.github.iampopovich.myoframe.ui.theme.MyoframeTheme
 import javax.inject.Inject
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+// AppCompatActivity: per-app language from AppCompatDelegate also applies below API 33.
+class MainActivity : AppCompatActivity() {
 
     @Inject lateinit var incomingVideos: IncomingVideos
 

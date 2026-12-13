@@ -1,53 +1,59 @@
 package io.github.iampopovich.myoframe.wellbeing
 
-import io.github.iampopovich.myoframe.tracker.data.SessionEntity
-import io.github.iampopovich.myoframe.tracker.data.SetEntity
-import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
-import io.github.iampopovich.myoframe.wellbeing.data.PromptData
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.data
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.en
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.names
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.ru
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.zone
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import java.time.ZoneOffset
 
-/** The one-tap analysis request: built internally, English, answer language first, data block included. */
+/** The one-tap analysis and chat requests: built internally in the app language, answer language first. */
 class AssistantPromptsTest {
-    private val zone = ZoneOffset.UTC
-    private fun ms(h: Int) = LocalDate.of(2026, 12, 13).atTime(h, 0).toInstant(zone).toEpochMilli()
-
-    private val data = PromptData(
-        entries = listOf(MoodEntryEntity(id = 1, at = ms(7), kind = MoodEntryEntity.KIND_MORNING, mood = 1, note = "fine")),
-        sessions = listOf(SessionEntity(id = 5, startedAt = ms(18), endedAt = ms(19), rpe = 6)),
-        sets = listOf(SetEntity(sessionId = 5, exerciseId = "squat", position = 0, weight = 80.0, reps = 5, createdAt = 0)),
-    )
-
-    private fun request(lang: String) = AssistantPrompts.analysis(
-        lang, LocalDate.of(2026, 11, 14), LocalDate.of(2026, 12, 13), data, { if (it == "squat") "Barbell Squat" else it }, zone,
+    private fun request(texts: PromptTexts) = AssistantPrompts.analysis(
+        texts, LocalDate.of(2026, 11, 14), LocalDate.of(2026, 12, 13), data, names, zone,
     )
 
     @Test
-    fun `analysis request starts with the answer language and carries the data block`() {
-        val r = request("ru")
-        assertTrue(r.system, r.system.lines().first().startsWith("Always answer in Russian (language tag: ru)"))
-        assertTrue(r.system.contains(AssistantPrompts.ANALYSIS_INSTRUCTION))
+    fun `english analysis request`() {
+        val r = request(en)
+        assertEquals("Always answer in English, regardless of the language of the question or the data.", r.system.lines().first())
+        assertTrue(r.system.contains("You are a careful sports scientist and psychologist."))
         assertTrue(r.user, r.user.startsWith("=== DATA: 2026-11-14 .. 2026-12-13"))
-        assertTrue(r.user, r.user.contains("2026-12-13 07:00 morning | mood +1 | note: \"fine\""))
-        assertTrue(r.user, r.user.contains("  Barbell Squat: 80x5"))
-        // Stored text = system + data; the instruction is never in the user's language.
-        assertTrue(r.fullText.contains("=== DATA") && r.fullText.contains("Always answer in Russian"))
-        assertFalse(r.fullText.contains("Ты "))
+        assertTrue(r.user, r.user.contains("  Barbell Squat: 40x10 W, 80x8 RIR 2"))
+        assertTrue(r.fullText.contains("=== DATA") && r.fullText.startsWith("Always answer in English"))
     }
 
     @Test
-    fun `english locale asks for english`() {
-        assertTrue(request("en-US").system.startsWith("Always answer in English (language tag: en-US)"))
+    fun `russian analysis request is russian throughout`() {
+        val r = request(ru)
+        assertEquals("Всегда отвечай на русском языке, на каком бы языке ни были вопрос и данные.", r.system.lines().first())
+        assertTrue(r.system.contains("Ты — внимательный спортивный физиолог и психолог."))
+        assertTrue(r.user, r.user.startsWith("=== ДАННЫЕ: 2026-11-14 .. 2026-12-13"))
+        assertTrue(r.user, r.user.contains("утро | настроение -2"))
+        listOf("Always answer", "You are", "=== DATA", "## Workouts").forEach { assertFalse(it, r.fullText.contains(it)) }
     }
 
     @Test
     fun `chat system prompt carries the data block only when the toggle is on`() {
-        val with = AssistantPrompts.chatSystem("ru", "=== DATA: x ===")
-        val without = AssistantPrompts.chatSystem("ru", null)
-        assertTrue(with.startsWith("Always answer in Russian") && with.contains("=== DATA: x ==="))
-        assertTrue(without.startsWith("Always answer in Russian") && !without.contains("=== DATA"))
+        listOf(en to "=== DATA", ru to "=== ДАННЫЕ").forEach { (texts, header) ->
+            val block = PromptBuilder.dataBlock(texts, LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 13), data, exerciseName = names, zone = zone)
+            val with = AssistantPrompts.chatSystem(texts, block)
+            val without = AssistantPrompts.chatSystem(texts, null)
+            assertTrue(with.startsWith(texts[PromptKey.ANSWER_LANGUAGE]) && with.contains(header) && with.contains(texts[PromptKey.CHAT_DATA_INTRO]))
+            assertTrue(without.startsWith(texts[PromptKey.ANSWER_LANGUAGE]) && !without.contains(header))
+        }
     }
+
+    @Test
+    fun `every prompt key exists in both languages and templates keep their placeholders`() {
+        PromptKey.entries.forEach { key ->
+            assertEquals(key.name, placeholders(en[key]), placeholders(ru[key]))
+        }
+    }
+
+    private fun placeholders(s: String) = Regex("%\\d+\\$[sd]").findAll(s).map { it.value }.sorted().toList()
 }

@@ -7,6 +7,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.semantics.Role
+import io.github.iampopovich.myoframe.settings.AppLanguage
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -117,12 +122,38 @@ fun SettingsRoute(section: String?, onBack: () -> Unit, onConnection: () -> Unit
                     modifier = Modifier.clickable { exporter.launch("myoframe-export-${LocalDate.now()}.json") },
                 )
             }
+            item { HorizontalDivider() }
+            item(key = SettingsKey.LANGUAGE) { SectionHeader(stringResource(R.string.settings_language)) }
+            item { LanguagePicker() }
+        }
+    }
+}
+
+/** Radio list of the app languages; AppCompat recreates the activity in the chosen one. */
+@Composable
+private fun LanguagePicker() {
+    var current by remember { mutableStateOf(AppLanguage.current()) }
+    Column(Modifier.selectableGroup()) {
+        AppLanguage.entries.forEach { language ->
+            val label = when (language) {
+                AppLanguage.SYSTEM -> stringResource(R.string.settings_language_system)
+                AppLanguage.ENGLISH -> stringResource(R.string.language_en)
+                AppLanguage.RUSSIAN -> stringResource(R.string.language_ru)
+            }
+            ListItem(
+                headlineContent = { Text(label) },
+                leadingContent = { RadioButton(selected = language == current, onClick = null) },
+                modifier = Modifier.selectable(selected = language == current, role = Role.RadioButton) {
+                    current = language
+                    AppLanguage.set(language)
+                },
+            )
         }
     }
 }
 
 /** Index of each section header in the settings list. */
-private val SECTION_INDEX = mapOf(SettingsKey.ASSISTANT to 0, SettingsKey.PRIVACY to 4, SettingsKey.DATA to 7)
+private val SECTION_INDEX = mapOf(SettingsKey.ASSISTANT to 0, SettingsKey.PRIVACY to 4, SettingsKey.DATA to 7, SettingsKey.LANGUAGE to 10)
 
 /** Help & feedback: where to get help, and the local crash log (nothing is sent anywhere). */
 @Composable

@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringArrayResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -168,7 +169,7 @@ fun ReactionRoute(onDone: () -> Unit, modifier: Modifier = Modifier, viewModel: 
                 }
             }
             Phase.Done -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.wb_reaction_done, trials.size), style = MaterialTheme.typography.titleMedium)
+                Text(pluralStringResource(R.plurals.wb_reaction_done, trials.size, trials.size), style = MaterialTheme.typography.titleMedium)
                 Text(trials.joinToString(", ") { it?.toString() ?: "F" }, style = MaterialTheme.typography.bodySmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(onClick = { viewModel.saveReaction(trials.toList(), onDone) }, enabled = trials.isNotEmpty()) { Text(stringResource(R.string.save)) }

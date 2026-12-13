@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    LLM-FACING TEXTS. Never shown in the UI: they go only to the AI provider (spec 4.10).
+    The prompt language is the app language: an English UI sends this file, a Russian UI sends
+    values-ru/llm_prompts.xml, and the model answers in that language (llm_answer_language).
+    Keep the meaning identical in every language; data values themselves are never translated or
+    computed (dates ISO, numbers as entered). Keys: PromptKey in wellbeing/PromptTexts.kt.
+-->
+<resources>
+    <string name="llm_answer_language">Always answer in English, regardless of the language of the question or the data.</string>
+    <string name="llm_analysis_instruction">You are a careful sports scientist and psychologist. Below are my raw records from a training app: wellbeing check-ins, notes, workouts, body weight, questionnaires and reaction tests. Analyse how training affects my recovery, mood, stress, sleep and ability to handle mental load (work, study). Look at the next day and two days after hard, light and rest days, and at the change from before to after a workout. Describe patterns as observations with the numbers behind them, say how confident you are, and do not diagnose. Suggest practical changes to training and recovery. If the records show persistent low mood, hopelessness or thoughts of self-harm, say so gently and recommend talking to a doctor or psychologist, with how to find a helpline. If there are too few records for a conclusion, say what to record. Use Markdown headings and lists.</string>
+    <string name="llm_chat_role">You are the assistant in Myoframe, a workout and wellbeing journal app. The app itself draws no conclusions; you give the analysis and advice. Answer briefly and to the point, the question that was asked. Do not diagnose; for persistent low mood or thoughts of self-harm recommend a doctor, a psychologist or a helpline. Use Markdown when it helps.</string>
+    <string name="llm_chat_data_intro">The user\'s own records follow. Use them when the question is about the user; do not repeat them back.</string>
+
+    <!-- Data block: %1$s = first day, %2$s = last day (ISO dates). -->
+    <string name="llm_data_header">=== DATA: %1$s .. %2$s (raw records from the Myoframe app, as entered by the user) ===</string>
+    <string name="llm_data_legend">Scales: mood -3..+3 (low..high); energy, calm (1 = anxious/tense, 5 = calm), stress, motivation, focus, sleep quality 1..5;\nHooper items (sleep, stress, fatigue, muscle soreness) 1..7 (1 = very good, 7 = very bad); cognitive load of the day low/medium/high.\nEntry kinds: morning = morning check-in, before/after workout = right before/after the workout with the given session id, any time = an entry at any other moment.\nMissing values were not entered (not zero).</string>
+    <string name="llm_section_entries">## Wellbeing entries</string>
+    <string name="llm_section_workouts">## Workouts (weight kg x reps, or hold seconds; RIR = reps in reserve; W = warm-up set)</string>
+    <string name="llm_section_body_weight">## Body weight (kg)</string>
+    <string name="llm_section_who5">## WHO-5 questionnaire answers (items in order: cheerful and in good spirits; calm and relaxed;\nactive and vigorous; woke up fresh and rested; daily life filled with interesting things.\nEach 0..5: 5 = all of the time, 0 = at no time; over the last two weeks)</string>
+    <string name="llm_section_reactions">## Reaction tests (60 s, tap when the signal appears; reaction times in ms in order, F = false start)</string>
+    <string name="llm_none">(none)</string>
+
+    <!-- Data lines. %1$s = session id, %2$s = start, %3$s = end time. -->
+    <string name="llm_session_line">session %1$s: %2$s - %3$s</string>
+    <string name="llm_session_ref">" (session %1$s)"</string>
+    <string name="llm_session_rpe">session RPE %1$s/10</string>
+    <string name="llm_not_finished">not finished</string>
+    <string name="llm_note">note: \"%1$s\"</string>
+    <string name="llm_tags">tags: %1$s</string>
+    <string name="llm_kind_morning">morning</string>
+    <string name="llm_kind_pre">before workout</string>
+    <string name="llm_kind_post">after workout</string>
+    <string name="llm_kind_adhoc">any time</string>
+    <string name="llm_mood">mood</string>
+    <string name="llm_energy">energy</string>
+    <string name="llm_calm">calm</string>
+    <string name="llm_stress">stress</string>
+    <string name="llm_motivation">motivation</string>
+    <string name="llm_focus">focus</string>
+    <string name="llm_cognitive_load">cognitive load</string>
+    <string name="llm_slept">slept %1$sh</string>
+    <string name="llm_sleep_quality">sleep quality</string>
+    <string name="llm_hooper">Hooper</string>
+    <string name="llm_hooper_sleep">sleep</string>
+    <string name="llm_hooper_stress">stress</string>
+    <string name="llm_hooper_fatigue">fatigue</string>
+    <string name="llm_hooper_soreness">soreness</string>
+    <string name="llm_load_low">low</string>
+    <string name="llm_load_mid">medium</string>
+    <string name="llm_load_high">high</string>
+    <string name="llm_seconds">s</string>
+    <string name="llm_warmup">W</string>
+    <string name="llm_rir">RIR</string>
+    <string name="llm_tag_low">low</string>
+    <string name="llm_tag_apathy">apathy</string>
+    <string name="llm_tag_uplifted">uplifted</string>
+    <string name="llm_tag_calm">calm</string>
+    <string name="llm_tag_anxious">anxious</string>
+    <string name="llm_tag_irritated">irritated</string>
+    <string name="llm_tag_focused">focused</string>
+    <string name="llm_tag_scattered">scattered</string>
+    <string name="llm_tag_energetic">energetic</string>
+    <string name="llm_tag_drained">drained</string>
+</resources>

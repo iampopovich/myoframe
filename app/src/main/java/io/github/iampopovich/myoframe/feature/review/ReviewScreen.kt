@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -202,8 +203,9 @@ private fun AnalysisDetails(
     val analysis = state.analysis
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            stringResource(
-                R.string.review_summary,
+            pluralStringResource(
+                R.plurals.review_summary,
+                analysis.raw.frames.size,
                 analysis.raw.frames.size,
                 analysis.raw.fps,
                 analysis.detectionRate * 100,

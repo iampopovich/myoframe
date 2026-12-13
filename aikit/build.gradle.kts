@@ -10,6 +10,9 @@ plugins {
 }
 
 android {
+    lint {
+        error += "MissingTranslation"
+    }
     namespace = "io.github.iampopovich.aikit"
     compileSdk {
         version = release(37)

@@ -1,52 +1,28 @@
 package io.github.iampopovich.myoframe.wellbeing
 
-import io.github.iampopovich.myoframe.tracker.data.BodyWeightEntity
-import io.github.iampopovich.myoframe.tracker.data.SessionEntity
-import io.github.iampopovich.myoframe.tracker.data.SetEntity
-import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
-import io.github.iampopovich.myoframe.wellbeing.data.PromptData
-import io.github.iampopovich.myoframe.wellbeing.data.ReactionTestEntity
-import io.github.iampopovich.myoframe.wellbeing.data.WellbeingCheckEntity
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.data
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.en
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.names
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.ru
+import io.github.iampopovich.myoframe.wellbeing.TestPrompts.zone
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import java.time.ZoneOffset
 
 class PromptBuilderTest {
-    private val zone = ZoneOffset.UTC
-    private fun ms(h: Int, m: Int = 0) = LocalDate.of(2026, 12, 13).atTime(h, m).toInstant(zone).toEpochMilli()
-
-    private val data = PromptData(
-        entries = listOf(
-            MoodEntryEntity(id = 1, at = ms(7), kind = MoodEntryEntity.KIND_MORNING, mood = -2, energy = 2, hooperFatigue = 6, sleepH = 5.5,
-                tags = "low\nheavy head", note = "slept badly\nwork deadline"),
-            MoodEntryEntity(id = 2, at = ms(18), kind = MoodEntryEntity.KIND_PRE, sessionId = 5, mood = 0),
-            MoodEntryEntity(id = 3, at = ms(19, 10), kind = MoodEntryEntity.KIND_POST, sessionId = 5, mood = 2, energy = 4),
-        ),
-        sessions = listOf(SessionEntity(id = 5, startedAt = ms(18, 5), endedAt = ms(19, 5), rpe = 7)),
-        sets = listOf(
-            SetEntity(sessionId = 5, exerciseId = "squat", position = 0, kind = SetEntity.KIND_WARMUP, weight = 40.0, reps = 10, createdAt = 0),
-            SetEntity(sessionId = 5, exerciseId = "squat", position = 1, weight = 80.0, reps = 8, rir = 2, createdAt = 0),
-            SetEntity(sessionId = 5, exerciseId = "plank", position = 2, durationS = 60, createdAt = 0),
-        ),
-        weights = listOf(BodyWeightEntity(LocalDate.of(2026, 12, 13).toEpochDay(), 109.5)),
-        checks = listOf(WellbeingCheckEntity(at = ms(20), instrument = "who5", answers = "1,2,1,0,2")),
-        reactions = listOf(ReactionTestEntity(at = ms(21), trialsMs = "312,F,287")),
-    )
-
-    private fun build(sections: PromptSections = PromptSections()) = PromptBuilder.build(
-        "INSTRUCTION", LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 13), data, sections,
-        { if (it == "squat") "Barbell Squat" else it }, zone,
+    private fun build(texts: PromptTexts = en, sections: PromptSections = PromptSections()) = PromptBuilder.build(
+        texts, "INSTRUCTION", LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 13), data, sections, names, zone,
     )
 
     @Test
-    fun `raw values go in as entered`() {
+    fun `raw values go in as entered - english`() {
         val t = build()
         println(t)
-        assertTrue(t.startsWith("INSTRUCTION"))
-        assertTrue(t.contains("2026-12-13 07:00 morning | mood -2 | energy 2 | slept 5.5h | Hooper fatigue 6 | tags: low, heavy head | note: \"slept badly work deadline\""))
-        assertTrue(t.contains("2026-12-13 19:10 post (session 5) | mood +2 | energy 4"))
+        assertTrue(t.startsWith("INSTRUCTION\n\n=== DATA: 2026-12-07 .. 2026-12-13"))
+        assertTrue(t.contains("Missing values were not entered (not zero)."))
+        assertTrue(t.contains("2026-12-13 07:00 morning | mood -2 | energy 2 | cognitive load high | slept 5.5h | Hooper fatigue 6 | tags: low, heavy head | note: \"slept badly work deadline\""))
+        assertTrue(t.contains("2026-12-13 19:10 after workout (session 5) | mood +2 | energy 4"))
         assertTrue(t.contains("session 5: 2026-12-13 18:05 - 19:05 | session RPE 7/10"))
         assertTrue(t.contains("  Barbell Squat: 40x10 W, 80x8 RIR 2"))
         assertTrue(t.contains("  plank: 60s"))
@@ -56,23 +32,54 @@ class PromptBuilderTest {
     }
 
     @Test
+    fun `raw values go in as entered - russian`() {
+        val t = build(ru)
+        println(t)
+        assertTrue(t.startsWith("INSTRUCTION\n\n=== ДАННЫЕ: 2026-12-07 .. 2026-12-13"))
+        assertTrue(t.contains("Пропущенные значения не вводились (это не ноль)."))
+        assertTrue(t.contains("## Записи о самочувствии"))
+        assertTrue(t.contains("2026-12-13 07:00 утро | настроение -2 | энергия 2 | умственная нагрузка высокая | сон 5.5 ч | Хупер усталость 6 | метки: подавленность, heavy head | заметка: «slept badly work deadline»"))
+        assertTrue(t.contains("2026-12-13 19:10 после тренировки (тренировка 5) | настроение +2 | энергия 4"))
+        assertTrue(t.contains("тренировка 5: 2026-12-13 18:05 - 19:05 | RPE тренировки 7/10"))
+        // Numbers stay as entered (no decimal comma, no rounding).
+        assertTrue(t.contains("  Barbell Squat: 40x10 Р, 80x8 RIR 2"))
+        assertTrue(t.contains("  plank: 60с"))
+        assertTrue(t.contains("2026-12-13: 109.5"))
+        assertTrue(t.contains("who5: 1,2,1,0,2"))
+        assertTrue(t.contains("2026-12-13 21:00: 312,F,287"))
+        // No English section header leaks into the Russian prompt.
+        listOf("## Workouts", "## Wellbeing", "(none)", "note:", "session RPE").forEach { assertFalse(it, t.contains(it)) }
+    }
+
+    @Test
     fun `nothing is computed`() {
-        val t = build()
-        // No WHO-5 sum (6 raw -> 24 %), no session duration, no reaction median, no load product.
-        listOf("score", "average", "mean", "median", "60 min", "420", "total").forEach {
-            assertFalse("found '$it'", t.contains(it, ignoreCase = true))
+        listOf(en, ru).forEach { texts ->
+            val t = build(texts)
+            // No WHO-5 sum (6 raw -> 24 %), no session duration, no reaction median, no load product.
+            listOf("score", "average", "mean", "median", "60 min", "420", "total", "среднее", "сумма", "медиана", "24").forEach {
+                assertFalse("found '$it'", t.contains(it, ignoreCase = true))
+            }
         }
     }
 
     @Test
+    fun `empty sections say none in the prompt language`() {
+        val empty = io.github.iampopovich.myoframe.wellbeing.data.PromptData()
+        val e = PromptBuilder.dataBlock(en, LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 13), empty, exerciseName = names, zone = zone)
+        val r = PromptBuilder.dataBlock(ru, LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 13), empty, exerciseName = names, zone = zone)
+        assertTrue(e.lines().count { it == "(none)" } == 5)
+        assertTrue(r.lines().count { it == "(нет)" } == 5)
+    }
+
+    @Test
     fun `sections can be left out`() {
-        val t = build(PromptSections(checkIns = false, notes = true, workouts = false, bodyWeight = false, questionnaires = false, reactionTests = false))
+        val t = build(sections = PromptSections(checkIns = false, notes = true, workouts = false, bodyWeight = false, questionnaires = false, reactionTests = false))
         assertFalse(t.contains("mood -2"))
         assertTrue(t.contains("note: \"slept badly"))
         assertFalse(t.contains("## Workouts"))
         assertFalse(t.contains("109.5"))
         assertFalse(t.contains("312,F"))
         // An entry with only values and no note/tags is dropped when check-ins are excluded.
-        assertFalse(t.contains("post (session 5)"))
+        assertFalse(t.contains("after workout (session 5)"))
     }
 }

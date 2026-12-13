@@ -9,7 +9,6 @@
     <string name="review_export_pose">Экспорт позы (JSON)</string>
     <string name="review_analyzing">Анализ позы… %1$d %%</string>
     <string name="review_failed">Не удалось разобрать видео: %1$s</string>
-    <string name="review_summary">%1$d кадров при %2$.1f к/с · человек найден в %3$.0f %% · %4$.1f с</string>
     <string name="review_holds_title">Удержания: %1$d</string>
     <string name="review_hold_angles">колени Л %1$s П %2$s · бёдра Л %3$s П %4$s · корпус %5$s</string>
     <string name="review_exported">Сохранено: %1$s</string>
@@ -282,7 +281,6 @@
     <string name="wb_reaction_start">Начать</string>
     <string name="wb_reaction_wait">Жди круг…</string>
     <string name="wb_reaction_stop">Стоп</string>
-    <string name="wb_reaction_done">Готово: попыток %1$d</string>
     <string name="wb_discard">Не сохранять</string>
     <string name="wb_pre_prompt">Как ты себя чувствуешь перед стартом? (необязательно)</string>
     <string name="wb_rpe">Насколько тяжёлой была тренировка</string>
@@ -400,4 +398,18 @@
         <item quantity="other">%d дня</item>
     </plurals>
     <string name="as_start">Запустить анализ</string>
+    <string name="settings_language">Язык</string>
+    <string name="settings_language_system">Как в системе</string>
+    <plurals name="review_summary">
+        <item quantity="one">%1$d кадр при %2$.1f к/с · человек найден в %3$.0f %% · %4$.1f с</item>
+        <item quantity="few">%1$d кадра при %2$.1f к/с · человек найден в %3$.0f %% · %4$.1f с</item>
+        <item quantity="many">%1$d кадров при %2$.1f к/с · человек найден в %3$.0f %% · %4$.1f с</item>
+        <item quantity="other">%1$d кадра при %2$.1f к/с · человек найден в %3$.0f %% · %4$.1f с</item>
+    </plurals>
+    <plurals name="wb_reaction_done">
+        <item quantity="one">Готово: %1$d попытка</item>
+        <item quantity="few">Готово: %1$d попытки</item>
+        <item quantity="many">Готово: %1$d попыток</item>
+        <item quantity="other">Готово: %1$d попытки</item>
+    </plurals>
 </resources>

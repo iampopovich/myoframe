@@ -1,6 +1,9 @@
 package io.github.iampopovich.aikit.core
 
 import android.content.Context
+import android.content.res.Configuration
+import android.os.LocaleList
+import io.github.iampopovich.aikit.R
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import java.io.File
@@ -35,6 +38,7 @@ public data class AiKitConfig(
  * inside; Koog types stay internal.
  */
 public class AiKit private constructor(
+    private val app: Context,
     public val config: AiKitConfig,
     public val settings: LlmSettingsStore,
     public val checker: ConnectionChecker,
@@ -42,8 +46,18 @@ public class AiKit private constructor(
     public val history: ChatHistoryStore,
 ) {
     /** Gateway for chat and one-shot requests; [planner] decides the system prompt of each chat turn. */
-    public fun gateway(planner: TurnPlanner = TurnPlanner.plain()): LlmGateway =
+    public fun gateway(planner: TurnPlanner = TurnPlanner { TurnPlan.Direct(genericSystemPrompt(it.languageTag)) }): LlmGateway =
         KoogLlmGateway(settings, history, planner, config.languageTag)
+
+    /**
+     * The library's own generic system prompt (no host data) from aikit's string resources in the
+     * language [tag]: answer-language line + a short role. Hosts with their own prompts pass a planner.
+     */
+    public fun genericSystemPrompt(tag: String = config.languageTag()): String {
+        val conf = Configuration(app.resources.configuration).apply { setLocales(LocaleList.forLanguageTags(tag)) }
+        val res = app.createConfigurationContext(conf).resources
+        return res.getString(R.string.aikit_prompt_answer_language) + "\n" + res.getString(R.string.aikit_prompt_generic)
+    }
 
     /** Current language tag (for host-built prompts). */
     public fun languageTag(): String = config.languageTag()
@@ -54,6 +68,7 @@ public class AiKit private constructor(
             KoogClients.timeouts = config.timeouts
             val s = config.storage
             return AiKit(
+                app = app,
                 config = config,
                 settings = LlmSettingsStore(
                     PreferenceDataStoreFactory.create { app.preferencesDataStoreFile(s.settingsDataStore) },

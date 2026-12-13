@@ -106,4 +106,7 @@
     <string name="aikit_err_network">No connection to the AI server: check the internet and the server address.</string>
     <string name="aikit_err_other">Could not get an answer (%1$s).</string>
     <string name="aikit_err_with_server">%1$s Server response: “%2$s”</string>
+    <!-- LLM-facing (never shown in the UI): aikit's generic system prompt without host data. -->
+    <string name="aikit_prompt_answer_language">Always answer in English, regardless of the language of the question.</string>
+    <string name="aikit_prompt_generic">You are a helpful assistant. Answer briefly and to the point; use Markdown for structure when it helps.</string>
 </resources>

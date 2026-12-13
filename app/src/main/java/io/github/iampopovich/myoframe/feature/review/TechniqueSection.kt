@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.iampopovich.myoframe.R
+import io.github.iampopovich.myoframe.ui.components.appLocale
 import io.github.iampopovich.myoframe.catalog.ui.catalogLanguage
 import io.github.iampopovich.myoframe.pose.analysis.Side
 import io.github.iampopovich.myoframe.pose.analysis.spec.MetricResult
@@ -108,12 +109,13 @@ fun TechniqueCard(result: SpecResult, state: ReviewUiState.Ready, onSeek: (Long)
 private fun MetricChip(m: MetricResult) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Dot(m.status)
+        val locale = appLocale()
         val value = when {
             m.value.isNaN() -> stringResource(R.string.technique_not_rated)
-            m.unit == "s" -> "%.0f s".format(m.value)
+            m.unit == "s" -> "%.0f %s".format(locale, m.value, stringResource(R.string.unit_s_short))
             // Positions in torso lengths (wrist above the shoulder): one decimal, signed.
-            m.unit == "torso" -> "%+.1f %s".format(m.value, stringResource(R.string.unit_torso))
-            else -> "%.0f%s".format(m.value, m.unit)
+            m.unit == "torso" -> "%+.1f %s".format(locale, m.value, stringResource(R.string.unit_torso))
+            else -> "%.0f%s".format(locale, m.value, m.unit)
         }
         val low = if (m.lowCoverage && !m.value.isNaN()) " (${stringResource(R.string.technique_few_frames)})" else ""
         Text(" ${metricLabel(m.id)} $value$low", style = MaterialTheme.typography.bodySmall)

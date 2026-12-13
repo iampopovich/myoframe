@@ -23,13 +23,13 @@ public sealed interface ChatStatus {
  */
 public data class ProviderInfo(val key: String, val title: String, val model: String)
 
-/** What the host app decides for one chat turn: the system prompt (English, first line = answer language). */
+/** What the host app decides for one chat turn: the system prompt (first line = answer language). */
 public fun interface TurnPlanner {
     public suspend fun plan(input: TurnInput): TurnPlan
 
     public companion object {
-        /** Generic assistant: one system prompt without host data. */
-        public fun plain(system: (languageTag: String) -> String = PromptLanguage::generic): TurnPlanner =
+        /** One system prompt per language tag, without host data. */
+        public fun plain(system: (languageTag: String) -> String): TurnPlanner =
             TurnPlanner { input -> TurnPlan.Direct(system(input.languageTag)) }
     }
 }

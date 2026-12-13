@@ -10,7 +10,6 @@
     <string name="review_export_pose">Export pose JSON</string>
     <string name="review_analyzing">Analysing pose… %1$d %%</string>
     <string name="review_failed">Could not analyse the video: %1$s</string>
-    <string name="review_summary">%1$d frames at %2$.1f fps · person found in %3$.0f %% · %4$.1f s</string>
     <string name="review_holds_title">Holds: %1$d</string>
     <string name="review_hold_angles">knees L %1$s R %2$s · hips L %3$s R %4$s · torso %5$s</string>
     <string name="review_exported">Saved: %1$s</string>
@@ -284,7 +283,6 @@
     <string name="wb_reaction_start">Start</string>
     <string name="wb_reaction_wait">Wait for the circle…</string>
     <string name="wb_reaction_stop">Stop</string>
-    <string name="wb_reaction_done">Done: %1$d tries</string>
     <string name="wb_discard">Discard</string>
     <string name="wb_pre_prompt">How do you feel before you start? (optional)</string>
     <string name="wb_rpe">How hard was the session</string>
@@ -392,4 +390,17 @@
         <item quantity="other">%d days</item>
     </plurals>
     <string name="as_start">Start analysis</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <!-- Language names in their own language: the same in every locale. -->
+    <string name="language_en" translatable="false">English</string>
+    <string name="language_ru" translatable="false">Русский</string>
+    <plurals name="review_summary">
+        <item quantity="one">%1$d frame at %2$.1f fps · person found in %3$.0f %% · %4$.1f s</item>
+        <item quantity="other">%1$d frames at %2$.1f fps · person found in %3$.0f %% · %4$.1f s</item>
+    </plurals>
+    <plurals name="wb_reaction_done">
+        <item quantity="one">Done: %1$d try</item>
+        <item quantity="other">Done: %1$d tries</item>
+    </plurals>
 </resources>

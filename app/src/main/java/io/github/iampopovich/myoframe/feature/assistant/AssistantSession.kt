@@ -14,6 +14,10 @@ import io.github.iampopovich.myoframe.di.ApplicationScope
 import io.github.iampopovich.myoframe.wellbeing.AssistantPrompts
 import io.github.iampopovich.myoframe.wellbeing.PromptBuilder
 import io.github.iampopovich.myoframe.wellbeing.PromptSections
+import io.github.iampopovich.myoframe.wellbeing.PromptTexts
+import io.github.iampopovich.myoframe.settings.AppLanguage
+import io.github.iampopovich.myoframe.settings.promptTexts
+import java.util.Locale
 import io.github.iampopovich.myoframe.wellbeing.data.WellbeingRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -33,6 +37,7 @@ import javax.inject.Singleton
 /** Reads the raw records of the last N days and formats them for the LLM (nothing computed). */
 @Singleton
 class AssistantData @Inject constructor(
+    @param:ApplicationContext private val context: Context,
     private val repo: WellbeingRepository,
     private val index: LibraryIndex,
 ) {
@@ -40,22 +45,27 @@ class AssistantData @Inject constructor(
 
     fun period(days: Int, today: LocalDate = LocalDate.now()) = Period(today.minusDays(days.toLong() - 1), today)
 
+    /** Prompt texts in the current app language (read on every request: the language may change). */
+    fun texts(): PromptTexts = promptTexts(context)
+
+    /** Exercise names in the prompt language when the catalog has them, else English. */
     suspend fun exerciseNames(): (String) -> String {
-        val names = index.get().exercises.associate { it.id to it.name["en"] }
+        val lang = Locale.forLanguageTag(AppLanguage.uiTag(context)).language
+        val names = index.get().exercises.associate { it.id to (it.name[lang] ?: it.name["en"]) }
         return { id -> names[id] ?: id }
     }
 
     suspend fun records(period: Period, zone: ZoneId = ZoneId.systemDefault()) =
         repo.since(period.from.atStartOfDay(zone).toInstant().toEpochMilli())
 
-    suspend fun dataBlock(days: Int): String = withContext(Dispatchers.Default) {
+    suspend fun dataBlock(days: Int, texts: PromptTexts = texts()): String = withContext(Dispatchers.Default) {
         val p = period(days)
-        PromptBuilder.dataBlock(p.from, p.to, records(p), PromptSections(), exerciseNames())
+        PromptBuilder.dataBlock(texts, p.from, p.to, records(p), PromptSections(), exerciseNames())
     }
 
-    suspend fun analysis(days: Int, languageTag: String): AssistantPrompts.Request = withContext(Dispatchers.Default) {
+    suspend fun analysis(days: Int): AssistantPrompts.Request = withContext(Dispatchers.Default) {
         val p = period(days)
-        AssistantPrompts.analysis(languageTag, p.from, p.to, records(p), exerciseNames())
+        AssistantPrompts.analysis(texts(), p.from, p.to, records(p), exerciseNames())
     }
 }
 
@@ -128,7 +138,7 @@ class AssistantSession @Inject constructor(
         _state.update { it.copy(running = true, text = "", error = null, stopped = false, savedId = null) }
         job = scope.launch {
             try {
-                val request = data.analysis(days, kit.languageTag())
+                val request = data.analysis(days)
                 val answer = StringBuilder()
                 gateway.stream(request.system, listOf(ChatMessage(ChatMessage.Role.USER, request.user))).collect { delta ->
                     answer.append(delta)

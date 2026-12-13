@@ -25,8 +25,8 @@ android {
         // 28: MediaPipe Tasks Vision 1.3 requires it (also gives getFramesAtIndex).
         minSdk = 28
         targetSdk = 37
-        versionCode = 17
-        versionName = "0.16.0"
+        versionCode = 18
+        versionName = "0.17.0"
 
         // 64-bit only: Xiaomi 14T Pro has no AArch32, MediaPipe ships native libs.
         ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
@@ -64,6 +64,10 @@ android {
         compose = true
         buildConfig = true
     }
+    lint {
+        // Every string must exist in every shipped language (values/ = en, values-ru/).
+        error += "MissingTranslation"
+    }
     androidResources {
         generateLocaleConfig = true
         // MediaPipe maps the model straight from the APK: it must be stored uncompressed.
@@ -90,6 +94,7 @@ tasks.named("preBuild") { dependsOn(downloadPoseModel) }
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.viewmodel.navigation3)
