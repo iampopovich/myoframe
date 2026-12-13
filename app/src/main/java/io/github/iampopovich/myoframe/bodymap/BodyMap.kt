@@ -62,9 +62,12 @@ fun BodyMapView(
                 val k = minOf(size.width / d.width, size.height / d.height)
                 val x = (pos.x - (size.width - d.width * k) / 2) / k
                 val y = (pos.y - (size.height - d.height * k) / 2) / k
-                // Overlay regions first: they sit on top of their host region.
-                val hit = d.parts.sortedBy { it.slug !in OVERLAY }.firstOrNull { it.contains(x, y) }
-                hit?.let { Muscle.atRegion(view, it.slug) }?.let(onMuscleTap)
+                // Overlay regions first: they sit on top of their host region. Some overlays (upper/lower
+                // chest, inner/outer quad...) are not muscles of their own: fall through to the host.
+                d.parts.sortedBy { it.slug !in OVERLAY }
+                    .filter { it.contains(x, y) }
+                    .firstNotNullOfOrNull { Muscle.atRegion(view, it.slug) }
+                    ?.let(onMuscleTap)
             }
         }
     } else Modifier

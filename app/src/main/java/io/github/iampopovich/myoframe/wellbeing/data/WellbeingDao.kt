@@ -32,4 +32,9 @@ interface WellbeingDao {
     @Query("SELECT * FROM llm_report WHERE id = :id") fun report(id: Long): Flow<LlmReportEntity?>
     @Insert suspend fun insertReport(r: LlmReportEntity): Long
     @Delete suspend fun deleteReport(r: LlmReportEntity)
+
+    // Export (only when "Include wellbeing in export" is on)
+    @Query("SELECT * FROM mood_entry ORDER BY at") suspend fun allEntries(): List<MoodEntryEntity>
+    @Query("SELECT * FROM wellbeing_check ORDER BY at") suspend fun allChecks(): List<WellbeingCheckEntity>
+    @Query("SELECT * FROM reaction_test ORDER BY at") suspend fun allReactions(): List<ReactionTestEntity>
 }

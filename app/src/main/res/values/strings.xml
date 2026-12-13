@@ -1,17 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Myoframe</string>
+    <string name="app_name" translatable="false">Myoframe</string>
     <string name="tab_today">Today</string>
-    <string name="tab_workout">Workout</string>
-    <string name="tab_review">Review</string>
     <string name="tab_plan">Plan</string>
-    <string name="tab_body">Body</string>
     <string name="tab_assistant">Assistant</string>
-    <string name="today_placeholder">Today\'s session, muscle mini-map and body weight will live here.</string>
-    <string name="workout_placeholder">Sets, rest timer and the \"Record set\" button will live here.</string>
     <string name="review_placeholder">Video with skeleton, angle charts and findings will live here.</string>
-    <string name="plan_placeholder">Weekly plan and progression rules will live here.</string>
-    <string name="body_placeholder">Muscle map, records and activity heatmap will live here.</string>
     <string name="review_pick_video">Import video</string>
     <string name="review_pick_other">Another video</string>
     <string name="review_export_pose">Export pose JSON</string>
@@ -25,7 +18,7 @@
     <string name="side_right">right</string>
     <string name="side_both">both</string>
     <string name="back">Back</string>
-    <string name="unknown">—</string>
+    <string name="unknown" translatable="false">—</string>
     <string name="open_library">Exercise library</string>
     <string name="body_tap_hint">Tap a muscle to see its exercises</string>
     <string name="library_search_hint">Search: name, muscle, db, rdl…</string>
@@ -140,8 +133,6 @@
     <string name="today_continue">Continue</string>
     <string name="today_start">Start workout</string>
     <string name="today_rest_day">Rest day by the plan</string>
-    <string name="today_recent">Recent workouts</string>
-    <string name="today_session_line">%1$s · %2$d min</string>
     <string name="today_body_weight">Body weight</string>
     <string name="today_weight_latest">%1$s kg on %2$s</string>
     <string name="today_weight_none">No entries yet</string>
@@ -218,7 +209,6 @@
     <string name="export_original">Original frame</string>
     <string name="export_green">Overlay on green (for editing, chroma key)</string>
     <string name="review_cancel_analysis">Stop analysis</string>
-    <string name="tab_settings">Settings</string>
     <string name="crash_title">Crash log</string>
     <string name="crash_hint">If the app crashes, the error is saved here on the phone. Nothing is sent anywhere: share or save a log yourself.</string>
     <string name="crash_none">No crashes recorded</string>
@@ -228,7 +218,6 @@
     <string name="crash_saved">Crash logs saved</string>
     <string name="crash_save_failed">Could not save the file</string>
     <!-- Wellbeing (spec 4.10): collection only, analysis happens in an LLM -->
-    <string name="wb_title">Wellbeing</string>
     <string name="wb_today_title">How are you?</string>
     <string name="wb_today_last">Last entry: %1$s · %2$s</string>
     <string name="wb_kind_morning">Morning check-in</string>
@@ -287,7 +276,6 @@
     <string name="wb_empty">No records yet.</string>
     <string name="wb_who5_short">WHO-5</string>
     <string name="wb_reaction_short">Reaction test</string>
-    <string name="wb_reaction_raw">%1$d tries</string>
     <string name="wb_help_title">Where to get help</string>
     <string name="wb_help_text">If it is very hard right now, or you think about hurting yourself, call 112. Free, confidential helplines for your country: findahelpline.com. Talking to a doctor or a psychologist is a normal step.</string>
     <string name="wb_who5_intro">Over the last two weeks… Choose how often each statement was true for you.</string>
@@ -325,13 +313,11 @@
     <string name="as_intro_text">Connect an AI provider with your own key (OpenRouter, OpenAI, Anthropic, Google, DeepSeek, Mistral, Ollama or your own server). Then one tap sends your records to it and you get an analysis of your training, recovery, mood and sleep, and you can chat with it. The app itself draws no conclusions.</string>
     <string name="as_connect">Connect</string>
     <string name="as_period">Period</string>
-    <string name="as_days">%1$d days</string>
     <string name="as_analysis_hint">Your records for the period go to %1$s (model %2$s); the answer appears here and is saved to the history.</string>
     <string name="as_analysis">Analysis from the assistant</string>
     <string name="as_running">The assistant is analysing…</string>
     <string name="as_stop">Stop</string>
     <string name="as_stopped">Stopped. This answer was not saved.</string>
-    <string name="as_saved">Saved to the history</string>
     <string name="as_hide">Hide</string>
     <string name="as_chat">Chat with the assistant</string>
     <string name="as_use_data">Use my training and wellbeing data</string>
@@ -347,4 +333,63 @@
     <string name="as_consent_weight">body weight</string>
     <string name="as_consent_questionnaires">questionnaire answers (WHO-5)</string>
     <string name="as_consent_reaction">reaction test times</string>
+
+    <!-- v0.16.0 navigation: 4 tabs, overflow menu, shared "+", workout mini-bar -->
+    <string name="tab_diary">Diary</string>
+    <string name="menu_more">More options</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_help">Help &amp; feedback</string>
+    <string name="menu_about">About</string>
+    <string name="mini_workout">Workout · %1$s</string>
+    <string name="add_title">Add</string>
+    <string name="add_workout">Workout</string>
+    <string name="add_checkin">How I feel</string>
+    <string name="add_note">Note</string>
+    <string name="add_weight">Body weight</string>
+    <string name="add_video">Video for analysis</string>
+    <string name="workout_title">Workout</string>
+    <string name="review_title">Video analysis</string>
+    <string name="diary_empty">Nothing here yet. Tap + to add a record.</string>
+    <string name="diary_filter_all">All</string>
+    <string name="diary_filter_workouts">Workouts</string>
+    <string name="diary_filter_wellbeing">Wellbeing</string>
+    <string name="diary_filter_body">Body</string>
+    <string name="diary_video">Video analysis</string>
+    <string name="diary_rpe">RPE %1$d/10</string>
+    <string name="diary_weight">%1$s kg</string>
+    <string name="diary_session_entries">Before and after</string>
+    <plurals name="diary_minutes">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+    <plurals name="diary_sets">
+        <item quantity="one">%d set</item>
+        <item quantity="other">%d sets</item>
+    </plurals>
+    <plurals name="diary_frames">
+        <item quantity="one">%d frame</item>
+        <item quantity="other">%d frames</item>
+    </plurals>
+    <plurals name="wb_reaction_raw">
+        <item quantity="one">%d try</item>
+        <item quantity="other">%d tries</item>
+    </plurals>
+    <string name="plan_muscles">Muscle map</string>
+    <string name="settings_assistant">Assistant</string>
+    <string name="settings_not_connected">Not connected</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_wellbeing_export">Include wellbeing in export</string>
+    <string name="settings_wellbeing_export_hint">Check-ins, notes, WHO-5 answers and reaction tests go into the export file only when this is on.</string>
+    <string name="settings_data">Data</string>
+    <string name="settings_export_hint_without">A JSON file with your routines, plan, workouts and body weight. Wellbeing records are not included (see Privacy).</string>
+    <string name="settings_export_hint_with">A JSON file with your routines, plan, workouts, body weight and wellbeing records.</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_licence">Free software under the GNU General Public License v3.0 or later (GPL-3.0-or-later). Source code: github.com/iampopovich/myoframe</string>
+    <string name="about_third_party">Third-party code and data</string>
+    <string name="as_saved_open">Saved — open</string>
+    <plurals name="as_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="as_start">Start analysis</string>
 </resources>

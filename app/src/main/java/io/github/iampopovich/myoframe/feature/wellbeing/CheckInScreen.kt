@@ -67,13 +67,17 @@ fun CheckInRoute(
     )
 }
 
+/** Top app bar of a pushed screen: back arrow, title, optional actions (standard M3 TopAppBar). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BackHeader(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) }
-        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        actions()
-    }
+    androidx.compose.material3.TopAppBar(
+        title = { Text(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
+        navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.back)) } },
+        actions = { actions() },
+        // The shell Scaffold already pads pushed screens for the status bar.
+        windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+    )
 }
 
 @Composable

@@ -1,5 +1,9 @@
 package io.github.iampopovich.aikit.ui
 
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.RestartAlt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,18 +67,21 @@ import java.util.Locale
  * Connection settings: the wizard (provider -> key/URL -> check -> model from the live list) or, once saved,
  * a summary card with Change / Delete key, plus revoking data-sharing consents. No navigation or DI inside.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 public fun AiSettingsScreen(kit: AiKit, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val viewModel = viewModel { AiSettingsViewModel(kit.settings, kit.checker, kit.chatPrefs, kit.config.providers) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 16.dp)) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.aikit_back)) }
-            Text(stringResource(R.string.aikit_settings_title), style = MaterialTheme.typography.titleLarge)
-        }
+        androidx.compose.material3.TopAppBar(
+            title = { Text(stringResource(R.string.aikit_settings_title)) },
+            navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.aikit_back)) } },
+            // The host's Scaffold pads for the status bar.
+            windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
+        )
         if (!state.loaded) return@Column
         if (!state.editing && state.saved != null) {
-            SavedSummary(state, viewModel)
+            SavedSummary(kit, state, viewModel)
         } else {
             Wizard(state, viewModel, Modifier.weight(1f))
         }
@@ -82,34 +89,43 @@ public fun AiSettingsScreen(kit: AiKit, onBack: () -> Unit, modifier: Modifier =
 }
 
 @Composable
-private fun SavedSummary(state: AiSettingsUiState, vm: AiSettingsViewModel) {
+private fun SavedSummary(kit: AiKit, state: AiSettingsUiState, vm: AiSettingsViewModel) {
     val saved = state.saved ?: return
     var confirmReset by remember { mutableStateOf(false) }
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Card(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                val key = stringResource(
-                    when {
-                        !saved.provider.usesKey -> R.string.aikit_key_none
-                        saved.hasKey -> R.string.aikit_key_saved
-                        saved.provider.needsKey -> R.string.aikit_key_missing
-                        else -> R.string.aikit_key_none
-                    },
-                )
-                Text("${aiProviderTitle(saved.provider)} · ${saved.model} · $key", style = MaterialTheme.typography.titleMedium)
-                Text(saved.baseUrl, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        val key = stringResource(
+            when {
+                !saved.provider.usesKey -> R.string.aikit_key_none
+                saved.hasKey -> R.string.aikit_key_saved
+                saved.provider.needsKey -> R.string.aikit_key_missing
+                else -> R.string.aikit_key_none
+            },
+        )
+        Card(Modifier.fillMaxWidth().padding(16.dp)) {
+            androidx.compose.material3.ListItem(
+                headlineContent = { Text("${aiProviderTitle(saved.provider)} · ${saved.model}") },
+                supportingContent = { Text("$key\n${saved.baseUrl}") },
+                colors = androidx.compose.material3.ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+            )
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = vm::edit) { Text(stringResource(R.string.aikit_change)) }
-            if (saved.hasKey) OutlinedButton(onClick = vm::clearKey) { Text(stringResource(R.string.aikit_clear_key)) }
-        }
-        TextButton(onClick = { confirmReset = true }) { Text(stringResource(R.string.aikit_reset)) }
-        Text(stringResource(R.string.aikit_key_storage), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ConsentSection(state, vm)
+        androidx.compose.material3.ListItem(
+            headlineContent = { Text(stringResource(R.string.aikit_change)) },
+            leadingContent = { Icon(Icons.Outlined.Edit, contentDescription = null) },
+            modifier = Modifier.clickable(onClick = vm::edit),
+        )
+        if (saved.hasKey) androidx.compose.material3.ListItem(
+            headlineContent = { Text(stringResource(R.string.aikit_clear_key)) },
+            supportingContent = { Text(stringResource(R.string.aikit_key_storage)) },
+            leadingContent = { Icon(Icons.Outlined.Key, contentDescription = null) },
+            modifier = Modifier.clickable(onClick = vm::clearKey),
+        )
+        androidx.compose.material3.ListItem(
+            headlineContent = { Text(stringResource(R.string.aikit_reset)) },
+            leadingContent = { Icon(Icons.Outlined.RestartAlt, contentDescription = null) },
+            modifier = Modifier.clickable { confirmReset = true },
+        )
+        HorizontalDivider()
+        AiConsentList(kit)
     }
     if (confirmReset) {
         AlertDialog(
@@ -118,19 +134,6 @@ private fun SavedSummary(state: AiSettingsUiState, vm: AiSettingsViewModel) {
             confirmButton = { TextButton(onClick = { confirmReset = false; vm.reset() }) { Text(stringResource(R.string.aikit_reset)) } },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text(stringResource(R.string.aikit_cancel)) } },
         )
-    }
-}
-
-@Composable
-private fun ConsentSection(state: AiSettingsUiState, vm: AiSettingsViewModel) {
-    HorizontalDivider()
-    Text(stringResource(R.string.aikit_consent_section), style = MaterialTheme.typography.titleSmall)
-    if (state.consents.isEmpty()) {
-        Text(stringResource(R.string.aikit_consent_none), style = MaterialTheme.typography.bodySmall)
-    } else {
-        val names = state.consents.map { k -> LlmProviderKind.entries.firstOrNull { it.name == k }?.let { aiProviderTitle(it) } ?: k }
-        Text(stringResource(R.string.aikit_consent_granted, names.joinToString(", ")), style = MaterialTheme.typography.bodySmall)
-        OutlinedButton(onClick = vm::revokeConsents) { Text(stringResource(R.string.aikit_consent_revoke)) }
     }
 }
 

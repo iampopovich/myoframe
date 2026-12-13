@@ -18,9 +18,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import io.github.iampopovich.myoframe.R
+import java.text.NumberFormat
 import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -48,13 +53,32 @@ fun TextInputDialog(title: String, initial: String = "", onDismiss: () -> Unit, 
     )
 }
 
-fun weekdayName(day: Int, full: Boolean = false): String =
-    DayOfWeek.of(day).getDisplayName(if (full) TextStyle.FULL_STANDALONE else TextStyle.SHORT_STANDALONE, Locale.getDefault())
-        .replaceFirstChar { it.titlecase(Locale.getDefault()) }
+fun weekdayName(day: Int, full: Boolean = false, locale: Locale = Locale.getDefault()): String =
+    DayOfWeek.of(day).getDisplayName(if (full) TextStyle.FULL_STANDALONE else TextStyle.SHORT_STANDALONE, locale)
+        .replaceFirstChar { it.titlecase(locale) }
 
-/** 62.5 -> "62.5", 60.0 -> "60". */
-fun formatKg(v: Double?): String = when {
+/** 62.5 -> "62.5" ("62,5" in Russian), 60.0 -> "60". */
+fun formatKg(v: Double?, locale: Locale = Locale.getDefault()): String = when {
     v == null -> "—"
-    v % 1.0 == 0.0 -> v.toLong().toString()
-    else -> "%.2f".format(Locale.US, v).trimEnd('0').trimEnd('.')
+    else -> NumberFormat.getNumberInstance(locale).apply {
+        maximumFractionDigits = 2
+        isGroupingUsed = false
+    }.format(v)
 }
+
+/** The app's current locale (per-app language aware) for formatting inside composables. */
+@Composable
+fun appLocale(): Locale = LocalConfiguration.current.locales[0]
+
+/** Elapsed time as "m:ss" or "h:mm:ss". */
+fun formatClock(ms: Long): String {
+    val t = ms.coerceAtLeast(0) / 1000
+    return if (t >= 3600) "%d:%02d:%02d".format(Locale.US, t / 3600, t / 60 % 60, t % 60) else "%d:%02d".format(Locale.US, t / 60, t % 60)
+}
+
+/** A number typed by the user with either decimal separator ("62,5" or "62.5"); null if not a number. */
+fun parseDecimal(s: String): Double? = s.trim().replace(',', '.').toDoubleOrNull()
+
+/** Medium date in the given locale ("13 Dec 2026", "13 дек. 2026 г."). */
+fun formatDate(date: LocalDate, locale: Locale = Locale.getDefault()): String =
+    date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))

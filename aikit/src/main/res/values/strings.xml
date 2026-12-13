@@ -15,8 +15,8 @@
     <string name="aikit_key_storage_short">Encrypted with an Android Keystore key and not included in backups.</string>
     <string name="aikit_consent_section">Sending your data</string>
     <string name="aikit_consent_none">You have not allowed any provider to receive your data yet. The app asks before the first request.</string>
-    <string name="aikit_consent_granted">Allowed for: %1$s</string>
-    <string name="aikit_consent_revoke">Revoke permission</string>
+    <string name="aikit_consent_granted_hint">Allowed to receive your data</string>
+    <string name="aikit_consent_revoke">Revoke</string>
     <string name="aikit_step_provider">1. Provider</string>
     <string name="aikit_step_connection">2. Connection</string>
     <string name="aikit_step_model">3. Model</string>
@@ -88,7 +88,7 @@
     <string name="aikit_consent_title">Send your data to the AI provider?</string>
     <string name="aikit_consent_intro">To answer about you, the app sends:</string>
     <string name="aikit_consent_where">The data goes to the provider “%1$s” (model %2$s) and is processed on its servers.</string>
-    <string name="aikit_consent_not_sent">The API key is never part of the data. The app asks once per provider; you can revoke this in the assistant connection settings.</string>
+    <string name="aikit_consent_not_sent">The API key is never part of the data. The app asks once per provider; you can revoke it for each provider in the settings.</string>
     <string name="aikit_consent_allow">Allow</string>
     <string name="aikit_consent_decline">Without my data</string>
     <string name="aikit_error_generic">Assistant error</string>

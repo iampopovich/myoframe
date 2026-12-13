@@ -93,12 +93,19 @@ class TrackerRepository @Inject constructor(
 
     // Body weight
     val bodyWeights: Flow<List<BodyWeightEntity>> = dao.bodyWeights(30)
+    val allBodyWeights: Flow<List<BodyWeightEntity>> = dao.allBodyWeightsFlow()
+    suspend fun deleteBodyWeight(b: BodyWeightEntity) = dao.deleteBodyWeight(b)
+
+    // Diary
+    val finishedSessions: Flow<List<SessionEntity>> = dao.finishedSessions()
+    val setCounts: Flow<Map<Long, Int>> = dao.setCounts().map { list -> list.associate { it.sessionId to it.sets } }
+    fun session(id: Long): Flow<SessionEntity?> = dao.sessionFlow(id)
     suspend fun putBodyWeight(kg: Double, day: LocalDate = LocalDate.now()) = dao.putBodyWeight(BodyWeightEntity(day.toEpochDay(), kg))
 
-    /** All workout data as JSON (spec 6: data.json of the export, schema version 1). */
-    suspend fun exportJson(): String {
+    /** All workout data as JSON (spec 6: data.json of the export, schema version 1), plus [extra] top-level sections. */
+    suspend fun exportJson(extra: Map<String, JsonElement> = emptyMap()): String {
         fun obj(vararg p: Pair<String, Any?>) = JsonObject(p.associate { (k, v) -> k to v.json() })
-        val data = obj(
+        val base = obj(
             "schema" to 1,
             "exportedAt" to now(),
             "routines" to dao.allRoutines().map { obj("id" to it.id, "name" to it.name, "createdAt" to it.createdAt) },
@@ -117,8 +124,12 @@ class TrackerRepository @Inject constructor(
             },
             "bodyWeight" to dao.allBodyWeights().map { obj("date" to LocalDate.ofEpochDay(it.epochDay).toString(), "kg" to it.kg) },
         )
+        val data = JsonObject(base + extra)
         return Json { prettyPrint = true }.encodeToString(JsonElement.serializer(), data)
     }
+
+    /** Same JSON conversion as the export, for sections built elsewhere. */
+    fun exportObject(vararg p: Pair<String, Any?>): JsonObject = JsonObject(p.associate { (k, v) -> k to v.json() })
 
     private fun Any?.json(): JsonElement = when (this) {
         null -> JsonNull

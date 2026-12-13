@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -30,8 +29,7 @@ data class TodayUiState(
     val routine: RoutineEntity? = null,
     val exercises: List<Exercise> = emptyList(),
     val active: SessionEntity? = null,
-    val weights: List<BodyWeightEntity> = emptyList(),
-    val recent: List<SessionEntity> = emptyList(),
+    val latestWeight: BodyWeightEntity? = null,
     /** Latest wellbeing entry, shown as is (time + kind); nothing derived. */
     val lastEntry: MoodEntryEntity? = null,
 )
@@ -39,7 +37,7 @@ data class TodayUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class TodayViewModel @Inject constructor(
-    private val repo: TrackerRepository,
+    repo: TrackerRepository,
     private val startWorkout: StartWorkout,
     wellbeing: WellbeingRepository,
     index: LibraryIndex,
@@ -54,10 +52,9 @@ class TodayViewModel @Inject constructor(
         else combine(repo.slots(r.id), catalog) { slots, c -> r to slots.mapNotNull { c[it.exerciseId] } }
     }
 
-    val state: StateFlow<TodayUiState> = combine(todayRoutine, repo.activeSession, repo.bodyWeights, repo.recentSessions(5), wellbeing.entries) { (r, ex), a, w, recent, entries ->
-        TodayUiState(today, r, ex, a, w, recent, entries.firstOrNull())
+    val state: StateFlow<TodayUiState> = combine(todayRoutine, repo.activeSession, repo.bodyWeights, wellbeing.entries) { (r, ex), a, w, entries ->
+        TodayUiState(today, r, ex, a, w.firstOrNull(), entries.firstOrNull())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 
     fun start(routineId: Long?, then: () -> Unit) = viewModelScope.launch { startWorkout(routineId); then() }
-    fun saveWeight(kg: Double) = viewModelScope.launch { repo.putBodyWeight(kg) }
 }

@@ -57,11 +57,19 @@ import java.util.Locale
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
-fun ReviewRoute(modifier: Modifier = Modifier, viewModel: ReviewViewModel = hiltViewModel()) {
+fun ReviewRoute(pickOnStart: Boolean = false, modifier: Modifier = Modifier, viewModel: ReviewViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val export by viewModel.exportState.collectAsStateWithLifecycle()
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         uri?.let(viewModel::onVideoPicked)
+    }
+    // "+ -> Video for analysis": the picker opens once on arrival, not again after rotation.
+    var picked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        if (pickOnStart && !picked) {
+            picked = true
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+        }
     }
     ReviewScreen(
         state = state,
@@ -78,6 +86,7 @@ fun ReviewRoute(modifier: Modifier = Modifier, viewModel: ReviewViewModel = hilt
     )
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun ReviewScreen(
     state: ReviewUiState,
@@ -114,6 +123,7 @@ fun ReviewScreen(
     }
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun ReadyContent(
     state: ReviewUiState.Ready,
@@ -130,6 +140,7 @@ private fun ReadyContent(
     // Seek requests from the hold list; the player reacts to every new value.
     val seekTo = remember(state.videoUri) { mutableLongStateOf(-1L) }
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val lang = catalogLanguage()
     val behind = stringResource(R.string.overlay_behind)
     val rep = stringResource(R.string.overlay_rep)
@@ -139,7 +150,7 @@ private fun ReadyContent(
             technique = state.technique,
             exercises = state.exercises,
             exerciseName = { it.name[lang] },
-            muscleName = { context.getString(CatalogLabels.muscle(it)) },
+            muscleName = { resources.getString(CatalogLabels.muscle(it)) },
             behindLabel = behind,
             repLabel = rep,
         )
@@ -240,9 +251,11 @@ private fun HoldRow(number: Int, hold: Hold, onClick: () -> Unit, modifier: Modi
         Side.RIGHT -> stringResource(R.string.side_right)
         null -> stringResource(R.string.side_both)
     }
+    val locale = io.github.iampopovich.myoframe.ui.components.appLocale()
+    val sec = stringResource(R.string.unit_s_short)
     Column(modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)) {
         Text(
-            "$number. ${formatTime(hold.startMs)}-${formatTime(hold.endMs)} · %.1f s · %s".format(Locale.getDefault(), hold.durationMs / 1000f, side),
+            "$number. ${formatTime(hold.startMs)}-${formatTime(hold.endMs)} · %.1f %s · %s".format(locale, hold.durationMs / 1000f, sec, side),
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(
@@ -257,6 +270,7 @@ private fun HoldRow(number: Int, hold: Hold, onClick: () -> Unit, modifier: Modi
     }
 }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun ExportBar(state: OverlayExporter.State, onExport: (ExportFormat) -> Unit, onCancel: () -> Unit, onDismiss: () -> Unit) {
     val context = LocalContext.current

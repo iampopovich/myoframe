@@ -71,8 +71,8 @@ fun FpsHint(state: ReviewUiState.Ready, onReanalyze: () -> Unit) {
 
 @Composable
 fun TechniqueCard(result: SpecResult, state: ReviewUiState.Ready, onSeek: (Long) -> Unit) {
-    val lang = if (Locale.getDefault().language == "ru") "ru" else "en"
-    val catalogLang = catalogLanguage()
+    val lang = catalogLanguage()
+    val catalogLang = lang
     Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             val title = state.exercises[result.spec.exercise]?.name?.get(catalogLang) ?: result.spec.exercise

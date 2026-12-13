@@ -56,14 +56,30 @@ import io.github.iampopovich.myoframe.tracker.data.SetEntity
 import io.github.iampopovich.myoframe.tracker.logic.Strength
 import io.github.iampopovich.myoframe.ui.components.formatKg
 import io.github.iampopovich.myoframe.feature.wellbeing.OptionalSlider
+import io.github.iampopovich.myoframe.feature.wellbeing.BackHeader
+import io.github.iampopovich.myoframe.ui.components.formatClock
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Mood
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.foundation.clickable
 import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
 import kotlinx.coroutines.delay
 
+/**
+ * The running workout, a full-screen flow over the tabs (opened by Start/Continue, the mini-bar or
+ * "+ -> Workout"). Without a running session it offers to start one. [onClose] collapses the flow;
+ * the workout keeps running (mini-bar) until Finish or Discard.
+ */
 @Composable
 fun WorkoutRoute(
     onPickExercise: () -> Unit,
     onRecord: (sessionId: Long, exerciseId: String) -> Unit,
-    onCheckIn: (kind: String, sessionId: Long) -> Unit = { _, _ -> },
+    onCheckIn: (kind: String, sessionId: Long) -> Unit,
+    onOpenVideo: () -> Unit,
+    onClose: () -> Unit,
+    onFinishedWithNote: (sessionId: Long) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: WorkoutViewModel = hiltViewModel(),
 ) {
@@ -71,7 +87,7 @@ fun WorkoutRoute(
     val hasPre by viewModel.hasPreEntry.collectAsStateWithLifecycle()
     when (val s = state) {
         WorkoutUiState.Loading -> Box(modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-        is WorkoutUiState.Idle -> IdleWorkout(s, onStart = viewModel::start, modifier = modifier)
+        is WorkoutUiState.Idle -> IdleWorkout(s, onStart = viewModel::start, onClose = onClose, modifier = modifier)
         is WorkoutUiState.Active -> ActiveWorkout(
             state = s,
             onLog = viewModel::logSet,
@@ -82,28 +98,36 @@ fun WorkoutRoute(
             onFinish = { rpe, note ->
                 val id = s.session.id
                 viewModel.finish(rpe)
-                if (note) onCheckIn(MoodEntryEntity.KIND_POST, id)
+                if (note) onFinishedWithNote(id) else onClose()
             },
             hasPre = hasPre,
             onPre = { onCheckIn(MoodEntryEntity.KIND_PRE, s.session.id) },
-            onDiscard = viewModel::discard,
+            onDiscard = { viewModel.discard(); onClose() },
             onRecord = { onRecord(s.session.id, it) },
-            onOpenVideo = viewModel::openVideo,
+            onOpenVideo = { viewModel.openVideo(it); onOpenVideo() },
+            onCollapse = onClose,
             modifier = modifier,
         )
     }
 }
 
 @Composable
-private fun IdleWorkout(state: WorkoutUiState.Idle, onStart: (Long?) -> Unit, modifier: Modifier = Modifier) {
-    Column(
-        modifier.fillMaxSize().padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
-    ) {
-        Text(stringResource(R.string.workout_idle), style = MaterialTheme.typography.bodyLarge)
-        Button(onClick = { onStart(null) }) { Text(stringResource(R.string.workout_start_empty)) }
-        state.routines.forEach { r -> OutlinedButton(onClick = { onStart(r.id) }) { Text(r.name) } }
+private fun IdleWorkout(state: WorkoutUiState.Idle, onStart: (Long?) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize()) {
+        BackHeader(stringResource(R.string.workout_title), onClose)
+        ListItem(headlineContent = { Text(stringResource(R.string.workout_idle)) })
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.workout_start_empty)) },
+            leadingContent = { Icon(Icons.Outlined.Add, contentDescription = null) },
+            modifier = Modifier.clickable { onStart(null) },
+        )
+        state.routines.forEach { r ->
+            ListItem(
+                headlineContent = { Text(r.name) },
+                leadingContent = { Icon(Icons.Outlined.PlayCircle, contentDescription = null) },
+                modifier = Modifier.clickable { onStart(r.id) },
+            )
+        }
     }
 }
 
@@ -121,6 +145,7 @@ private fun ActiveWorkout(
     onOpenVideo: (String) -> Unit,
     hasPre: Boolean = true,
     onPre: () -> Unit = {},
+    onCollapse: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     // The screen stays on during a workout (spec 4.3).
@@ -134,16 +159,20 @@ private fun ActiveWorkout(
     var confirmDiscard by remember { mutableStateOf(false) }
     var finishing by remember { mutableStateOf(false) }
 
-    Column(modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(clock(now - state.session.startedAt), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+    Column(modifier.fillMaxSize()) {
+        // Back collapses to the tabs: the workout keeps running in the mini-bar.
+        BackHeader(clock(now - state.session.startedAt), onCollapse) {
             IconButton(onClick = { confirmDiscard = true }) { Icon(Icons.Outlined.Close, stringResource(R.string.workout_discard)) }
-            Button(onClick = { finishing = true }) { Text(stringResource(R.string.workout_finish)) }
+            Button(onClick = { finishing = true }, modifier = Modifier.padding(end = 8.dp)) { Text(stringResource(R.string.workout_finish)) }
         }
         // Optional, one tap away; never blocks the workout.
-        if (!hasPre) TextButton(onClick = onPre) { Text(stringResource(R.string.wb_pre_prompt)) }
+        if (!hasPre) ListItem(
+            headlineContent = { Text(stringResource(R.string.wb_pre_prompt)) },
+            leadingContent = { Icon(Icons.Outlined.Mood, contentDescription = null) },
+            modifier = Modifier.clickable(onClick = onPre),
+        )
         state.rest?.let { RestBar(it, now, onAdjustRest, onStopRest) }
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.blocks, key = { it.exerciseId }) { block ->
                 ExerciseCard(block, state.records, state.videos, onLog, onDeleteSet, onRecord, onOpenVideo)
             }
@@ -192,16 +221,20 @@ private fun RestBar(rest: WorkoutState.Rest, now: Long, onAdjust: (Int) -> Unit,
     val left = ((rest.endsAt - now) / 1000).coerceAtLeast(0)
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(left == 0L) { if (left == 0L) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); delay(1500); onStop() } }
-    Card(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-        Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.workout_rest, clock(left * 1000)), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = { onAdjust(-15) }) { Text("−15") }
-                TextButton(onClick = { onAdjust(15) }) { Text("+15") }
-                TextButton(onClick = onStop) { Text(stringResource(R.string.workout_skip)) }
-            }
-            LinearProgressIndicator(progress = { left / rest.durationS.toFloat() }, modifier = Modifier.fillMaxWidth())
-        }
+    Card(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(bottom = 8.dp)) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.workout_rest, clock(left * 1000)), style = MaterialTheme.typography.titleMedium) },
+            leadingContent = { Icon(Icons.Outlined.Timer, contentDescription = null) },
+            trailingContent = {
+                Row {
+                    TextButton(onClick = { onAdjust(-15) }) { Text("−15") }
+                    TextButton(onClick = { onAdjust(15) }) { Text("+15") }
+                    TextButton(onClick = onStop) { Text(stringResource(R.string.workout_skip)) }
+                }
+            },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+        )
+        LinearProgressIndicator(progress = { left / rest.durationS.toFloat() }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp))
     }
 }
 
@@ -218,35 +251,38 @@ private fun ExerciseCard(
     val lang = catalogLanguage()
     val unit = stringResource(if (block.hold) R.string.unit_s_short else R.string.unit_reps_short)
     val sec = stringResource(R.string.unit_s_short)
+    val itemColors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
     Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(block.exercise?.name?.get(lang) ?: block.exerciseId, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                IconButton(onClick = { onRecord(block.exerciseId) }) { Icon(Icons.Outlined.Videocam, stringResource(R.string.record_set)) }
-            }
-            block.target?.let {
-                Text(stringResource(R.string.workout_target, it.sets, it.repsMin, it.repsMax, unit), style = MaterialTheme.typography.bodySmall)
-            }
-            if (block.last.isNotEmpty()) {
-                Text(
-                    stringResource(R.string.workout_last, block.last.joinToString(", ") { setText(it, sec) }),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Text(suggestionText(block.suggestion, unit), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-            block.sets.forEachIndexed { i, s ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val warm = if (s.kind == SetEntity.KIND_WARMUP) " · ${stringResource(R.string.workout_warmup)}" else ""
-                    val rir = s.rir?.let { " · RIR $it" } ?: ""
-                    val pr = if (s.id in records) "  🏆 ${stringResource(R.string.workout_record)}" else ""
-                    Text("${i + 1}. ${setText(s, sec)}$rir$warm$pr", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    videos[s.id]?.let { path ->
-                        IconButton(onClick = { onOpenVideo(path) }) { Icon(Icons.Outlined.PlayCircle, stringResource(R.string.record_open)) }
-                    }
-                    IconButton(onClick = { onDeleteSet(s) }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
+        ListItem(
+            headlineContent = { Text(block.exercise?.name?.get(lang) ?: block.exerciseId, style = MaterialTheme.typography.titleMedium) },
+            supportingContent = {
+                Column {
+                    block.target?.let { Text(stringResource(R.string.workout_target, it.sets, it.repsMin, it.repsMax, unit)) }
+                    if (block.last.isNotEmpty()) Text(stringResource(R.string.workout_last, block.last.joinToString(", ") { setText(it, sec) }))
+                    Text(suggestionText(block.suggestion, unit), color = MaterialTheme.colorScheme.primary)
                 }
-            }
+            },
+            trailingContent = { IconButton(onClick = { onRecord(block.exerciseId) }) { Icon(Icons.Outlined.Videocam, stringResource(R.string.record_set)) } },
+            colors = itemColors,
+        )
+        block.sets.forEachIndexed { i, s ->
+            val warm = if (s.kind == SetEntity.KIND_WARMUP) " · ${stringResource(R.string.workout_warmup)}" else ""
+            val rir = s.rir?.let { " · RIR $it" } ?: ""
+            val pr = if (s.id in records) "  🏆 ${stringResource(R.string.workout_record)}" else ""
+            ListItem(
+                headlineContent = { Text("${i + 1}. ${setText(s, sec)}$rir$warm$pr") },
+                trailingContent = {
+                    Row {
+                        videos[s.id]?.let { path ->
+                            IconButton(onClick = { onOpenVideo(path) }) { Icon(Icons.Outlined.PlayCircle, stringResource(R.string.record_open)) }
+                        }
+                        IconButton(onClick = { onDeleteSet(s) }) { Icon(Icons.Outlined.Delete, stringResource(R.string.delete)) }
+                    }
+                },
+                colors = itemColors,
+            )
+        }
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SetInput(block, unit, onLog)
         }
     }
@@ -294,7 +330,4 @@ private fun suggestionText(s: Strength.Suggestion, unit: String): String = when 
     Strength.Reason.REPEAT -> stringResource(R.string.suggest_repeat, formatKg(s.weight), s.reps, unit)
 }
 
-private fun clock(ms: Long): String {
-    val t = ms / 1000
-    return if (t >= 3600) "%d:%02d:%02d".format(t / 3600, t / 60 % 60, t % 60) else "%d:%02d".format(t / 60, t % 60)
-}
+private fun clock(ms: Long): String = formatClock(ms)

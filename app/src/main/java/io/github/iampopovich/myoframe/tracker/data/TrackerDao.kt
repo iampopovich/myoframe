@@ -9,6 +9,12 @@ import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+/** Set count of one session (a plain COUNT for the Diary row). */
+data class SessionSetCount(val sessionId: Long, val sets: Int)
+
+/** An analysed video without its pose blob (Diary feed). */
+data class PoseTrackInfo(val videoUri: String, val frameCount: Int, val createdAt: Long)
+
 @Dao
 interface TrackerDao {
     // Routines
@@ -32,6 +38,11 @@ interface TrackerDao {
     @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") fun activeSession(): Flow<SessionEntity?>
     @Query("SELECT * FROM session WHERE endedAt IS NULL ORDER BY startedAt DESC LIMIT 1") suspend fun activeSessionOnce(): SessionEntity?
     @Query("SELECT * FROM session WHERE endedAt IS NOT NULL ORDER BY startedAt DESC LIMIT :limit") fun recentSessions(limit: Int): Flow<List<SessionEntity>>
+    /** Finished sessions for the Diary feed, newest first. */
+    @Query("SELECT * FROM session WHERE endedAt IS NOT NULL ORDER BY startedAt DESC") fun finishedSessions(): Flow<List<SessionEntity>>
+    @Query("SELECT * FROM session WHERE id = :id") fun sessionFlow(id: Long): Flow<SessionEntity?>
+    /** How many sets each session has (Diary rows). */
+    @Query("SELECT sessionId, COUNT(*) AS sets FROM set_entry GROUP BY sessionId") fun setCounts(): Flow<List<SessionSetCount>>
     @Insert suspend fun insertSession(s: SessionEntity): Long
     @Update suspend fun updateSession(s: SessionEntity)
     @Query("DELETE FROM session WHERE id = :id") suspend fun deleteSession(id: Long)
@@ -66,6 +77,8 @@ interface TrackerDao {
 
     // Body weight
     @Query("SELECT * FROM body_weight ORDER BY epochDay DESC LIMIT :limit") fun bodyWeights(limit: Int): Flow<List<BodyWeightEntity>>
+    @Query("SELECT * FROM body_weight ORDER BY epochDay DESC") fun allBodyWeightsFlow(): Flow<List<BodyWeightEntity>>
+    @Delete suspend fun deleteBodyWeight(b: BodyWeightEntity)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putBodyWeight(b: BodyWeightEntity)
 
     // Media

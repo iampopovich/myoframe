@@ -1,22 +1,31 @@
 package io.github.iampopovich.myoframe.navigation
 
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
@@ -25,96 +34,102 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
+import io.github.iampopovich.myoframe.R
 import io.github.iampopovich.myoframe.catalog.model.Muscle
-import io.github.iampopovich.myoframe.feature.body.BodyRoute
-import io.github.iampopovich.myoframe.feature.library.ExerciseDetailRoute
-import io.github.iampopovich.myoframe.feature.library.LibraryRoute
-import io.github.iampopovich.myoframe.feature.plan.PlanRoute
-import io.github.iampopovich.myoframe.feature.plan.RoutineRoute
-import io.github.iampopovich.myoframe.feature.settings.SettingsRoute
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.ui.unit.sp
-import io.github.iampopovich.myoframe.feature.record.RecordRoute
-import io.github.iampopovich.myoframe.feature.review.ReviewRoute
-import io.github.iampopovich.myoframe.feature.today.TodayRoute
-import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
-import io.github.iampopovich.myoframe.feature.wellbeing.CheckInRoute
-import io.github.iampopovich.myoframe.feature.wellbeing.JournalRoute
-import io.github.iampopovich.myoframe.feature.wellbeing.ReactionRoute
-import io.github.iampopovich.myoframe.feature.wellbeing.Who5Route
 import io.github.iampopovich.myoframe.feature.assistant.AssistantChatRoute
 import io.github.iampopovich.myoframe.feature.assistant.AssistantRoute
 import io.github.iampopovich.myoframe.feature.assistant.AssistantSettingsRoute
 import io.github.iampopovich.myoframe.feature.assistant.ReportRoute
+import io.github.iampopovich.myoframe.feature.diary.DiaryRoute
+import io.github.iampopovich.myoframe.feature.diary.SessionRoute
+import io.github.iampopovich.myoframe.feature.library.ExerciseDetailRoute
+import io.github.iampopovich.myoframe.feature.library.LibraryRoute
+import io.github.iampopovich.myoframe.feature.plan.PlanRoute
+import io.github.iampopovich.myoframe.feature.plan.RoutineRoute
+import io.github.iampopovich.myoframe.feature.record.RecordRoute
+import io.github.iampopovich.myoframe.feature.review.ReviewRoute
+import io.github.iampopovich.myoframe.feature.settings.AboutRoute
+import io.github.iampopovich.myoframe.feature.settings.HelpRoute
+import io.github.iampopovich.myoframe.feature.settings.SettingsRoute
+import io.github.iampopovich.myoframe.feature.today.TodayRoute
+import io.github.iampopovich.myoframe.feature.wellbeing.BackHeader
+import io.github.iampopovich.myoframe.feature.wellbeing.CheckInRoute
+import io.github.iampopovich.myoframe.feature.wellbeing.ReactionRoute
+import io.github.iampopovich.myoframe.feature.wellbeing.Who5Route
+import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
+import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
 
 /**
- * App shell: bottom bar + NavDisplay. It knows only destinations, never a feature's state:
- * every feature is entered through its stateless-for-the-caller Route.
+ * App shell: top app bar with the overflow menu (top-level screens only), bottom bar or rail,
+ * the shared "+" on Today and Diary, and the running-workout mini-bar. It knows only
+ * destinations, never a feature's state: every feature is entered through its Route.
  */
 @Composable
 fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltViewModel()) {
     val backStack = rememberNavBackStack(TopLevel.Today)
-    // The selected tab is the last top-level key; library and exercise pages sit on top of it.
+    // The selected tab is the last top-level key; other screens sit on top of it.
     val current = backStack.lastOrNull { it is TopLevel } as? TopLevel ?: TopLevel.Today
-
-    fun open(dest: TopLevel) {
-        if (dest == current && backStack.last() == dest) return
-        // Top-level switch: keep a flat stack [Today, dest] so Back returns to Today.
-        backStack.clear()
-        backStack.add(TopLevel.Today)
-        if (dest != TopLevel.Today) backStack.add(dest)
-    }
+    val top = backStack.lastOrNull()
+    val onTopLevel = top is TopLevel
+    // The running workout and the camera are full-screen flows: no navigation around them.
+    val fullScreen = top is ActiveWorkoutKey || top is RecordKey
+    val nav = Navigator(backStack)
 
     val hasIncomingVideo by shell.hasIncomingVideo.collectAsStateWithLifecycle()
-    LaunchedEffect(hasIncomingVideo) { if (hasIncomingVideo) open(TopLevel.Review) }
+    LaunchedEffect(hasIncomingVideo) { if (hasIncomingVideo && backStack.lastOrNull() !is ReviewKey) nav.openReview() }
+    val active by shell.activeSession.collectAsStateWithLifecycle()
+    val rest by shell.rest.collectAsStateWithLifecycle()
+
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var weighing by rememberSaveable { mutableStateOf(false) }
 
     val navigation = @Composable { horizontal: Boolean ->
-        val items: @Composable (@Composable (TopLevel) -> Unit) -> Unit = { item -> TopLevel.entries.forEach { item(it) } }
         if (horizontal) {
             NavigationBar {
-                items { dest ->
+                TopLevel.entries.forEach { dest ->
                     NavigationBarItem(
                         selected = dest == current,
-                        onClick = { open(dest) },
+                        onClick = { nav.open(dest) },
                         icon = { Icon(dest.icon, contentDescription = null) },
-                        label = {
-                            // Seven items: a long label ("Assistant", "Тренировка") shrinks a little instead of being clipped.
-                            val style = LocalTextStyle.current
-                            BasicText(
-                                stringResource(dest.label),
-                                style = style.copy(color = LocalContentColor.current),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Clip,
-                                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
-                            )
-                        },
+                        label = { Text(stringResource(dest.label), maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis) },
                     )
                 }
             }
         } else {
-            // Seven items with labels do not fit a landscape phone height: only the selected item shows
-            // its label, and the rail still scrolls on very short screens.
-            // Scaffold already pads for the status bar; the rail's own insets would double it.
-            NavigationRail(Modifier.verticalScroll(rememberScrollState()), windowInsets = WindowInsets(0)) {
-                items { dest ->
+            // Scaffold already pads for the system bars; the rail's own insets would double them.
+            NavigationRail(windowInsets = WindowInsets(0)) {
+                TopLevel.entries.forEach { dest ->
                     NavigationRailItem(
                         selected = dest == current,
-                        onClick = { open(dest) },
+                        onClick = { nav.open(dest) },
                         icon = { Icon(dest.icon, contentDescription = null) },
-                        alwaysShowLabel = false,
-                        label = { Text(stringResource(dest.label)) },
+                        label = { Text(stringResource(dest.label), maxLines = 1, softWrap = false) },
                     )
                 }
             }
         }
+    }
+    val topBar = @Composable {
+        if (onTopLevel) {
+            ShellTopBar(
+                title = stringResource(current.label),
+                onSettings = { backStack.add(SettingsKey()) },
+                onHelp = { backStack.add(HelpKey) },
+                onAbout = { backStack.add(AboutKey) },
+                actions = {
+                    if (current == TopLevel.Assistant) {
+                        IconButton(onClick = { backStack.add(SettingsKey(SettingsKey.ASSISTANT)) }) {
+                            Icon(Icons.Outlined.Tune, contentDescription = stringResource(R.string.as_settings))
+                        }
+                    }
+                },
+            )
+        }
+    }
+    val fab = @Composable { if (onTopLevel && (current == TopLevel.Today || current == TopLevel.Diary)) AddFab { adding = true } }
+    val miniBar = @Composable {
+        val s = active
+        if (onTopLevel && s != null) WorkoutMiniBar(s, rest, onOpen = { backStack.add(ActiveWorkoutKey) })
     }
     val content = @Composable { m: Modifier ->
         NavDisplay(
@@ -125,46 +140,113 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-            entryProvider = entryProvider { destinations(backStack, ::open) },
+            entryProvider = entryProvider { destinations(nav) },
         )
     }
-    // Landscape: a navigation rail on the side keeps the full height for content.
     BoxWithConstraints(modifier) {
         if (maxWidth > maxHeight) {
-            Scaffold { padding ->
+            // Landscape: a rail on the side keeps the height for content.
+            Scaffold(topBar = topBar, floatingActionButton = fab) { padding ->
                 Row(Modifier.padding(padding)) {
-                    navigation(false)
-                    content(Modifier.weight(1f))
+                    if (!fullScreen) navigation(false)
+                    Column(Modifier.weight(1f)) {
+                        content(Modifier.weight(1f))
+                        miniBar()
+                    }
                 }
             }
         } else {
-            Scaffold(bottomBar = { navigation(true) }) { padding -> content(Modifier.padding(padding)) }
+            Scaffold(
+                topBar = topBar,
+                floatingActionButton = fab,
+                bottomBar = {
+                    if (!fullScreen) Column {
+                        miniBar()
+                        navigation(true)
+                    }
+                },
+            ) { padding -> content(Modifier.padding(padding)) }
         }
+    }
+
+    if (adding) {
+        AddSheet(onDismiss = { adding = false }) { action ->
+            adding = false
+            when (action) {
+                AddAction.Workout -> backStack.add(ActiveWorkoutKey)
+                AddAction.CheckIn -> backStack.add(CheckInKey(MoodEntryEntity.KIND_MORNING))
+                AddAction.Note -> backStack.add(CheckInKey(MoodEntryEntity.KIND_ADHOC))
+                AddAction.BodyWeight -> weighing = true
+                AddAction.Who5 -> backStack.add(Who5Key)
+                AddAction.Reaction -> backStack.add(ReactionKey)
+                AddAction.Video -> nav.openReview(pick = true)
+            }
+        }
+    }
+    if (weighing) WeightDialog(onDismiss = { weighing = false }) { kg -> shell.saveWeight(kg); weighing = false }
+}
+
+/** Navigation actions shared by the shell and the destinations. */
+private class Navigator(val backStack: NavBackStack<NavKey>) {
+    fun open(dest: TopLevel) {
+        if (backStack.lastOrNull() == dest) return
+        // Top-level switch: keep a flat stack [Today, dest] so Back returns to Today.
+        backStack.clear()
+        backStack.add(TopLevel.Today)
+        if (dest != TopLevel.Today) backStack.add(dest)
+    }
+
+    fun back() { backStack.removeLastOrNull() }
+
+    /** Review on top; an older Review entry is dropped so only one exists (its state is app-scoped). */
+    fun openReview(pick: Boolean = false) {
+        backStack.removeAll { it is ReviewKey }
+        backStack.add(ReviewKey(pick))
     }
 }
 
-private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavKey>, open: (TopLevel) -> Unit) {
+private fun EntryProviderScope<NavKey>.destinations(nav: Navigator) {
+    val backStack = nav.backStack
     entry<TopLevel> { key ->
         when (key) {
             TopLevel.Today -> TodayRoute(
-                onOpenWorkout = { open(TopLevel.Workout) },
+                onOpenWorkout = { backStack.add(ActiveWorkoutKey) },
                 onCheckIn = { kind -> backStack.add(CheckInKey(kind)) },
-                onJournal = { backStack.add(JournalKey) },
             )
-            TopLevel.Workout -> WorkoutRoute(
-                onPickExercise = { backStack.add(LibraryKey(pick = true)) },
-                onRecord = { session, exercise -> backStack.add(RecordKey(session, exercise)) },
-                onCheckIn = { kind, session -> backStack.add(CheckInKey(kind, sessionId = session)) },
+            TopLevel.Diary -> DiaryRoute(
+                onOpenSession = { backStack.add(SessionKey(it)) },
+                onEditEntry = { id -> backStack.add(CheckInKey(kind = "", entryId = id)) },
+                onOpenVideo = { nav.openReview() },
             )
-            TopLevel.Review -> ReviewRoute()
-            TopLevel.Plan -> PlanRoute(onOpenRoutine = { backStack.add(RoutineKey(it)) })
-            TopLevel.Body -> BodyRoute(onOpenLibrary = { m -> backStack.add(LibraryKey(m?.id)) }, onOpenWellbeing = { backStack.add(JournalKey) })
+            TopLevel.Plan -> PlanRoute(
+                onOpenRoutine = { backStack.add(RoutineKey(it)) },
+                onOpenLibrary = { m: Muscle? -> backStack.add(LibraryKey(m?.id)) },
+            )
             TopLevel.Assistant -> AssistantRoute(
-                onSettings = { backStack.add(AiSettingsKey) },
+                onSettings = { backStack.add(SettingsKey(SettingsKey.ASSISTANT)) },
                 onChat = { backStack.add(AssistantChatKey) },
                 onOpenReport = { backStack.add(ReportKey(it)) },
             )
-            TopLevel.Settings -> SettingsRoute()
+        }
+    }
+    entry<ActiveWorkoutKey> {
+        WorkoutRoute(
+            onPickExercise = { backStack.add(LibraryKey(pick = true)) },
+            onRecord = { session, exercise -> backStack.add(RecordKey(session, exercise)) },
+            onCheckIn = { kind, session -> backStack.add(CheckInKey(kind, sessionId = session)) },
+            onOpenVideo = { nav.openReview() },
+            onClose = { if (backStack.lastOrNull() is ActiveWorkoutKey) nav.back() },
+            onFinishedWithNote = { session ->
+                backStack.removeAll { it is ActiveWorkoutKey }
+                backStack.add(CheckInKey(MoodEntryEntity.KIND_POST, sessionId = session))
+            },
+        )
+    }
+    entry<SessionKey> { key -> SessionRoute(id = key.id, onBack = nav::back, onOpenVideo = { nav.openReview() }, onEditEntry = { backStack.add(CheckInKey(kind = "", entryId = it)) }) }
+    entry<ReviewKey> { key ->
+        Column {
+            BackHeader(stringResource(R.string.review_title), nav::back)
+            ReviewRoute(pickOnStart = key.pick, modifier = Modifier.weight(1f))
         }
     }
     entry<LibraryKey> { key ->
@@ -172,39 +254,27 @@ private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavK
             initialMuscle = key.muscle?.let(Muscle::fromId),
             pick = key.pick,
             onOpenExercise = { backStack.add(ExerciseKey(it)) },
-            onBack = { backStack.removeLastOrNull() },
+            onBack = nav::back,
         )
     }
     entry<RecordKey> { key ->
-        RecordRoute(sessionId = key.sessionId, exerciseId = key.exerciseId, onDone = { backStack.removeLastOrNull() })
+        RecordRoute(sessionId = key.sessionId, exerciseId = key.exerciseId, onDone = nav::back)
     }
     entry<RoutineKey> { key ->
-        RoutineRoute(
-            routineId = key.id,
-            onPickExercise = { backStack.add(LibraryKey(pick = true)) },
-            onBack = { backStack.removeLastOrNull() },
-        )
+        RoutineRoute(routineId = key.id, onPickExercise = { backStack.add(LibraryKey(pick = true)) }, onBack = nav::back)
     }
-    entry<ExerciseKey> { key ->
-        ExerciseDetailRoute(exerciseId = key.id, onBack = { backStack.removeLastOrNull() })
-    }
-    entry<JournalKey> {
-        JournalRoute(
-            onNew = { kind -> backStack.add(CheckInKey(kind)) },
-            onEdit = { id -> backStack.add(CheckInKey(kind = "", entryId = id)) },
-            onWho5 = { backStack.add(Who5Key) },
-            onReaction = { backStack.add(ReactionKey) },
-            onBack = { backStack.removeLastOrNull() },
-        )
-    }
+    entry<ExerciseKey> { key -> ExerciseDetailRoute(exerciseId = key.id, onBack = nav::back) }
     entry<CheckInKey> { key ->
-        CheckInRoute(kind = key.kind, sessionId = key.sessionId, entryId = key.entryId, onDone = { backStack.removeLastOrNull() })
+        CheckInRoute(kind = key.kind, sessionId = key.sessionId, entryId = key.entryId, onDone = nav::back)
     }
-    entry<Who5Key> { Who5Route(onDone = { backStack.removeLastOrNull() }) }
-    entry<ReactionKey> { ReactionRoute(onDone = { backStack.removeLastOrNull() }) }
-    entry<AiSettingsKey> { AssistantSettingsRoute(onBack = { backStack.removeLastOrNull() }) }
+    entry<Who5Key> { Who5Route(onDone = nav::back) }
+    entry<ReactionKey> { ReactionRoute(onDone = nav::back) }
+    entry<AiSettingsKey> { AssistantSettingsRoute(onBack = nav::back) }
     entry<AssistantChatKey> {
-        AssistantChatRoute(onBack = { backStack.removeLastOrNull() }, onSettings = { backStack.add(AiSettingsKey) })
+        AssistantChatRoute(onBack = nav::back, onSettings = { backStack.add(SettingsKey(SettingsKey.ASSISTANT)) })
     }
-    entry<ReportKey> { key -> ReportRoute(id = key.id, onBack = { backStack.removeLastOrNull() }) }
+    entry<ReportKey> { key -> ReportRoute(id = key.id, onBack = nav::back) }
+    entry<SettingsKey> { key -> SettingsRoute(section = key.section, onBack = nav::back, onConnection = { backStack.add(AiSettingsKey) }) }
+    entry<HelpKey> { HelpRoute(onBack = nav::back) }
+    entry<AboutKey> { AboutRoute(onBack = nav::back) }
 }

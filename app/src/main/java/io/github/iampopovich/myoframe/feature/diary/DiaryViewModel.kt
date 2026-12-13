@@ -1,0 +1,125 @@
+package io.github.iampopovich.myoframe.feature.diary
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.iampopovich.myoframe.pose.IncomingVideos
+import io.github.iampopovich.myoframe.tracker.data.BodyWeightEntity
+import io.github.iampopovich.myoframe.tracker.data.PoseDao
+import io.github.iampopovich.myoframe.tracker.data.PoseTrackInfo
+import io.github.iampopovich.myoframe.tracker.data.SessionEntity
+import io.github.iampopovich.myoframe.tracker.data.TrackerRepository
+import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
+import io.github.iampopovich.myoframe.wellbeing.data.ReactionTestEntity
+import io.github.iampopovich.myoframe.wellbeing.data.WellbeingCheckEntity
+import io.github.iampopovich.myoframe.wellbeing.data.WellbeingRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import javax.inject.Inject
+
+/** One row of the Diary feed: any record type, shown as entered. */
+sealed interface DiaryItem {
+    val at: Long
+    val key: String
+
+    data class Workout(val s: SessionEntity, val sets: Int) : DiaryItem {
+        override val at get() = s.startedAt
+        override val key get() = "s${s.id}"
+    }
+    data class Entry(val e: MoodEntryEntity) : DiaryItem {
+        override val at get() = e.at
+        override val key get() = "e${e.id}"
+    }
+    data class Check(val c: WellbeingCheckEntity) : DiaryItem {
+        override val at get() = c.at
+        override val key get() = "c${c.id}"
+    }
+    data class Reaction(val r: ReactionTestEntity) : DiaryItem {
+        override val at get() = r.at
+        override val key get() = "r${r.id}"
+    }
+    /** Body weight has a day, not a time: placed at noon of that day. */
+    data class Weight(val w: BodyWeightEntity) : DiaryItem {
+        override val at get() = LocalDate.ofEpochDay(w.epochDay).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        override val key get() = "w${w.epochDay}"
+    }
+    data class Video(val v: PoseTrackInfo, val name: String) : DiaryItem {
+        override val at get() = v.createdAt
+        override val key get() = "v${v.videoUri}"
+    }
+}
+
+enum class DiaryFilter { All, Workouts, Wellbeing, Body }
+
+fun DiaryItem.matches(f: DiaryFilter): Boolean = when (f) {
+    DiaryFilter.All -> true
+    DiaryFilter.Workouts -> this is DiaryItem.Workout || this is DiaryItem.Video
+    DiaryFilter.Wellbeing -> this is DiaryItem.Entry || this is DiaryItem.Check || this is DiaryItem.Reaction
+    DiaryFilter.Body -> this is DiaryItem.Weight
+}
+
+/** Items grouped by local day, newest day first. */
+fun group(items: List<DiaryItem>, zone: ZoneId = ZoneId.systemDefault()): List<Pair<LocalDate, List<DiaryItem>>> =
+    items.sortedByDescending { it.at }
+        .groupBy { Instant.ofEpochMilli(it.at).atZone(zone).toLocalDate() }
+        .toList()
+
+@HiltViewModel
+class DiaryViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val tracker: TrackerRepository,
+    private val wellbeing: WellbeingRepository,
+    poses: PoseDao,
+    private val incoming: IncomingVideos,
+) : ViewModel() {
+    private val _filter = MutableStateFlow(DiaryFilter.All)
+    val filter: StateFlow<DiaryFilter> = _filter.asStateFlow()
+    fun setFilter(f: DiaryFilter) { _filter.value = f }
+
+    private val workouts = combine(tracker.finishedSessions, tracker.setCounts) { s, counts -> s.map { DiaryItem.Workout(it, counts[it.id] ?: 0) } }
+    private val videos = poses.infos().map { list -> list.map { DiaryItem.Video(it, displayName(it.videoUri)) } }.flowOn(Dispatchers.IO)
+    private val records = combine(wellbeing.entries, wellbeing.checks, wellbeing.reactions, tracker.allBodyWeights) { e, c, r, w ->
+        e.map(DiaryItem::Entry) + c.map(DiaryItem::Check) + r.map(DiaryItem::Reaction) + w.map(DiaryItem::Weight)
+    }
+
+    val items: StateFlow<List<DiaryItem>> = combine(workouts, videos, records) { a, b, c -> (a + b + c).sortedByDescending { it.at } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** The file name the user knows, else the last path segment of the URI. */
+    private fun displayName(uri: String): String {
+        val u = Uri.parse(uri)
+        val name = runCatching {
+            context.contentResolver.query(u, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+        return name ?: u.lastPathSegment ?: uri
+    }
+
+    fun openVideo(uri: String) = incoming.post(Uri.parse(uri))
+
+    fun delete(item: DiaryItem) = viewModelScope.launch {
+        when (item) {
+            is DiaryItem.Entry -> wellbeing.delete(item.e)
+            is DiaryItem.Check -> wellbeing.delete(item.c)
+            is DiaryItem.Reaction -> wellbeing.delete(item.r)
+            is DiaryItem.Weight -> tracker.deleteBodyWeight(item.w)
+            else -> Unit
+        }
+    }
+}

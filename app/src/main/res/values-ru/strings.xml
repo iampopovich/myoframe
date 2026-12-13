@@ -1,16 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_today">Сегодня</string>
-    <string name="tab_workout">Тренировка</string>
-    <string name="tab_review">Разбор</string>
     <string name="tab_plan">План</string>
-    <string name="tab_body">Тело</string>
     <string name="tab_assistant">Ассистент</string>
-    <string name="today_placeholder">Здесь будут сегодняшняя сессия, мини-карта мышц и вес тела.</string>
-    <string name="workout_placeholder">Здесь будут подходы, таймер отдыха и кнопка «Снять подход».</string>
     <string name="review_placeholder">Здесь будут видео со скелетом, графики углов и находки.</string>
-    <string name="plan_placeholder">Здесь будут недельный план и правила прогрессии.</string>
-    <string name="body_placeholder">Здесь будут карта мышц, рекорды и тепловая карта.</string>
     <string name="review_pick_video">Выбрать видео</string>
     <string name="review_pick_other">Другое видео</string>
     <string name="review_export_pose">Экспорт позы (JSON)</string>
@@ -138,8 +131,6 @@
     <string name="today_continue">Продолжить</string>
     <string name="today_start">Начать тренировку</string>
     <string name="today_rest_day">По плану день отдыха</string>
-    <string name="today_recent">Последние тренировки</string>
-    <string name="today_session_line">%1$s · %2$d мин</string>
     <string name="today_body_weight">Вес тела</string>
     <string name="today_weight_latest">%1$s кг, %2$s</string>
     <string name="today_weight_none">Записей пока нет</string>
@@ -216,7 +207,6 @@
     <string name="export_original">Исходный кадр</string>
     <string name="export_green">Накладка на зелёном (для монтажа, хромакей)</string>
     <string name="review_cancel_analysis">Остановить анализ</string>
-    <string name="tab_settings">Настройки</string>
     <string name="crash_title">Журнал сбоев</string>
     <string name="crash_hint">Если приложение упадёт, ошибка сохранится здесь, на телефоне. Никуда не отправляется: поделиться или сохранить журнал можно вручную.</string>
     <string name="crash_none">Сбоев не было</string>
@@ -226,7 +216,6 @@
     <string name="crash_saved">Журналы сохранены</string>
     <string name="crash_save_failed">Не удалось сохранить файл</string>
     <!-- Wellbeing (spec 4.10) -->
-    <string name="wb_title">Самочувствие</string>
     <string name="wb_today_title">Как ты?</string>
     <string name="wb_today_last">Последняя запись: %1$s · %2$s</string>
     <string name="wb_kind_morning">Утренний чек-ин</string>
@@ -285,7 +274,6 @@
     <string name="wb_empty">Записей пока нет.</string>
     <string name="wb_who5_short">WHO-5</string>
     <string name="wb_reaction_short">Тест реакции</string>
-    <string name="wb_reaction_raw">попыток: %1$d</string>
     <string name="wb_help_title">Где получить помощь</string>
     <string name="wb_help_text">Если сейчас очень тяжело или появляются мысли навредить себе, звони 112. Бесплатные анонимные линии помощи по странам: findahelpline.com. Поговорить с врачом или психологом — нормальный шаг.</string>
     <string name="wb_who5_intro">За последние две недели… Выбери, как часто каждое утверждение было верно для тебя.</string>
@@ -323,13 +311,11 @@
     <string name="as_intro_text">Подключи ИИ-провайдера своим ключом (OpenRouter, OpenAI, Anthropic, Google, DeepSeek, Mistral, Ollama или свой сервер). Потом одно нажатие отправляет ему твои записи, и ты получаешь разбор тренировок, восстановления, настроения и сна, а ещё можешь с ним переписываться. Само приложение выводов не делает.</string>
     <string name="as_connect">Подключить</string>
     <string name="as_period">Период</string>
-    <string name="as_days">%1$d дн.</string>
     <string name="as_analysis_hint">Твои записи за период уйдут в %1$s (модель %2$s); ответ появится здесь и сохранится в истории.</string>
     <string name="as_analysis">Аналитика от ассистента</string>
     <string name="as_running">Ассистент анализирует…</string>
     <string name="as_stop">Остановить</string>
     <string name="as_stopped">Остановлено. Этот ответ не сохранён.</string>
-    <string name="as_saved">Сохранено в истории</string>
     <string name="as_hide">Скрыть</string>
     <string name="as_chat">Чат с ассистентом</string>
     <string name="as_use_data">Использовать мои данные о тренировках и самочувствии</string>
@@ -345,4 +331,73 @@
     <string name="as_consent_weight">вес тела</string>
     <string name="as_consent_questionnaires">ответы опросников (WHO-5)</string>
     <string name="as_consent_reaction">времена тестов реакции</string>
+
+    <!-- v0.16.0 navigation: 4 tabs, overflow menu, shared "+", workout mini-bar -->
+    <string name="tab_diary">Дневник</string>
+    <string name="menu_more">Ещё</string>
+    <string name="menu_settings">Настройки</string>
+    <string name="menu_help">Справка и отзывы</string>
+    <string name="menu_about">О приложении</string>
+    <string name="mini_workout">Тренировка · %1$s</string>
+    <string name="add_title">Добавить</string>
+    <string name="add_workout">Тренировка</string>
+    <string name="add_checkin">Как я себя чувствую</string>
+    <string name="add_note">Заметка</string>
+    <string name="add_weight">Вес тела</string>
+    <string name="add_video">Видео для анализа</string>
+    <string name="workout_title">Тренировка</string>
+    <string name="review_title">Анализ видео</string>
+    <string name="diary_empty">Здесь пока пусто. Нажми +, чтобы добавить запись.</string>
+    <string name="diary_filter_all">Все</string>
+    <string name="diary_filter_workouts">Тренировки</string>
+    <string name="diary_filter_wellbeing">Самочувствие</string>
+    <string name="diary_filter_body">Тело</string>
+    <string name="diary_video">Анализ видео</string>
+    <string name="diary_rpe">RPE %1$d/10</string>
+    <string name="diary_weight">%1$s кг</string>
+    <string name="diary_session_entries">До и после</string>
+    <plurals name="diary_minutes">
+        <item quantity="one">%d мин</item>
+        <item quantity="few">%d мин</item>
+        <item quantity="many">%d мин</item>
+        <item quantity="other">%d мин</item>
+    </plurals>
+    <plurals name="diary_sets">
+        <item quantity="one">%d подход</item>
+        <item quantity="few">%d подхода</item>
+        <item quantity="many">%d подходов</item>
+        <item quantity="other">%d подхода</item>
+    </plurals>
+    <plurals name="diary_frames">
+        <item quantity="one">%d кадр</item>
+        <item quantity="few">%d кадра</item>
+        <item quantity="many">%d кадров</item>
+        <item quantity="other">%d кадра</item>
+    </plurals>
+    <plurals name="wb_reaction_raw">
+        <item quantity="one">%d попытка</item>
+        <item quantity="few">%d попытки</item>
+        <item quantity="many">%d попыток</item>
+        <item quantity="other">%d попытки</item>
+    </plurals>
+    <string name="plan_muscles">Карта мышц</string>
+    <string name="settings_assistant">Ассистент</string>
+    <string name="settings_not_connected">Не подключён</string>
+    <string name="settings_privacy">Конфиденциальность</string>
+    <string name="settings_wellbeing_export">Самочувствие в экспорте</string>
+    <string name="settings_wellbeing_export_hint">Чек-ины, заметки, ответы WHO-5 и тесты реакции попадают в файл экспорта, только если это включено.</string>
+    <string name="settings_data">Данные</string>
+    <string name="settings_export_hint_without">JSON-файл с программами, планом, тренировками и весом тела. Записи о самочувствии не входят (см. «Конфиденциальность»).</string>
+    <string name="settings_export_hint_with">JSON-файл с программами, планом, тренировками, весом тела и записями о самочувствии.</string>
+    <string name="about_version">Версия %1$s (%2$d)</string>
+    <string name="about_licence">Свободная программа под лицензией GNU General Public License v3.0 или новее (GPL-3.0-or-later). Исходный код: github.com/iampopovich/myoframe</string>
+    <string name="about_third_party">Сторонний код и данные</string>
+    <string name="as_saved_open">Сохранено — открыть</string>
+    <plurals name="as_days">
+        <item quantity="one">%d день</item>
+        <item quantity="few">%d дня</item>
+        <item quantity="many">%d дней</item>
+        <item quantity="other">%d дня</item>
+    </plurals>
+    <string name="as_start">Запустить анализ</string>
 </resources>

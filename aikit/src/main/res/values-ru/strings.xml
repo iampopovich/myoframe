@@ -15,8 +15,8 @@
     <string name="aikit_key_storage_short">Хранится зашифрованным ключом Android Keystore и не попадает в бэкап.</string>
     <string name="aikit_consent_section">Отправка твоих данных</string>
     <string name="aikit_consent_none">Ты ещё не разрешал ни одному провайдеру получать твои данные. Приложение спросит перед первым запросом.</string>
-    <string name="aikit_consent_granted">Разрешено для: %1$s</string>
-    <string name="aikit_consent_revoke">Отозвать разрешение</string>
+    <string name="aikit_consent_granted_hint">Разрешено получать твои данные</string>
+    <string name="aikit_consent_revoke">Отозвать</string>
     <string name="aikit_step_provider">1. Провайдер</string>
     <string name="aikit_step_connection">2. Подключение</string>
     <string name="aikit_step_model">3. Модель</string>
@@ -90,7 +90,7 @@
     <string name="aikit_consent_title">Отправить твои данные ИИ-провайдеру?</string>
     <string name="aikit_consent_intro">Чтобы ответить про тебя, приложение отправит:</string>
     <string name="aikit_consent_where">Данные уйдут провайдеру «%1$s» (модель %2$s) и будут обработаны на его серверах.</string>
-    <string name="aikit_consent_not_sent">API-ключ в данные не входит. Приложение спрашивает один раз для каждого провайдера; отозвать можно в настройках подключения ассистента.</string>
+    <string name="aikit_consent_not_sent">API-ключ в данные не входит. Приложение спрашивает один раз для каждого провайдера; отозвать можно для каждого провайдера отдельно в настройках.</string>
     <string name="aikit_consent_allow">Разрешить</string>
     <string name="aikit_consent_decline">Без моих данных</string>
     <string name="aikit_error_generic">Ошибка ассистента</string>

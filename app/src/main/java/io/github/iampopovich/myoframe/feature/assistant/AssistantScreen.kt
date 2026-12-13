@@ -12,9 +12,21 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.ui.res.pluralStringResource
+import io.github.iampopovich.myoframe.ui.components.SectionHeader
+import io.github.iampopovich.myoframe.ui.components.appLocale
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -122,39 +134,35 @@ fun AssistantRoute(
         AiConsentDialog(provider, consentItems(), onAccept = session::acceptConsent, onCancel = session::cancelConsent)
     }
 
-    LazyColumn(modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Text(stringResource(R.string.tab_assistant), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                IconButton(onClick = onSettings) { Icon(Icons.Outlined.Tune, contentDescription = stringResource(R.string.as_settings)) }
-            }
-        }
+    LazyColumn(modifier.fillMaxSize()) {
         when (val c = connection) {
             Connection.Loading -> Unit
             Connection.NotConfigured -> item { IntroCard(onSettings) }
-            is Connection.Configured -> item { AnalysisCard(c.settings, state, session, onSettings) }
+            is Connection.Configured -> item { AnalysisCard(c.settings, state, session, onSettings, onOpenReport) }
         }
         item {
-            OutlinedButton(onClick = onChat, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null, modifier = Modifier.size(18.dp))
-                Text(stringResource(R.string.as_chat), modifier = Modifier.padding(start = 8.dp))
-            }
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.as_chat)) },
+                leadingContent = { Icon(Icons.AutoMirrored.Outlined.Chat, contentDescription = null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onChat),
+            )
         }
-        item { Text(stringResource(R.string.as_history), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
+        item { HorizontalDivider() }
+        item { SectionHeader(stringResource(R.string.as_history)) }
         if (reports.isEmpty()) {
-            item { Text(stringResource(R.string.as_history_empty), style = MaterialTheme.typography.bodyMedium) }
+            item { ListItem(headlineContent = { Text(stringResource(R.string.as_history_empty)) }) }
         }
         items(reports, key = { it.id }) { r ->
-            Row(Modifier.fillMaxWidth().clickable { onOpenReport(r.id) }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(formatAt(r.at), style = MaterialTheme.typography.labelLarge)
-                    Text(r.provider, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                IconButton(onClick = { confirmDelete = r }) { Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete)) }
-            }
-            HorizontalDivider()
+            ListItem(
+                headlineContent = { Text(formatAt(r.at, appLocale())) },
+                supportingContent = { Text(r.provider, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                leadingContent = { Icon(Icons.Outlined.Description, contentDescription = null) },
+                trailingContent = { IconButton(onClick = { confirmDelete = r }) { Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete)) } },
+                modifier = Modifier.clickable { onOpenReport(r.id) },
+            )
         }
-        item { Text(stringResource(R.string.as_disclaimer), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp)) }
+        item { ListItem(headlineContent = { Text(stringResource(R.string.as_disclaimer), style = MaterialTheme.typography.bodySmall) }) }
     }
     confirmDelete?.let { r ->
         AlertDialog(
@@ -168,13 +176,14 @@ fun AssistantRoute(
 
 @Composable
 private fun IntroCard(onConnect: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, contentDescription = null)
-                Text(stringResource(R.string.as_intro_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
-            }
-            Text(stringResource(R.string.as_intro_text), style = MaterialTheme.typography.bodyMedium)
+    Card(Modifier.fillMaxWidth().padding(16.dp)) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.as_intro_title), style = MaterialTheme.typography.titleMedium) },
+            supportingContent = { Text(stringResource(R.string.as_intro_text)) },
+            leadingContent = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+        )
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.End) {
             Button(onClick = onConnect) { Text(stringResource(R.string.as_connect)) }
         }
     }
@@ -182,51 +191,71 @@ private fun IntroCard(onConnect: () -> Unit) {
 
 private val PERIODS = listOf(7, 30, 90)
 
+/**
+ * One-tap analysis: period as a segmented button, Start / Stop, live text while streaming, and a
+ * compact "Saved — open" item once the answer is stored (the full text lives in the report).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AnalysisCard(settings: LlmSettings, state: AnalysisState, session: AssistantSession, onSettings: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.as_period), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                PERIODS.forEach { d ->
-                    FilterChip(
-                        selected = state.days == d,
-                        onClick = { session.setDays(d) },
-                        enabled = !state.running,
-                        label = { Text(stringResource(R.string.as_days, d)) },
-                    )
-                }
+private fun AnalysisCard(settings: LlmSettings, state: AnalysisState, session: AssistantSession, onSettings: () -> Unit, onOpenReport: (Long) -> Unit) {
+    val itemColors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+    Card(Modifier.fillMaxWidth().padding(16.dp)) {
+        ListItem(
+            headlineContent = { Text(stringResource(R.string.as_analysis), style = MaterialTheme.typography.titleMedium) },
+            supportingContent = { Text(stringResource(R.string.as_analysis_hint, aiProviderTitle(settings.provider), settings.model)) },
+            leadingContent = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
+            colors = itemColors,
+        )
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            PERIODS.forEachIndexed { i, d ->
+                SegmentedButton(
+                    selected = state.days == d,
+                    onClick = { session.setDays(d) },
+                    enabled = !state.running,
+                    shape = SegmentedButtonDefaults.itemShape(i, PERIODS.size),
+                    label = { Text(pluralStringResource(R.plurals.as_days, d, d)) },
+                )
             }
-            Text(
-                stringResource(R.string.as_analysis_hint, aiProviderTitle(settings.provider), settings.model),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+        if (state.running) {
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.as_running)) },
+                leadingContent = { CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) },
+                trailingContent = { OutlinedButton(onClick = session::stop) { Text(stringResource(R.string.as_stop)) } },
+                colors = itemColors,
             )
-            if (state.running) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    Text(stringResource(R.string.as_running), modifier = Modifier.weight(1f))
-                    OutlinedButton(onClick = session::stop) { Text(stringResource(R.string.as_stop)) }
-                }
-            } else {
-                Button(onClick = session::start, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.as_analysis), modifier = Modifier.padding(start = 8.dp))
+        } else {
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.End) {
+                Button(onClick = session::start) {
+                    Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Text(stringResource(R.string.as_start), modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
                 }
             }
-            state.error?.let { e ->
-                Text(aiErrorMessage(e), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = onSettings) { Text(stringResource(R.string.as_settings)) }
-            }
-            if (state.text.isNotEmpty()) {
-                HorizontalDivider()
-                AiMarkdown(state.text, streaming = state.running)
-            }
-            when {
-                state.stopped -> Text(stringResource(R.string.as_stopped), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                state.savedId != null -> Text(stringResource(R.string.as_saved), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-            }
-            if (!state.running && (state.text.isNotEmpty() || state.error != null)) {
+        }
+        state.error?.let { e ->
+            ListItem(
+                headlineContent = { Text(aiErrorMessage(e), color = MaterialTheme.colorScheme.error) },
+                trailingContent = { TextButton(onClick = onSettings) { Text(stringResource(R.string.as_settings)) } },
+                colors = itemColors,
+            )
+        }
+        if (state.text.isNotEmpty() && (state.running || state.stopped)) {
+            HorizontalDivider()
+            AiMarkdown(state.text, streaming = state.running, modifier = Modifier.padding(16.dp))
+        }
+        val saved = state.savedId
+        when {
+            state.stopped -> ListItem(headlineContent = { Text(stringResource(R.string.as_stopped)) }, colors = itemColors)
+            saved != null -> ListItem(
+                headlineContent = { Text(stringResource(R.string.as_saved_open), color = MaterialTheme.colorScheme.primary) },
+                leadingContent = { Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                colors = itemColors,
+                modifier = Modifier.clickable { onOpenReport(saved) },
+            )
+        }
+        if (!state.running && (state.stopped || state.error != null || saved != null)) {
+            Row(Modifier.fillMaxWidth().padding(end = 8.dp, bottom = 8.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = session::dismiss) { Text(stringResource(R.string.as_hide)) }
             }
         }
@@ -243,12 +272,16 @@ fun ReportRoute(id: Long, onBack: () -> Unit, viewModel: AssistantViewModel = hi
             if (report != null) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.delete)) }
         }
         report?.let { r ->
-            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyColumn(Modifier.fillMaxSize()) {
                 item {
-                    Text(formatAt(r.at) + " · " + r.provider, style = MaterialTheme.typography.labelLarge)
+                    ListItem(
+                        headlineContent = { Text(formatAt(r.at, appLocale())) },
+                        supportingContent = { Text(r.provider) },
+                        leadingContent = { Icon(Icons.Outlined.Description, contentDescription = null) },
+                    )
                 }
-                item { AiMarkdown(r.response) }
-                item { Text(stringResource(R.string.as_disclaimer), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 12.dp)) }
+                item { AiMarkdown(r.response, modifier = Modifier.padding(horizontal = 16.dp)) }
+                item { ListItem(headlineContent = { Text(stringResource(R.string.as_disclaimer), style = MaterialTheme.typography.bodySmall) }) }
             }
         }
     }

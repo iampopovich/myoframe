@@ -37,7 +37,11 @@ class VideoFrameReader(private val context: Context, private val uri: Uri) {
             val mime = format.getString(MediaFormat.KEY_MIME)!!
             val rotation = if (format.containsKey(MediaFormat.KEY_ROTATION)) format.getInteger(MediaFormat.KEY_ROTATION) else 0
             val durationUs = if (format.containsKey(MediaFormat.KEY_DURATION)) format.getLong(MediaFormat.KEY_DURATION) else 0L
-            val frameRate = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) format.getNumber(MediaFormat.KEY_FRAME_RATE)?.toFloat() else null
+            // getNumber() needs API 29; the frame rate is stored either as an int or a float.
+            val frameRate = if (format.containsKey(MediaFormat.KEY_FRAME_RATE)) {
+                runCatching { format.getInteger(MediaFormat.KEY_FRAME_RATE).toFloat() }
+                    .getOrElse { runCatching { format.getFloat(MediaFormat.KEY_FRAME_RATE) }.getOrNull() }
+            } else null
 
             format.setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatYUV420Flexible)
             codec = MediaCodec.createDecoderByType(mime).apply {

@@ -18,6 +18,9 @@ Third-party components
   Apache License 2.0. The model file is downloaded at build time and is not stored in this
   repository.
 - AndroidX, Jetpack Compose, Dagger/Hilt, Kotlin: Apache License 2.0.
+- Media3 (ExoPlayer, Transformer), CameraX, Room, WorkManager, DataStore: Apache License 2.0.
+- Assistant (aikit module): Koog (JetBrains), Ktor, OkHttp, OpenTelemetry Java,
+  multiplatform-markdown-renderer (Mike Penz): Apache License 2.0.
 - Body map artwork (app/src/main/assets/bodymap): SVG paths from MuscleMap,
   Copyright (c) 2026 Melih Colpan, MIT License, full text in licenses/MuscleMap-MIT.txt.
   Converted to JSON by tools/catalog/build_assets.py.
