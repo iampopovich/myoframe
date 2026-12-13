@@ -47,8 +47,9 @@ class WellbeingRepository @Inject constructor(
         dao.insertReaction(ReactionTestEntity(at = System.currentTimeMillis(), trialsMs = trials.joinToString(",") { it?.toString() ?: "F" }))
     suspend fun delete(r: ReactionTestEntity) = dao.deleteReaction(r)
 
-    suspend fun saveReport(provider: String, prompt: String, response: String) =
+    suspend fun saveReport(provider: String, prompt: String, response: String): Long =
         dao.insertReport(LlmReportEntity(at = System.currentTimeMillis(), provider = provider, prompt = prompt, response = response))
+    fun report(id: Long): Flow<LlmReportEntity?> = dao.report(id)
     suspend fun delete(r: LlmReportEntity) = dao.deleteReport(r)
 
     /** Everything recorded since [since] (epoch ms). Plain selects, nothing computed. */

@@ -29,6 +29,7 @@ interface WellbeingDao {
     @Delete suspend fun deleteReaction(r: ReactionTestEntity)
 
     @Query("SELECT * FROM llm_report ORDER BY at DESC") fun reports(): Flow<List<LlmReportEntity>>
+    @Query("SELECT * FROM llm_report WHERE id = :id") fun report(id: Long): Flow<LlmReportEntity?>
     @Insert suspend fun insertReport(r: LlmReportEntity): Long
     @Delete suspend fun deleteReport(r: LlmReportEntity)
 }

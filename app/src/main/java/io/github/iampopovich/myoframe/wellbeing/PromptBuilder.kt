@@ -20,10 +20,10 @@ data class PromptSections(
 )
 
 /**
- * Turns raw records into the text of an LLM prompt (spec 4.10). Formatting only: values are
+ * Turns raw records into the text of an LLM request (spec 4.10). Formatting only: values are
  * printed exactly as stored, nothing is summed, averaged, scored or interpreted — all analysis
- * is the LLM's job. The data block is English (compact, every model reads it); the
- * instruction is the user's, in their language.
+ * is the LLM's job. Everything here is English (every model reads it); the answer language is set
+ * by the first line of the instruction. The text is internal: it goes to the LLM and is never shown.
  */
 object PromptBuilder {
     /** Built-in state tags (ids are also their English names in the prompt). */
@@ -32,6 +32,7 @@ object PromptBuilder {
     private val dayTime = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.US)
     private val time = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
+    /** [instruction], an empty line, then the [dataBlock]. */
     fun build(
         instruction: String,
         from: LocalDate,
@@ -40,10 +41,18 @@ object PromptBuilder {
         sections: PromptSections,
         exerciseName: (String) -> String,
         zone: ZoneId = ZoneId.systemDefault(),
+    ): String = instruction.trim() + "\n\n" + dataBlock(from, to, data, sections, exerciseName, zone)
+
+    /** The raw records of the period with a short legend of the scales. */
+    fun dataBlock(
+        from: LocalDate,
+        to: LocalDate,
+        data: PromptData,
+        sections: PromptSections = PromptSections(),
+        exerciseName: (String) -> String,
+        zone: ZoneId = ZoneId.systemDefault(),
     ): String = buildString {
         fun ts(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).format(dayTime)
-        appendLine(instruction.trim())
-        appendLine()
         appendLine("=== DATA: $from .. $to (raw records from the Myoframe app, as entered by the user) ===")
         appendLine("Scales: mood -3..+3 (low..high); energy, calm (1 = anxious/tense, 5 = calm), stress, motivation, focus, sleep quality 1..5;")
         appendLine("Hooper items (sleep, stress, fatigue, muscle soreness) 1..7 (1 = very good, 7 = very bad); cognitive load of the day low/mid/high.")

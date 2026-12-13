@@ -39,7 +39,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.iampopovich.myoframe.R
-import io.github.iampopovich.myoframe.wellbeing.data.LlmReportEntity
 import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
 import io.github.iampopovich.myoframe.wellbeing.data.ReactionTestEntity
 import io.github.iampopovich.myoframe.wellbeing.data.WellbeingCheckEntity
@@ -55,19 +54,18 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import javax.inject.Inject
 
-/** One row of the journal: any record type, newest first. */
+/** One row of the journal: any record type, newest first. LLM answers live in the Assistant tab. */
 sealed interface JournalItem {
     val at: Long
     data class Entry(val e: MoodEntryEntity) : JournalItem { override val at get() = e.at }
     data class Check(val c: WellbeingCheckEntity) : JournalItem { override val at get() = c.at }
     data class Reaction(val r: ReactionTestEntity) : JournalItem { override val at get() = r.at }
-    data class Report(val r: LlmReportEntity) : JournalItem { override val at get() = r.at }
 }
 
 @HiltViewModel
 class JournalViewModel @Inject constructor(private val repo: WellbeingRepository) : ViewModel() {
-    val items: StateFlow<List<JournalItem>> = combine(repo.entries, repo.checks, repo.reactions, repo.reports) { e, c, r, rep ->
-        (e.map(JournalItem::Entry) + c.map(JournalItem::Check) + r.map(JournalItem::Reaction) + rep.map(JournalItem::Report))
+    val items: StateFlow<List<JournalItem>> = combine(repo.entries, repo.checks, repo.reactions) { e, c, r ->
+        (e.map(JournalItem::Entry) + c.map(JournalItem::Check) + r.map(JournalItem::Reaction))
             .sortedByDescending { it.at }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -76,7 +74,6 @@ class JournalViewModel @Inject constructor(private val repo: WellbeingRepository
             is JournalItem.Entry -> repo.delete(item.e)
             is JournalItem.Check -> repo.delete(item.c)
             is JournalItem.Reaction -> repo.delete(item.r)
-            is JournalItem.Report -> repo.delete(item.r)
         }
     }
 }
@@ -86,7 +83,7 @@ fun formatAt(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDe
 
 /**
  * The wellbeing journal: the user's own records exactly as entered, plus entry points to new
- * records and to the LLM prompt. No charts or conclusions here by design (spec 4.10).
+ * records. No charts or conclusions here by design (spec 4.10); analysis is in the Assistant tab.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -95,7 +92,6 @@ fun JournalRoute(
     onEdit: (Long) -> Unit,
     onWho5: () -> Unit,
     onReaction: () -> Unit,
-    onPrompt: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: JournalViewModel = hiltViewModel(),
@@ -114,7 +110,6 @@ fun JournalRoute(
                     OutlinedButton(onClick = onWho5) { Text(stringResource(R.string.wb_who5_short)) }
                     OutlinedButton(onClick = onReaction) { Text(stringResource(R.string.wb_reaction_short)) }
                 }
-                Button(onClick = onPrompt, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.wb_prompt_open)) }
                 HelpCard(Modifier.padding(vertical = 12.dp))
                 if (items.isEmpty()) Text(stringResource(R.string.wb_empty), style = MaterialTheme.typography.bodyMedium)
             }
@@ -136,10 +131,7 @@ fun JournalRoute(
             onDismissRequest = { open = null },
             title = { Text(formatAt(item.at) + " · " + itemTitle(item)) },
             text = {
-                Text(
-                    if (item is JournalItem.Report) item.r.response else itemBody(item),
-                    Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()),
-                )
+                Text(itemBody(item), Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()))
             },
             confirmButton = { TextButton(onClick = { open = null }) { Text(stringResource(R.string.ok)) } },
             dismissButton = { TextButton(onClick = { confirmDelete = item; open = null }) { Text(stringResource(R.string.delete)) } },
@@ -160,7 +152,6 @@ private fun itemTitle(item: JournalItem): String = when (item) {
     is JournalItem.Entry -> kindTitle(item.e.kind)
     is JournalItem.Check -> stringResource(R.string.wb_who5_short)
     is JournalItem.Reaction -> stringResource(R.string.wb_reaction_short)
-    is JournalItem.Report -> stringResource(R.string.wb_report, item.r.provider)
 }
 
 /** The stored values as they are, labelled; nothing computed. */
@@ -183,7 +174,6 @@ private fun itemBody(item: JournalItem): String = when (item) {
     }
     is JournalItem.Check -> item.c.answers
     is JournalItem.Reaction -> stringResource(R.string.wb_reaction_raw, item.r.trialsMs.split(',').size) + ": " + item.r.trialsMs
-    is JournalItem.Report -> item.r.response
 }
 
 /** Static, unconditional "where to get help" card (spec 4.10: no logic decides when to show it). */

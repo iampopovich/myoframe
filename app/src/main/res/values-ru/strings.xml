@@ -5,6 +5,7 @@
     <string name="tab_review">Разбор</string>
     <string name="tab_plan">План</string>
     <string name="tab_body">Тело</string>
+    <string name="tab_assistant">Ассистент</string>
     <string name="today_placeholder">Здесь будут сегодняшняя сессия, мини-карта мышц и вес тела.</string>
     <string name="workout_placeholder">Здесь будут подходы, таймер отдыха и кнопка «Снять подход».</string>
     <string name="review_placeholder">Здесь будут видео со скелетом, графики углов и находки.</string>
@@ -280,40 +281,13 @@
     <string name="wb_note">Заметка</string>
     <string name="wb_note_hint">Своими словами. Можно надиктовать микрофоном клавиатуры.</string>
     <string name="wb_delete_q">Удалить запись?</string>
-    <string name="wb_journal_hint">Твои записи ровно так, как ты их ввёл. Приложение не делает выводов: чтобы найти закономерности, собери промпт и спроси ИИ.</string>
+    <string name="wb_journal_hint">Твои записи ровно так, как ты их ввёл. Приложение не делает выводов: за анализом открой Ассистент → Аналитика от ассистента.</string>
     <string name="wb_empty">Записей пока нет.</string>
     <string name="wb_who5_short">WHO-5</string>
     <string name="wb_reaction_short">Тест реакции</string>
     <string name="wb_reaction_raw">попыток: %1$d</string>
-    <string name="wb_report">Ответ ИИ (%1$s)</string>
-    <string name="wb_prompt_open">Промпт для анализа ИИ</string>
     <string name="wb_help_title">Где получить помощь</string>
     <string name="wb_help_text">Если сейчас очень тяжело или появляются мысли навредить себе, звони 112. Бесплатные анонимные линии помощи по странам: findahelpline.com. Поговорить с врачом или психологом — нормальный шаг.</string>
-    <string name="wb_prompt_title">Промпт для ИИ</string>
-    <string name="wb_prompt_hint">Это единственный путь, которым данные покидают приложение. Здесь ничего не вычисляется: в тексте твои сырые записи, анализ делает ИИ.</string>
-    <string name="wb_prompt_period">Период</string>
-    <string name="wb_days">%1$d дн.</string>
-    <string name="wb_prompt_include">Что включить</string>
-    <string name="wb_sec_checkins">Чек-ины</string>
-    <string name="wb_sec_notes">Метки и заметки</string>
-    <string name="wb_sec_workouts">Тренировки</string>
-    <string name="wb_sec_weight">Вес тела</string>
-    <string name="wb_sec_who5">WHO-5</string>
-    <string name="wb_sec_reaction">Тесты реакции</string>
-    <string name="wb_prompt_instruction">Инструкция для ИИ</string>
-    <string name="wb_prompt_reset">Вернуть инструкцию по умолчанию</string>
-    <string name="wb_prompt_preview">Полный текст (%1$d символов)</string>
-    <string name="wb_copy">Копировать</string>
-    <string name="wb_copied">Скопировано</string>
-    <string name="wb_send_title">Данные покинут приложение</string>
-    <string name="wb_send_text">В тексте твои записи о самочувствии и заметки. Тот, кому ты его вставишь или отправишь (например, облачный ИИ-чат), их получит. Локальная модель на телефоне оставляет их на устройстве.</string>
-    <string name="wb_send_ok">Продолжить</string>
-    <string name="wb_answer_title">Сохранить ответ ИИ</string>
-    <string name="wb_answer_hint">Вставь сюда ответ, чтобы он остался в журнале вместе с промптом. Хранится как есть.</string>
-    <string name="wb_answer_provider">Откуда ответ (например, Claude, ChatGPT, локальная)</string>
-    <string name="wb_answer">Ответ</string>
-    <string name="wb_answer_save">Сохранить ответ</string>
-    <string name="wb_answer_saved">Сохранено в журнал</string>
     <string name="wb_who5_intro">За последние две недели… Выбери, как часто каждое утверждение было верно для тебя.</string>
     <string name="wb_who5_source">Индекс благополучия WHO-5 (ВОЗ, 1998), свободное использование. Хранятся только ответы, балл в приложении не считается.</string>
     <string name="wb_reaction_intro">60 секунд. Жди круг и как можно быстрее нажми в любом месте экрана. Нажатие раньше времени — фальстарт. Для сравнения проходи в одно и то же время дня. Хранятся только сырые времена.</string>
@@ -328,7 +302,6 @@
     <string name="wb_rpe_low">отдых</string>
     <string name="wb_rpe_high">предел</string>
     <string name="wb_finish_and_note">Завершить и записать самочувствие</string>
-    <string name="wb_prompt_default">Ты внимательный спортивный учёный и психолог. Ниже мои сырые записи из приложения для тренировок: чек-ины самочувствия, заметки, тренировки, вес, опросники и тесты реакции. Проанализируй, как тренировки влияют на моё восстановление, настроение, стресс, сон и способность выдерживать умственную нагрузку (работа, учёба). Посмотри на следующий день и через два дня после тяжёлых, лёгких дней и дней отдыха, и на сдвиг до → после тренировки. Описывай закономерности как наблюдения с цифрами, говори, насколько уверен, диагнозов не ставь. Предложи практичные изменения тренировок и восстановления. Если в записях видно стойко низкое настроение, безнадёжность или мысли навредить себе — скажи об этом бережно и посоветуй обратиться к врачу или психологу и как найти линию помощи. Отвечай по-русски.</string>
     <string-array name="who5_items">
         <item>Я чувствовал(а) себя бодрым(ой) и в хорошем настроении</item>
         <item>Я чувствовал(а) себя спокойным(ой) и расслабленным(ой)</item>
@@ -344,4 +317,32 @@
         <item>Иногда</item>
         <item>Ни разу</item>
     </string-array>
+    <!-- Assistant tab (all AI features; prompts are internal and never shown) -->
+    <string name="as_settings">Подключение ассистента</string>
+    <string name="as_intro_title">Твой ИИ-ассистент</string>
+    <string name="as_intro_text">Подключи ИИ-провайдера своим ключом (OpenRouter, OpenAI, Anthropic, Google, DeepSeek, Mistral, Ollama или свой сервер). Потом одно нажатие отправляет ему твои записи, и ты получаешь разбор тренировок, восстановления, настроения и сна, а ещё можешь с ним переписываться. Само приложение выводов не делает.</string>
+    <string name="as_connect">Подключить</string>
+    <string name="as_period">Период</string>
+    <string name="as_days">%1$d дн.</string>
+    <string name="as_analysis_hint">Твои записи за период уйдут в %1$s (модель %2$s); ответ появится здесь и сохранится в истории.</string>
+    <string name="as_analysis">Аналитика от ассистента</string>
+    <string name="as_running">Ассистент анализирует…</string>
+    <string name="as_stop">Остановить</string>
+    <string name="as_stopped">Остановлено. Этот ответ не сохранён.</string>
+    <string name="as_saved">Сохранено в истории</string>
+    <string name="as_hide">Скрыть</string>
+    <string name="as_chat">Чат с ассистентом</string>
+    <string name="as_use_data">Использовать мои данные о тренировках и самочувствии</string>
+    <string name="as_chat_hint_data">Спроси о тренировках, восстановлении, настроении или сне. Ассистент видит твои записи за последние 30 дней. Ответы — подсказка, а не медицинский совет.</string>
+    <string name="as_history">Прошлая аналитика</string>
+    <string name="as_history_empty">Аналитики пока нет.</string>
+    <string name="as_report_title">Аналитика</string>
+    <string name="as_delete_q">Удалить эту аналитику?</string>
+    <string name="as_disclaimer">Ответы пишет подключённый тобой ИИ-провайдер. Это подсказка, а не диагноз или медицинский совет.</string>
+    <string name="as_consent_checkins">чек-ины самочувствия: настроение, энергия, спокойствие, стресс, мотивация, фокус, сон</string>
+    <string name="as_consent_notes">твои заметки и метки состояния</string>
+    <string name="as_consent_workouts">тренировки: упражнения, подходы, веса, повторы, тяжесть сессии и заметки</string>
+    <string name="as_consent_weight">вес тела</string>
+    <string name="as_consent_questionnaires">ответы опросников (WHO-5)</string>
+    <string name="as_consent_reaction">времена тестов реакции</string>
 </resources>

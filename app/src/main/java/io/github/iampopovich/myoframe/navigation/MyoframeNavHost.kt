@@ -36,15 +36,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.unit.sp
 import io.github.iampopovich.myoframe.feature.record.RecordRoute
 import io.github.iampopovich.myoframe.feature.review.ReviewRoute
 import io.github.iampopovich.myoframe.feature.today.TodayRoute
 import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
 import io.github.iampopovich.myoframe.feature.wellbeing.CheckInRoute
 import io.github.iampopovich.myoframe.feature.wellbeing.JournalRoute
-import io.github.iampopovich.myoframe.feature.wellbeing.PromptRoute
 import io.github.iampopovich.myoframe.feature.wellbeing.ReactionRoute
 import io.github.iampopovich.myoframe.feature.wellbeing.Who5Route
+import io.github.iampopovich.myoframe.feature.assistant.AssistantChatRoute
+import io.github.iampopovich.myoframe.feature.assistant.AssistantRoute
+import io.github.iampopovich.myoframe.feature.assistant.AssistantSettingsRoute
+import io.github.iampopovich.myoframe.feature.assistant.ReportRoute
 
 /**
  * App shell: bottom bar + NavDisplay. It knows only destinations, never a feature's state:
@@ -76,12 +84,23 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
                         selected = dest == current,
                         onClick = { open(dest) },
                         icon = { Icon(dest.icon, contentDescription = null) },
-                        label = { Text(stringResource(dest.label), maxLines = 1, softWrap = false, overflow = TextOverflow.Clip) },
+                        label = {
+                            // Seven items: a long label ("Assistant", "Тренировка") shrinks a little instead of being clipped.
+                            val style = LocalTextStyle.current
+                            BasicText(
+                                stringResource(dest.label),
+                                style = style.copy(color = LocalContentColor.current),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Clip,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+                            )
+                        },
                     )
                 }
             }
         } else {
-            // Six items with labels do not fit a landscape phone height: only the selected item shows
+            // Seven items with labels do not fit a landscape phone height: only the selected item shows
             // its label, and the rail still scrolls on very short screens.
             // Scaffold already pads for the status bar; the rail's own insets would double it.
             NavigationRail(Modifier.verticalScroll(rememberScrollState()), windowInsets = WindowInsets(0)) {
@@ -140,6 +159,11 @@ private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavK
             TopLevel.Review -> ReviewRoute()
             TopLevel.Plan -> PlanRoute(onOpenRoutine = { backStack.add(RoutineKey(it)) })
             TopLevel.Body -> BodyRoute(onOpenLibrary = { m -> backStack.add(LibraryKey(m?.id)) }, onOpenWellbeing = { backStack.add(JournalKey) })
+            TopLevel.Assistant -> AssistantRoute(
+                onSettings = { backStack.add(AiSettingsKey) },
+                onChat = { backStack.add(AssistantChatKey) },
+                onOpenReport = { backStack.add(ReportKey(it)) },
+            )
             TopLevel.Settings -> SettingsRoute()
         }
     }
@@ -170,14 +194,17 @@ private fun EntryProviderScope<NavKey>.destinations(backStack: NavBackStack<NavK
             onEdit = { id -> backStack.add(CheckInKey(kind = "", entryId = id)) },
             onWho5 = { backStack.add(Who5Key) },
             onReaction = { backStack.add(ReactionKey) },
-            onPrompt = { backStack.add(PromptKey) },
             onBack = { backStack.removeLastOrNull() },
         )
     }
     entry<CheckInKey> { key ->
         CheckInRoute(kind = key.kind, sessionId = key.sessionId, entryId = key.entryId, onDone = { backStack.removeLastOrNull() })
     }
-    entry<PromptKey> { PromptRoute(onBack = { backStack.removeLastOrNull() }) }
     entry<Who5Key> { Who5Route(onDone = { backStack.removeLastOrNull() }) }
     entry<ReactionKey> { ReactionRoute(onDone = { backStack.removeLastOrNull() }) }
+    entry<AiSettingsKey> { AssistantSettingsRoute(onBack = { backStack.removeLastOrNull() }) }
+    entry<AssistantChatKey> {
+        AssistantChatRoute(onBack = { backStack.removeLastOrNull() }, onSettings = { backStack.add(AiSettingsKey) })
+    }
+    entry<ReportKey> { key -> ReportRoute(id = key.id, onBack = { backStack.removeLastOrNull() }) }
 }
