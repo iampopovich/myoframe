@@ -39,7 +39,7 @@ data class TodayUiState(
     val lastEntry: MoodEntryEntity? = null,
 )
 
-private data class TodayPlan(val routine: RoutineEntity?, val exercises: List<Exercise>, val hasPlan: Boolean)
+private data class TodayPlan(val weekday: Int, val routine: RoutineEntity?, val exercises: List<Exercise>, val hasPlan: Boolean)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -51,19 +51,21 @@ class TodayViewModel @Inject constructor(
     index: LibraryIndex,
 ) : ViewModel() {
     private val catalog = flow { emit(index.get().exercises.associateBy { it.id }) }
-    private val today = LocalDate.now().dayOfWeek.value
 
+    // The ViewModel lives as long as the activity (tabs keep theirs): the weekday is read on every
+    // (re)subscription, not once at construction, so Today follows midnight.
     private val todayPlan = combine(repo.weekPlan, repo.routines) { plan, routines ->
+        val today = LocalDate.now().dayOfWeek.value
         val ids = routines.map { it.id }.toSet()
         val r = plan[today]?.let { id -> routines.firstOrNull { it.id == id } }
-        r to plan.values.any { it != null && it in ids }
-    }.flatMapLatest { (r, hasPlan) ->
-        if (r == null) flowOf(TodayPlan(null, emptyList(), hasPlan))
-        else combine(repo.slots(r.id), catalog) { slots, c -> TodayPlan(r, slots.mapNotNull { c[it.exerciseId] }, hasPlan) }
+        Triple(today, r, plan.values.any { it != null && it in ids })
+    }.flatMapLatest { (today, r, hasPlan) ->
+        if (r == null) flowOf(TodayPlan(today, null, emptyList(), hasPlan))
+        else combine(repo.slots(r.id), catalog) { slots, c -> TodayPlan(today, r, slots.mapNotNull { c[it.exerciseId] }, hasPlan) }
     }
 
     val state: StateFlow<TodayUiState> = combine(todayPlan, active.running, repo.bodyWeights, wellbeing.entries) { p, running, w, entries ->
-        TodayUiState(true, today, p.routine, p.exercises, p.hasPlan, running, w.firstOrNull(), entries.firstOrNull())
+        TodayUiState(true, p.weekday, p.routine, p.exercises, p.hasPlan, running, w.firstOrNull(), entries.firstOrNull())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState())
 
     fun start(routineId: Long?, then: () -> Unit) = viewModelScope.launch { startWorkout(routineId); then() }

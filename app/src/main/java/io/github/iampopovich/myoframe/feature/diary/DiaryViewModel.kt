@@ -53,9 +53,9 @@ sealed interface DiaryItem {
         override val at get() = r.at
         override val key get() = "r${r.id}"
     }
-    /** Body weight has a day, not a time: placed at noon of that day. */
+    /** Body weight has a day, not a time: placed at noon of that day (computed once: sorting reads it a lot). */
     data class Weight(val w: BodyWeightEntity) : DiaryItem {
-        override val at get() = LocalDate.ofEpochDay(w.epochDay).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        override val at = LocalDate.ofEpochDay(w.epochDay).atTime(12, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         override val key get() = "w${w.epochDay}"
     }
     /** [name] = the file name, null when the source never exposed one (photo picker). */
@@ -103,6 +103,11 @@ class DiaryViewModel @Inject constructor(
 
     /** All records, newest first; null until the first load finished (then the empty state is real). */
     val items: StateFlow<List<DiaryItem>?> = combine(workouts, videos, records) { a, b, c -> (a + b + c).sortedByDescending { it.at } }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The filtered feed grouped by day, built off the main thread; null while loading. */
+    val days: StateFlow<List<Pair<LocalDate, List<DiaryItem>>>?> = combine(items, _filter) { all, f -> all?.let { group(it.filter { i -> i.matches(f) }) } }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

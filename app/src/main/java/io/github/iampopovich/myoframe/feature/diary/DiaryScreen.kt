@@ -75,7 +75,7 @@ fun DiaryRoute(
     var open by remember { mutableStateOf<DiaryItem?>(null) }
     var confirmDelete by remember { mutableStateOf<DiaryItem?>(null) }
     val locale = appLocale()
-    val days = remember(items, filter) { group(items.orEmpty().filter { it.matches(filter) }) }
+    val days by viewModel.days.collectAsStateWithLifecycle()
 
     LazyColumn(modifier.fillMaxSize()) {
         item {
@@ -90,7 +90,7 @@ fun DiaryRoute(
             }
             if (showEmptyState(items, filter)) ListItem(headlineContent = { Text(stringResource(R.string.diary_empty)) })
         }
-        days.forEach { (day, dayItems) ->
+        days.orEmpty().forEach { (day, dayItems) ->
             item(key = "d$day") { SectionHeader("${weekdayName(day.dayOfWeek.value, full = true)}, ${formatDate(day, locale)}") }
             items(dayItems, key = { it.key }) { item ->
                 DiaryRow(item) {

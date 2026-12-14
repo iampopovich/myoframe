@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavBackStack
@@ -77,6 +80,8 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
     // The running workout and the camera are full-screen flows: no navigation around them.
     val fullScreen = top is ActiveWorkoutKey || top is RecordKey
     val nav = Navigator(backStack)
+    // Activity-level owner for the tabs' ViewModels (see destinations()).
+    val tabOwner = checkNotNull(LocalViewModelStoreOwner.current)
 
     val hasIncomingVideo by shell.hasIncomingVideo.collectAsStateWithLifecycle()
     LaunchedEffect(hasIncomingVideo) { if (hasIncomingVideo && backStack.lastOrNull() !is ReviewKey) nav.openReview() }
@@ -144,7 +149,7 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
                 rememberSaveableStateHolderNavEntryDecorator(),
                 rememberViewModelStoreNavEntryDecorator(),
             ),
-            entryProvider = entryProvider { destinations(nav) },
+            entryProvider = entryProvider { destinations(nav, tabOwner) },
         )
     }
     BoxWithConstraints(modifier) {
@@ -220,9 +225,12 @@ private class Navigator(val backStack: NavBackStack<NavKey>) {
     }
 }
 
-private fun EntryProviderScope<NavKey>.destinations(nav: Navigator) {
+private fun EntryProviderScope<NavKey>.destinations(nav: Navigator, tabOwner: ViewModelStoreOwner) {
     val backStack = nav.backStack
-    entry<TopLevel> { key ->
+    // A tab switch clears the back stack, which would drop the tab's entry ViewModel and make every
+    // visit re-query Room, re-sort and re-group the data and compose an empty screen first. Tabs
+    // therefore keep their ViewModels at activity level: a revisit shows the cached state at once.
+    entry<TopLevel> { key -> CompositionLocalProvider(LocalViewModelStoreOwner provides tabOwner) {
         when (key) {
             TopLevel.Today -> TodayRoute(
                 onOpenWorkout = { backStack.add(ActiveWorkoutKey) },
@@ -246,7 +254,7 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator) {
                 onMemory = { backStack.add(MemoryKey) },
             )
         }
-    }
+    } }
     entry<ActiveWorkoutKey> {
         WorkoutRoute(
             onPickExercise = { backStack.add(LibraryKey(pick = true)) },
