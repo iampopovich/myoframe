@@ -51,7 +51,7 @@ private val RightColor = Color(0xFF4FC3F7)
 fun AngleChart(
     features: List<FeatureFrame>,
     holds: List<Hold>,
-    positionMs: Long,
+    position: () -> Long,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -87,7 +87,8 @@ fun AngleChart(
                 }
                 drawPath(path, if (i == 0) LeftColor else RightColor, style = Stroke(width = 3f))
             }
-            val cx = x(positionMs.coerceIn(0, durationMs))
+            // Read while drawing: the cursor moves every frame without recomposing the chart.
+            val cx = x(position().coerceIn(0, durationMs))
             drawLine(cursor, Offset(cx, 0f), Offset(cx, size.height), strokeWidth = 2f)
         }
     }

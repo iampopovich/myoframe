@@ -32,6 +32,10 @@ data object ActiveWorkoutKey : NavKey
 @Serializable
 data class SessionKey(val id: Long) : NavKey
 
+/** Body weight entries as a chart and a list (from the Today weight card). */
+@Serializable
+data object WeightKey : NavKey
+
 /** Pose analysis of a video; [pick] opens the system video picker right away (+ -> Video for analysis). */
 @Serializable
 data class ReviewKey(val pick: Boolean = false) : NavKey

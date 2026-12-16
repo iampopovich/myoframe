@@ -2,6 +2,8 @@ package io.github.iampopovich.myoframe.feature.today
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Row
@@ -61,6 +63,7 @@ fun TodayRoute(
     onCheckIn: (String) -> Unit,
     onOpenPlan: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenWeight: () -> Unit = {},
     viewModel: TodayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -72,6 +75,7 @@ fun TodayRoute(
         onCheckIn = onCheckIn,
         onOpenPlan = onOpenPlan,
         onForgotten = { askForgotten = true },
+        onOpenWeight = onOpenWeight,
         modifier = modifier,
     )
     val running = state.running
@@ -94,6 +98,7 @@ fun TodayScreen(
     onCheckIn: (String) -> Unit = {},
     onOpenPlan: () -> Unit = {},
     onForgotten: () -> Unit = {},
+    onOpenWeight: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val lang = catalogLanguage()
@@ -151,24 +156,37 @@ fun TodayScreen(
             stringResource(R.string.today_body_weight),
             latest?.let { stringResource(R.string.today_weight_latest, formatKg(it.kg, locale), formatDate(LocalDate.ofEpochDay(it.epochDay), locale)) }
                 ?: stringResource(R.string.today_weight_none),
+            onClick = onOpenWeight,
         )
         // Room for the "+" button over the last card.
         Spacer(Modifier.height(72.dp))
     }
 }
 
-/** An M3 card: a list item (icon, title, supporting text) and optional actions at the bottom end. */
+/**
+ * An M3 card: a list item (icon, title, supporting text) and optional actions at the bottom end.
+ * With [onClick] the whole card opens a screen (chevron at the end).
+ */
 @Composable
-private fun TodayCard(icon: ImageVector, title: String, supporting: String?, actions: (@Composable () -> Unit)? = null) {
-    Card(Modifier.fillMaxWidth()) {
+private fun TodayCard(
+    icon: ImageVector,
+    title: String,
+    supporting: String?,
+    onClick: (() -> Unit)? = null,
+    actions: (@Composable () -> Unit)? = null,
+) {
+    val content: @Composable ColumnScope.() -> Unit = {
         ListItem(
             headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
             supportingContent = supporting?.let { { Text(it) } },
             leadingContent = { Icon(icon, contentDescription = null) },
+            trailingContent = onClick?.let { { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) } },
             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
         )
         if (actions != null) {
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.End) { actions() }
         }
     }
+    if (onClick != null) Card(onClick = onClick, modifier = Modifier.fillMaxWidth(), content = content)
+    else Card(Modifier.fillMaxWidth(), content = content)
 }

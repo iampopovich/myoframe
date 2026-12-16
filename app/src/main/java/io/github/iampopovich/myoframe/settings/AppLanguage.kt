@@ -3,6 +3,7 @@ package io.github.iampopovich.myoframe.settings
 import android.content.Context
 import android.content.res.Configuration
 import android.os.LocaleList
+import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import io.github.iampopovich.myoframe.R
@@ -14,17 +15,18 @@ import io.github.iampopovich.myoframe.wellbeing.PromptTexts
  * Android 13+ (also settable in system settings) and by AppCompat's AppLocalesMetadataHolderService
  * below. Adding a language: values-xx/ strings + llm_prompts, an entry here, a picker label.
  */
-enum class AppLanguage(val tag: String?) {
-    SYSTEM(null),
-    ENGLISH("en"),
-    RUSSIAN("ru"),
+enum class AppLanguage(val tag: String?, @StringRes val label: Int) {
+    /** Always first in the picker. */
+    SYSTEM(null, R.string.settings_language_system),
+    ENGLISH("en", R.string.language_en),
+    RUSSIAN("ru", R.string.language_ru),
     ;
 
     companion object {
-        fun current(): AppLanguage {
-            val tag = AppCompatDelegate.getApplicationLocales()[0]?.language ?: return SYSTEM
-            return entries.firstOrNull { it.tag == tag } ?: SYSTEM
-        }
+        fun current(): AppLanguage = fromTag(AppCompatDelegate.getApplicationLocales()[0]?.language)
+
+        /** The entry for an app-locale language tag; none or an unknown one = [SYSTEM]. */
+        fun fromTag(tag: String?): AppLanguage = entries.firstOrNull { it.tag != null && it.tag == tag } ?: SYSTEM
 
         /** Applies [language]; AppCompat recreates the activity in the new language. */
         fun set(language: AppLanguage) {

@@ -57,6 +57,7 @@ import io.github.iampopovich.myoframe.feature.settings.AboutRoute
 import io.github.iampopovich.myoframe.feature.settings.HelpRoute
 import io.github.iampopovich.myoframe.feature.settings.SettingsRoute
 import io.github.iampopovich.myoframe.feature.today.TodayRoute
+import io.github.iampopovich.myoframe.feature.weight.WeightRoute
 import io.github.iampopovich.myoframe.feature.wellbeing.BackHeader
 import io.github.iampopovich.myoframe.feature.wellbeing.CheckInRoute
 import io.github.iampopovich.myoframe.feature.wellbeing.ReactionRoute
@@ -140,15 +141,19 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
         val w = running
         if (onTopLevel && w != null) WorkoutMiniBar(w, rest, onOpen = { backStack.add(ActiveWorkoutKey) }, onForgotten = { askForgotten = true })
     }
+    // Created here, outside the portrait/landscape branches below: their state is keyed by the position in
+    // the composition, so inside a branch a rotation made new ones and every pushed screen lost its
+    // ViewModel and saved state (Review's player position, the weight period).
+    val entryDecorators = listOf(
+        rememberSaveableStateHolderNavEntryDecorator<NavKey>(),
+        rememberViewModelStoreNavEntryDecorator<NavKey>(),
+    )
     val content = @Composable { m: Modifier ->
         NavDisplay(
             backStack = backStack,
             modifier = m,
             onBack = { backStack.removeLastOrNull() },
-            entryDecorators = listOf(
-                rememberSaveableStateHolderNavEntryDecorator(),
-                rememberViewModelStoreNavEntryDecorator(),
-            ),
+            entryDecorators = entryDecorators,
             entryProvider = entryProvider { destinations(nav, tabOwner) },
         )
     }
@@ -236,6 +241,7 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator, tabOwner: Vi
                 onOpenWorkout = { backStack.add(ActiveWorkoutKey) },
                 onCheckIn = { kind -> backStack.add(CheckInKey(kind)) },
                 onOpenPlan = { nav.open(TopLevel.Plan) },
+                onOpenWeight = { backStack.add(WeightKey) },
             )
             TopLevel.Diary -> DiaryRoute(
                 onOpenSession = { backStack.add(SessionKey(it)) },
@@ -269,6 +275,7 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator, tabOwner: Vi
         )
     }
     entry<SessionKey> { key -> SessionRoute(id = key.id, onBack = nav::back, onOpenVideo = { nav.openReview() }, onEditEntry = { backStack.add(CheckInKey(kind = "", entryId = it)) }) }
+    entry<WeightKey> { WeightRoute(onBack = nav::back) }
     entry<ReviewKey> { key ->
         Column {
             BackHeader(stringResource(R.string.review_title), nav::back)

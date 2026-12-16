@@ -10,6 +10,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.RadioButton
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import io.github.iampopovich.myoframe.settings.AppLanguage
 import androidx.compose.foundation.layout.fillMaxSize
@@ -177,26 +181,45 @@ fun SettingsRoute(
     }
 }
 
-/** Radio list of the app languages; AppCompat recreates the activity in the chosen one. */
+/**
+ * Android settings "list preference": one row with the current language as supporting text; tapping it
+ * opens a dialog with a scrollable radio list (System default first) and Cancel. Choosing applies at once
+ * and closes; AppCompat recreates the activity in the chosen language. Fits any number of languages.
+ */
 @Composable
 private fun LanguagePicker() {
     var current by remember { mutableStateOf(AppLanguage.current()) }
-    Column(Modifier.selectableGroup()) {
-        AppLanguage.entries.forEach { language ->
-            val label = when (language) {
-                AppLanguage.SYSTEM -> stringResource(R.string.settings_language_system)
-                AppLanguage.ENGLISH -> stringResource(R.string.language_en)
-                AppLanguage.RUSSIAN -> stringResource(R.string.language_ru)
-            }
-            ListItem(
-                headlineContent = { Text(label) },
-                leadingContent = { RadioButton(selected = language == current, onClick = null) },
-                modifier = Modifier.selectable(selected = language == current, role = Role.RadioButton) {
-                    current = language
-                    AppLanguage.set(language)
-                },
-            )
-        }
+    var open by rememberSaveable { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.settings_language)) },
+        supportingContent = { Text(stringResource(current.label)) },
+        leadingContent = { Icon(Icons.Outlined.Language, contentDescription = null) },
+        modifier = Modifier.clickable { open = true },
+    )
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text(stringResource(R.string.settings_language)) },
+            text = {
+                Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
+                    AppLanguage.entries.forEach { language ->
+                        ListItem(
+                            headlineContent = { Text(stringResource(language.label)) },
+                            leadingContent = { RadioButton(selected = language == current, onClick = null) },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.selectable(selected = language == current, role = Role.RadioButton) {
+                                open = false
+                                if (language != current) {
+                                    current = language
+                                    AppLanguage.set(language)
+                                }
+                            },
+                        )
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
 

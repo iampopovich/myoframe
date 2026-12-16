@@ -459,4 +459,13 @@
     <string name="memory_entry_hint">Notes the assistant keeps between answers</string>
     <string name="memory_intro">The assistant writes these notes after each analysis and chat answer (goals, injuries, how you react to load, advice and whether it helped). Stored on this device; they go only to a provider you allowed to receive your data.</string>
     <string name="as_consent_profile">your athlete profile and the assistant\'s notes about you</string>
+    <!-- v0.19.0 -->
+    <string name="player_fullscreen">Full screen</string>
+    <string name="player_fullscreen_exit">Exit full screen</string>
+    <string name="weight_period_year">1 year</string>
+    <string name="weight_period_all">All</string>
+    <string name="weight_empty">No body weight entries yet. Add one with + on Today or Diary.</string>
+    <string name="weight_empty_period">No entries in this period</string>
+    <string name="weight_entries">Entries</string>
+    <string name="weight_chart_desc">Body weight entries by date, kg</string>
 </resources>

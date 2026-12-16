@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,6 +13,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -26,15 +28,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.iampopovich.myoframe.R
-import io.github.iampopovich.myoframe.ui.components.appLocale
 import io.github.iampopovich.myoframe.catalog.ui.catalogLanguage
 import io.github.iampopovich.myoframe.pose.analysis.Side
 import io.github.iampopovich.myoframe.pose.analysis.spec.MetricResult
 import io.github.iampopovich.myoframe.pose.analysis.spec.SpecResult
 import io.github.iampopovich.myoframe.pose.analysis.spec.Status
-import java.util.Locale
+import io.github.iampopovich.myoframe.ui.components.appLocale
 
 private val Good = Color(0xFF4CAF50)
 private val Warn = Color(0xFFFFB300)
@@ -48,7 +50,11 @@ fun RepSpecChooser(state: ReviewUiState.Ready, onSelect: (String?) -> Unit) {
     fun name(id: String?) = id?.let { state.exercises[it]?.name?.get(lang) ?: it }
     Box {
         OutlinedButton(onClick = { open = true }) {
-            Text(stringResource(R.string.technique_exercise, name(state.repSpec) ?: stringResource(R.string.technique_auto)), maxLines = 1)
+            Text(
+                stringResource(R.string.technique_exercise, name(state.repSpec) ?: stringResource(R.string.technique_auto)),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         DropdownMenu(open, onDismissRequest = { open = false }) {
             DropdownMenuItem(text = { Text(stringResource(R.string.technique_auto)) }, onClick = { onSelect(null); open = false })
@@ -64,50 +70,65 @@ fun FpsHint(state: ReviewUiState.Ready, onReanalyze: () -> Unit) {
     Column(Modifier.padding(vertical = 4.dp)) {
         Text(
             stringResource(R.string.technique_needs_fps, state.analysis.raw.fps.toInt(), fps.toInt()),
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
         )
         OutlinedButton(onClick = onReanalyze) { Text(stringResource(R.string.technique_reanalyze, fps.toInt())) }
     }
 }
 
+/**
+ * One recognised exercise as an M3 Card of ListItems at their default sizes: title with the score,
+ * findings (cue + time, tap = seek), then every rep/hold with its metrics one per line.
+ */
 @Composable
 fun TechniqueCard(result: SpecResult, state: ReviewUiState.Ready, onSeek: (Long) -> Unit) {
     val lang = catalogLanguage()
-    val catalogLang = lang
-    Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            val title = state.exercises[result.spec.exercise]?.name?.get(catalogLang) ?: result.spec.exercise
-            val score = result.score?.let { " · ${(it * 100).toInt()} %" } ?: ""
-            Text("$title$score", style = MaterialTheme.typography.titleMedium)
-            if (result.segments.isEmpty()) Text(stringResource(R.string.technique_no_reps), style = MaterialTheme.typography.bodySmall)
-            result.findings.forEach { f ->
-                Row(Modifier.fillMaxWidth().clickable { onSeek(f.timeMs) }, verticalAlignment = Alignment.CenterVertically) {
-                    Dot(f.status)
-                    Text(
-                        "${formatTime(f.timeMs)}  ${f.cue?.get(lang) ?: metricLabel(f.metricId)}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(start = 8.dp),
-                    )
-                }
-            }
-            result.segments.forEachIndexed { i, seg ->
-                val side = when (seg.side) { Side.LEFT -> stringResource(R.string.side_left); Side.RIGHT -> stringResource(R.string.side_right); null -> "" }
-                Text(
-                    "${i + 1}. ${formatTime(seg.startMs)} $side" + (seg.score?.let { " · ${(it * 100).toInt()} %" } ?: ""),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.clickable { onSeek(seg.startMs) },
-                )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    seg.metrics.forEach { m -> MetricChip(m) }
-                }
-            }
+    // Inside a Card the list items take the card's colour.
+    val colors = ListItemDefaults.colors(containerColor = Color.Transparent)
+    Card(Modifier.fillMaxWidth()) {
+        val title = state.exercises[result.spec.exercise]?.name?.get(lang) ?: result.spec.exercise
+        ListItem(
+            headlineContent = { Text(title, style = MaterialTheme.typography.titleMedium) },
+            supportingContent = if (result.segments.isEmpty()) {
+                { Text(stringResource(R.string.technique_no_reps)) }
+            } else {
+                null
+            },
+            trailingContent = result.score?.let { { Text(percent(it), style = MaterialTheme.typography.titleMedium) } },
+            colors = colors,
+        )
+        result.findings.forEach { f ->
+            ListItem(
+                headlineContent = { Text(f.cue?.get(lang) ?: metricLabel(f.metricId)) },
+                supportingContent = { Text(formatTime(f.timeMs)) },
+                leadingContent = { Dot(f.status) },
+                colors = colors,
+                modifier = Modifier.clickable { onSeek(f.timeMs) },
+            )
+        }
+        result.segments.forEachIndexed { i, seg ->
+            HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            val side = when (seg.side) { Side.LEFT -> " · " + stringResource(R.string.side_left); Side.RIGHT -> " · " + stringResource(R.string.side_right); null -> "" }
+            ListItem(
+                headlineContent = { Text("${i + 1}. ${formatTime(seg.startMs)}$side") },
+                supportingContent = if (seg.metrics.isEmpty()) {
+                    null
+                } else {
+                    { Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { seg.metrics.forEach { m -> MetricLine(m) } } }
+                },
+                trailingContent = seg.score?.let { { Text(percent(it), style = MaterialTheme.typography.labelLarge) } },
+                colors = colors,
+                modifier = Modifier.clickable { onSeek(seg.startMs) },
+            )
         }
     }
 }
 
+private fun percent(score: Float) = "${(score * 100).toInt()} %"
+
 @Composable
-private fun MetricChip(m: MetricResult) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun MetricLine(m: MetricResult) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Dot(m.status)
         val locale = appLocale()
         val value = when {
@@ -118,7 +139,7 @@ private fun MetricChip(m: MetricResult) {
             else -> "%.0f%s".format(locale, m.value, m.unit)
         }
         val low = if (m.lowCoverage && !m.value.isNaN()) " (${stringResource(R.string.technique_few_frames)})" else ""
-        Text(" ${metricLabel(m.id)} $value$low", style = MaterialTheme.typography.bodySmall)
+        Text("${metricLabel(m.id)}: $value$low")
     }
 }
 

@@ -1,6 +1,8 @@
 package io.github.iampopovich.myoframe.feature.review
 
+import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,57 +10,62 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.media3.common.Player
 import io.github.iampopovich.myoframe.R
-import android.content.Intent
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.platform.LocalContext
 import io.github.iampopovich.myoframe.catalog.ui.CatalogLabels
 import io.github.iampopovich.myoframe.catalog.ui.catalogLanguage
 import io.github.iampopovich.myoframe.overlay.ExportFormat
 import io.github.iampopovich.myoframe.overlay.OverlayExporter
-import androidx.compose.material3.AlertDialog
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import io.github.iampopovich.myoframe.overlay.OverlayScene
 import io.github.iampopovich.myoframe.pose.analysis.Angle
 import io.github.iampopovich.myoframe.pose.analysis.Hold
 import io.github.iampopovich.myoframe.pose.analysis.Side
+import io.github.iampopovich.myoframe.ui.components.SectionHeader
+import io.github.iampopovich.myoframe.ui.components.appLocale
 import java.io.File
 import java.util.Locale
 
@@ -71,15 +78,24 @@ fun ReviewRoute(pickOnStart: Boolean = false, modifier: Modifier = Modifier, vie
         uri?.let(viewModel::onVideoPicked)
     }
     // "+ -> Video for analysis": the picker opens once on arrival, not again after rotation.
-    var picked by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    androidx.compose.runtime.LaunchedEffect(Unit) {
+    var picked by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
         if (pickOnStart && !picked) {
             picked = true
             picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
         }
     }
+    // The player outlives the composition (ViewModel): it must not go on playing where nobody sees it.
+    val ready = state is ReviewUiState.Ready
+    LaunchedEffect(ready) { if (!ready) viewModel.pausePlayer() }
+    val activity = LocalActivity.current
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        // A rotation also stops the activity: playback goes on there.
+        if (activity?.isChangingConfigurations != true) viewModel.pausePlayer()
+    }
     ReviewScreen(
         state = state,
+        player = viewModel::player,
         onPickVideo = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly)) },
         onExportPose = viewModel::exportPose,
         onSelectRepSpec = viewModel::selectRepSpec,
@@ -97,6 +113,7 @@ fun ReviewRoute(pickOnStart: Boolean = false, modifier: Modifier = Modifier, vie
 @Composable
 fun ReviewScreen(
     state: ReviewUiState,
+    player: (Uri) -> Player,
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit = {},
@@ -126,14 +143,23 @@ fun ReviewScreen(
             Text(stringResource(R.string.review_failed, state.message), textAlign = TextAlign.Center)
             Button(onClick = onPickVideo) { Text(stringResource(R.string.review_pick_video)) }
         }
-        is ReviewUiState.Ready -> ReadyContent(state, onPickVideo, onExportPose, onSelectRepSpec, onReanalyze, export, onExportVideo, onCancelExport, onDismissExport, modifier)
+        is ReviewUiState.Ready -> ReadyContent(
+            state, remember(state.videoUri) { player(state.videoUri) },
+            onPickVideo, onExportPose, onSelectRepSpec, onReanalyze, export, onExportVideo, onCancelExport, onDismissExport, modifier,
+        )
     }
 }
 
+/**
+ * The whole analysis is one vertically scrolling page in both orientations: video (with the
+ * full-screen toggle), playback controls, angle chart, export, technique, holds. Nothing scrolls
+ * inside it (the chart only takes taps), so there is no nested scrolling.
+ */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 private fun ReadyContent(
     state: ReviewUiState.Ready,
+    player: Player,
     onPickVideo: () -> Unit,
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit,
@@ -144,10 +170,7 @@ private fun ReadyContent(
     onDismissExport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Seek requests from the hold list; the player reacts to every new value.
-    val seekTo = remember(state.videoUri) { mutableLongStateOf(-1L) }
-    val context = LocalContext.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
     val lang = catalogLanguage()
     val behind = stringResource(R.string.overlay_behind)
     val rep = stringResource(R.string.overlay_rep)
@@ -162,36 +185,32 @@ private fun ReadyContent(
             repLabel = rep,
         )
     }
-    // One layout for both orientations: video and details side by side when the screen is wider
-    // than tall, stacked otherwise. Both halves get equal space, the video keeps its aspect ratio.
-    BoxWithConstraints(modifier.fillMaxSize().padding(8.dp)) {
-        val wide = maxWidth > maxHeight
-        val player = @Composable { m: Modifier ->
-            PoseVideoPlayer(
-                uri = state.videoUri,
-                scene = scene,
-                seekToMs = seekTo.longValue,
-                modifier = m,
-                features = state.analysis.features,
-                holds = state.analysis.holds,
-            )
-        }
-        val details = @Composable { m: Modifier ->
-            Column(m) {
+    val position = rememberPlayerPosition(player)
+    val onSeek: (Long) -> Unit = { player.seekTo(it) }
+    // Saved: full screen is restored after a rotation (the activity is recreated).
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
+    if (fullscreen) FullscreenPoseVideo(player, scene, { position.value }, onExit = { fullscreen = false })
+
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // Portrait: the video takes about half of the page; landscape: most of the height. Scroll for the rest.
+        val videoHeight = if (maxWidth > maxHeight) maxHeight * 0.85f else maxHeight * 0.55f
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
+            // ListItems (section headers, holds) bring their own 16 dp inset; everything else gets the same.
+            val inset = Modifier.padding(horizontal = 16.dp)
+            if (fullscreen) {
+                // The video plays in the full-screen window; one surface at a time.
+                Box(Modifier.fillMaxWidth().height(videoHeight))
+            } else {
+                PoseVideo(player, scene, { position.value }, fullscreen = false, onToggleFullscreen = { fullscreen = true }, modifier = inset.fillMaxWidth().height(videoHeight))
+            }
+            PlayerControls(player, inset.fillMaxWidth())
+            if (state.analysis.features.isNotEmpty()) {
+                AngleChart(state.analysis.features, state.analysis.holds, { position.value }, onSeek = onSeek, modifier = inset.fillMaxWidth())
+            }
+            Column(inset.padding(top = 8.dp)) {
                 ExportBar(export, onExport = { onExportVideo(scene, it) }, onCancelExport, onDismissExport)
-                AnalysisDetails(state, onSeek = { seekTo.longValue = it }, onPickVideo, onExportPose, onSelectRepSpec, onReanalyze, Modifier.weight(1f).fillMaxWidth())
             }
-        }
-        if (wide) {
-            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                player(Modifier.weight(1f).fillMaxHeight())
-                details(Modifier.weight(1f).fillMaxHeight())
-            }
-        } else {
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                player(Modifier.weight(1.6f).fillMaxWidth())
-                details(Modifier.weight(1f).fillMaxWidth())
-            }
+            AnalysisDetails(state, onSeek, onPickVideo, onExportPose, onSelectRepSpec, onReanalyze, inset)
         }
     }
 }
@@ -204,54 +223,54 @@ private fun AnalysisDetails(
     onExportPose: () -> Unit,
     onSelectRepSpec: (String?) -> Unit,
     onReanalyze: () -> Unit,
-    modifier: Modifier = Modifier,
+    inset: Modifier,
 ) {
     val analysis = state.analysis
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(
+        pluralStringResource(
+            R.plurals.review_summary,
+            analysis.raw.frames.size,
+            analysis.raw.frames.size,
+            analysis.raw.fps,
+            analysis.detectionRate * 100,
+            state.elapsedMs / 1000f,
+        ),
+        style = MaterialTheme.typography.bodyMedium,
+        modifier = inset.padding(top = 8.dp),
+    )
+    SectionHeader(stringResource(R.string.technique_title))
+    Column(inset) {
+        RepSpecChooser(state, onSelectRepSpec)
+        FpsHint(state, onReanalyze)
+    }
+    Column(inset.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        state.technique.forEach { TechniqueCard(it, state, onSeek) }
+        if (state.technique.isEmpty()) Text(stringResource(R.string.technique_none), style = MaterialTheme.typography.bodyMedium)
+    }
+    SectionHeader(stringResource(R.string.review_holds_title, analysis.holds.size), Modifier.padding(top = 8.dp))
+    analysis.holds.forEachIndexed { i, hold ->
+        HoldRow(i + 1, hold, onClick = { onSeek(hold.startMs) })
+        HorizontalDivider()
+    }
+    state.exportedPath?.let {
         Text(
-            pluralStringResource(
-                R.plurals.review_summary,
-                analysis.raw.frames.size,
-                analysis.raw.frames.size,
-                analysis.raw.fps,
-                analysis.detectionRate * 100,
-                state.elapsedMs / 1000f,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
+            stringResource(R.string.review_exported, File(it).name),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = inset.padding(top = 8.dp),
         )
-        LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            item {
-                Text(stringResource(R.string.technique_title), style = MaterialTheme.typography.titleMedium)
-                RepSpecChooser(state, onSelectRepSpec)
-                FpsHint(state, onReanalyze)
-            }
-            items(state.technique, key = { it.spec.exercise }) { TechniqueCard(it, state, onSeek) }
-            if (state.technique.isEmpty()) item { Text(stringResource(R.string.technique_none), style = MaterialTheme.typography.bodySmall) }
-            item { Text(stringResource(R.string.review_holds_title, analysis.holds.size), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp)) }
-            itemsIndexed(analysis.holds) { i, hold ->
-                HoldRow(i + 1, hold, onClick = { onSeek(hold.startMs) })
-                HorizontalDivider()
-            }
+    }
+    Row(inset.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        OutlinedButton(onClick = onPickVideo, modifier = Modifier.weight(1f)) {
+            Text(stringResource(R.string.review_pick_other), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        state.exportedPath?.let {
-            Text(
-                stringResource(R.string.review_exported, File(it).name),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = onPickVideo, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.review_pick_other), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            // Developer action in a menu: its label is long in some languages and needs no button of its own.
-            var menu by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.menu_more)) }
-                DropdownMenu(menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.review_export_pose)) }, onClick = { menu = false; onExportPose() })
-                }
+        // Developer action in a menu: its label is long in some languages and needs no button of its own.
+        var menu by remember { mutableStateOf(false) }
+        Box {
+            IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.menu_more)) }
+            DropdownMenu(menu, onDismissRequest = { menu = false }) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.review_export_pose)) }, onClick = { menu = false; onExportPose() })
             }
         }
     }
@@ -264,23 +283,24 @@ private fun HoldRow(number: Int, hold: Hold, onClick: () -> Unit, modifier: Modi
         Side.RIGHT -> stringResource(R.string.side_right)
         null -> stringResource(R.string.side_both)
     }
-    val locale = io.github.iampopovich.myoframe.ui.components.appLocale()
+    val locale = appLocale()
     val sec = stringResource(R.string.unit_s_short)
-    Column(modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)) {
-        Text(
-            "$number. ${formatTime(hold.startMs)}-${formatTime(hold.endMs)} · %.1f %s · %s".format(locale, hold.durationMs / 1000f, sec, side),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            stringResource(
-                R.string.review_hold_angles,
-                hold.mean(Angle.LEFT_KNEE).fmt(), hold.mean(Angle.RIGHT_KNEE).fmt(),
-                hold.mean(Angle.LEFT_HIP).fmt(), hold.mean(Angle.RIGHT_HIP).fmt(),
-                hold.mean(Angle.TORSO_LEAN).fmt(),
-            ),
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
+    ListItem(
+        headlineContent = {
+            Text("$number. ${formatTime(hold.startMs)}-${formatTime(hold.endMs)} · %.1f %s · %s".format(locale, hold.durationMs / 1000f, sec, side))
+        },
+        supportingContent = {
+            Text(
+                stringResource(
+                    R.string.review_hold_angles,
+                    hold.mean(Angle.LEFT_KNEE).fmt(), hold.mean(Angle.RIGHT_KNEE).fmt(),
+                    hold.mean(Angle.LEFT_HIP).fmt(), hold.mean(Angle.RIGHT_HIP).fmt(),
+                    hold.mean(Angle.TORSO_LEAN).fmt(),
+                ),
+            )
+        },
+        modifier = modifier.clickable(onClick = onClick),
+    )
 }
 
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)

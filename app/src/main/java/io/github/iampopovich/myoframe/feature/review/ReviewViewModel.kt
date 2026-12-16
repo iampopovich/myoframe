@@ -1,6 +1,10 @@
 package io.github.iampopovich.myoframe.feature.review
 
+import android.content.Context
 import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
+import dagger.hilt.android.qualifiers.ApplicationContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -40,6 +44,7 @@ sealed interface ReviewUiState {
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @HiltViewModel
 class ReviewViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val session: ReviewSession,
     private val incoming: IncomingVideos,
     private val exporter: OverlayExporter,
@@ -64,6 +69,35 @@ class ReviewViewModel @Inject constructor(
     }
 
     fun onVideoPicked(uri: Uri) = session.analyze(uri)
+
+    /**
+     * The video player lives here, not in composition: it keeps the playback position, speed and
+     * play/pause across rotation (the activity is recreated, the entry ViewModel is not) and across
+     * entering/leaving full screen, where the video moves into another window. Released with the screen.
+     */
+    private var player: ExoPlayer? = null
+    private var playerUri: Uri? = null
+
+    fun player(uri: Uri): ExoPlayer {
+        val p = player ?: ExoPlayer.Builder(context).build().also {
+            it.repeatMode = ExoPlayer.REPEAT_MODE_ALL
+            player = it
+        }
+        if (playerUri != uri) {
+            playerUri = uri
+            p.setMediaItem(MediaItem.fromUri(uri))
+            p.prepare()
+        }
+        return p
+    }
+
+    override fun onCleared() {
+        player?.release()
+        player = null
+    }
+
+    /** Not on screen (analysis running, app in the background): the video must not play unseen. */
+    fun pausePlayer() { player?.pause() }
 
     fun exportPose() = session.exportPose()
 
