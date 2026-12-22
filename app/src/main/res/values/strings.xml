@@ -310,10 +310,11 @@
     <!-- Assistant tab (all AI features; prompts are internal and never shown) -->
     <string name="as_settings">Assistant connection</string>
     <string name="as_intro_title">Your AI assistant</string>
-    <string name="as_intro_text">Connect an AI provider with your own key (OpenRouter, OpenAI, Anthropic, Google, DeepSeek, Mistral, Ollama or your own server). Then one tap sends your records to it and you get an analysis of your training, recovery, mood and sleep, and you can chat with it. The app itself draws no conclusions.</string>
+    <string name="as_intro_text">Connect an AI provider with your own key (OpenRouter, OpenAI, Anthropic, Google, DeepSeek, Mistral, Ollama or your own server) or download a model that works on the phone without internet. Then one tap gives it your records and you get an analysis of your training, recovery, mood and sleep, and you can chat with it. The app itself draws no conclusions.</string>
     <string name="as_connect">Connect</string>
     <string name="as_period">Period</string>
     <string name="as_analysis_hint">Your records for the period go to %1$s (model %2$s); the answer appears here and is saved to the history.</string>
+    <string name="as_analysis_hint_local">Your records for the period stay on this phone: %1$s answers. It is slower and less accurate than a cloud model. The answer appears here and is saved to the history.</string>
     <string name="as_analysis">Analysis from the assistant</string>
     <string name="as_running">The assistant is analysing…</string>
     <string name="as_stop">Stop</string>

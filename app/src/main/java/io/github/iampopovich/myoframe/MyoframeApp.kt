@@ -25,6 +25,8 @@ class MyoframeApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         CrashLog.install(this)
+        // The speed test of a local model runs in its own process and needs the memory.
+        if (getProcessName() != packageName) return
         // Parse the catalog and build the search index in the background right away:
         // by the time the user opens the library it is ready.
         appScope.launch {

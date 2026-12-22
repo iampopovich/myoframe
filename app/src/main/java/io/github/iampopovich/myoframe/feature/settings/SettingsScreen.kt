@@ -113,7 +113,7 @@ fun SettingsRoute(
             // Item order must match SECTION_INDEX.
             item(key = SettingsKey.ASSISTANT) { SectionHeader(stringResource(R.string.settings_assistant)) }
             item {
-                val summary = connection?.takeIf { it.model.isNotBlank() }?.let { "${aiProviderTitle(it.provider)} · ${it.model}" }
+                val summary = connection?.let { "${aiProviderTitle(it)} · ${it.model}" }
                     ?: stringResource(R.string.settings_not_connected)
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.as_settings)) },

@@ -121,4 +121,12 @@ class AssistantMemoryPromptsTest {
         assertTrue(none.days == 0 && none.trimmed)
         assertFalse(none.text.contains("=== DATA"))
     }
+
+    @Test
+    fun `a model on the phone gets a smaller request, a cloud model the usual one`() {
+        assertEquals(PromptBudget.MAX_TOKENS, PromptBudget.maxTokens(null))
+        assertEquals(AssistantPrompts.CHAT_RECORDS_TOKENS, PromptBudget.recordTokens(null))
+        assertEquals(2_048, PromptBudget.maxTokens(4_096))
+        assertEquals(1_024, PromptBudget.recordTokens(4_096))
+    }
 }

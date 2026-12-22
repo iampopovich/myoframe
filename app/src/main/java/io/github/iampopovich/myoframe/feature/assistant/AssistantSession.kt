@@ -67,6 +67,9 @@ class AssistantData @Inject constructor(
         return { id -> names[id] ?: id }
     }
 
+    /** The whole context of the model in use when it is small, null = plenty. */
+    private suspend fun contextTokens(): Int? = kit.engine.limits().contextTokens
+
     suspend fun records(range: DayRange, zone: ZoneId = ZoneId.systemDefault()) = repo.between(range.from, range.to, zone)
 
     /** Records for a chat question: the last 30 days, or fewer when they do not fit. */
@@ -74,8 +77,9 @@ class AssistantData @Inject constructor(
         val texts = texts()
         val today = LocalDate.now()
         val names = exerciseNames()
+        val contextTokens = contextTokens()
         return withContext(Dispatchers.Default) {
-            AssistantPrompts.chatRecords(texts) { days ->
+            AssistantPrompts.chatRecords(texts, PromptBudget.recordTokens(contextTokens)) { days ->
                 AssistantPrompts.chatDataBlock(texts, days, today, records(AnalysisPeriod.Days(days).range(today)), names)
             }
         }
@@ -100,20 +104,22 @@ class AssistantData @Inject constructor(
         val ctx = context().copy(reports = repo.latestReports(AssistantPrompts.PREVIOUS_REPORTS))
         val texts = texts()
         val names = exerciseNames()
+        val budget = PromptBudget.maxTokens(contextTokens())
         return withContext(Dispatchers.Default) {
             val records = records(range)
             val coverage = Coverage.of(range, earliest, !records.isEmpty())
-            Prepared(AssistantPrompts.analysis(texts, period, range, records, names, ctx = ctx), coverage, period, range)
+            Prepared(AssistantPrompts.analysis(texts, period, range, records, names, ctx = ctx, budgetTokens = budget), coverage, period, range, budget)
         }
     }
 
-    data class Prepared(val request: AssistantPrompts.Request, val coverage: Coverage, val period: AnalysisPeriod, val range: DayRange) {
+    data class Prepared(val request: AssistantPrompts.Request, val coverage: Coverage, val period: AnalysisPeriod, val range: DayRange, val maxTokens: Int) {
         val tokens: Int get() = TokenEstimate.of(request.fullText)
+        val fits: Boolean get() = tokens <= maxTokens
     }
 }
 
-/** The request is larger than [PromptBudget.MAX_TOKENS]: send the shorter [fit] (same unit) instead, or cancel. */
-data class TooLarge(val period: AnalysisPeriod, val tokens: Int, val fit: AnalysisPeriod?)
+/** The request is larger than [max] ([PromptBudget.maxTokens]): send the shorter [fit] (same unit) instead, or cancel. */
+data class TooLarge(val period: AnalysisPeriod, val tokens: Int, val max: Int, val fit: AnalysisPeriod?)
 
 data class AnalysisState(
     val period: AnalysisPeriod = AnalysisPeriod.Days(30),
@@ -139,7 +145,7 @@ data class AnalysisState(
  * switches. The request is built internally and never shown; the finished answer is saved as an LlmReport
  * together with the request. Stop cancels the call; a stopped analysis is not saved or restarted.
  * A period without records, or one the records do not fully cover (they start after its first day), sends
- * nothing ("not enough data"); a request above [PromptBudget.MAX_TOKENS] asks first.
+ * nothing ("not enough data"); a request above [PromptBudget.maxTokens] asks first.
  */
 @Singleton
 class AssistantSession @Inject constructor(
@@ -181,7 +187,7 @@ class AssistantSession @Inject constructor(
                 }
                 Coverage.Ok -> Unit
             }
-            if (!kit.chatPrefs.hasConsent(provider.key)) {
+            if (!provider.onDevice && !kit.chatPrefs.hasConsent(provider.key)) {
                 _state.update { it.copy(consent = provider) }
                 return@launch
             }
@@ -204,16 +210,16 @@ class AssistantSession @Inject constructor(
     private suspend fun checkSize(provider: ProviderInfo) {
         val period = _state.value.period
         val prepared = data.analysis(period)
-        if (prepared.tokens <= PromptBudget.MAX_TOKENS) {
+        if (prepared.fits) {
             run(provider, period)
             return
         }
         // A shorter period of the SAME unit: fewer days for a day period, fewer months for a month period.
         val fit: AnalysisPeriod? = when (period) {
-            is AnalysisPeriod.Days -> PromptBudget.fitDays(period.days) { d -> data.analysis(AnalysisPeriod.Days(d)).tokens }?.let { AnalysisPeriod.Days(it) }
-            is AnalysisPeriod.Months -> period.shorter().firstOrNull { data.analysis(it).tokens <= PromptBudget.MAX_TOKENS }
+            is AnalysisPeriod.Days -> PromptBudget.fitDays(period.days, prepared.maxTokens) { d -> data.analysis(AnalysisPeriod.Days(d)).tokens }?.let { AnalysisPeriod.Days(it) }
+            is AnalysisPeriod.Months -> period.shorter().firstOrNull { data.analysis(it).fits }
         }
-        _state.update { it.copy(tooLarge = TooLarge(period, prepared.tokens, fit), empty = false, notEnoughSince = null, error = null, text = "", savedId = null, stopped = false) }
+        _state.update { it.copy(tooLarge = TooLarge(period, prepared.tokens, prepared.maxTokens, fit), empty = false, notEnoughSince = null, error = null, text = "", savedId = null, stopped = false) }
     }
 
     /** "Send the last N days / months instead" of the size warning. */
@@ -266,7 +272,11 @@ class AssistantSession @Inject constructor(
 
     /** "OpenRouter · openai/gpt-4.1-mini": what the history shows for a report. */
     private fun providerLabel(p: ProviderInfo): String {
-        val title = if (p.key == LlmProviderKind.OTHER.name) context.getString(io.github.iampopovich.aikit.R.string.aikit_provider_other) else p.title
+        val title = when {
+            p.onDevice -> context.getString(io.github.iampopovich.aikit.R.string.aikit_local_provider)
+            p.key == LlmProviderKind.OTHER.name -> context.getString(io.github.iampopovich.aikit.R.string.aikit_provider_other)
+            else -> p.title
+        }
         return "$title · ${p.model}"
     }
 }

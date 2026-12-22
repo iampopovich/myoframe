@@ -22,7 +22,6 @@ import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.School
-import io.github.iampopovich.myoframe.wellbeing.PromptBudget
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
@@ -65,7 +64,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.iampopovich.aikit.agent.Agent
 import io.github.iampopovich.aikit.core.AiKit
-import io.github.iampopovich.aikit.core.LlmSettings
+import io.github.iampopovich.aikit.core.ProviderInfo
 import io.github.iampopovich.aikit.ui.AiChatController
 import io.github.iampopovich.aikit.ui.AiChatScreen
 import io.github.iampopovich.aikit.ui.AiConsentDialog
@@ -87,11 +86,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Settings of the connection: null until loaded, then Configured(settings) or NotConfigured. */
+/** What answers: a connected provider or a model on the phone. */
 sealed interface Connection {
     data object Loading : Connection
     data object NotConfigured : Connection
-    data class Configured(val settings: LlmSettings) : Connection
+    data class Configured(val provider: ProviderInfo) : Connection
 }
 
 @HiltViewModel
@@ -102,8 +101,8 @@ class AssistantViewModel @Inject constructor(
     val agent: Agent,
     private val repo: WellbeingRepository,
 ) : ViewModel() {
-    val connection: StateFlow<Connection> = kit.settings.settings
-        .map { s -> if (s != null && s.model.isNotBlank()) Connection.Configured(s) else Connection.NotConfigured }
+    val connection: StateFlow<Connection> = kit.connection
+        .map { p -> if (p != null) Connection.Configured(p) else Connection.NotConfigured }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Connection.Loading)
 
     val reports: StateFlow<List<LlmReportEntity>> = repo.reports.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -156,7 +155,7 @@ fun AssistantRoute(
         when (val c = connection) {
             Connection.Loading -> Unit
             Connection.NotConfigured -> item { IntroCard(onSettings) }
-            is Connection.Configured -> item { AnalysisCard(c.settings, state, session, onSettings, onOpenReport) }
+            is Connection.Configured -> item { AnalysisCard(c.provider, state, session, onSettings, onOpenReport) }
         }
         item {
             ListItem(
@@ -256,12 +255,12 @@ private fun periodLabel(p: AnalysisPeriod): String = when (p) {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AnalysisCard(settings: LlmSettings, state: AnalysisState, session: AssistantSession, onSettings: () -> Unit, onOpenReport: (Long) -> Unit) {
+private fun AnalysisCard(provider: ProviderInfo, state: AnalysisState, session: AssistantSession, onSettings: () -> Unit, onOpenReport: (Long) -> Unit) {
     val itemColors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
     Card(Modifier.fillMaxWidth().padding(16.dp)) {
         ListItem(
             headlineContent = { Text(stringResource(R.string.as_analysis), style = MaterialTheme.typography.titleMedium) },
-            supportingContent = { Text(stringResource(R.string.as_analysis_hint, aiProviderTitle(settings.provider), settings.model)) },
+            supportingContent = { Text(if (provider.onDevice) stringResource(R.string.as_analysis_hint_local, provider.model) else stringResource(R.string.as_analysis_hint, aiProviderTitle(provider), provider.model)) },
             leadingContent = { Icon(Icons.Outlined.AutoAwesome, contentDescription = null) },
             colors = itemColors,
         )
@@ -345,7 +344,7 @@ private fun TooLargeDialog(large: TooLarge, onShorter: () -> Unit, onCancel: () 
         title = { Text(stringResource(R.string.as_too_large_title)) },
         text = {
             Text(
-                stringResource(R.string.as_too_large_text, "%,d".format(locale, large.tokens), "%,d".format(locale, PromptBudget.MAX_TOKENS)) +
+                stringResource(R.string.as_too_large_text, "%,d".format(locale, large.tokens), "%,d".format(locale, large.max)) +
                     if (large.fit == null) "\n\n" + stringResource(R.string.as_too_large_none) else "",
             )
         },

@@ -12,7 +12,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.iampopovich.aikit.core.AiKit
-import io.github.iampopovich.aikit.core.LlmSettings
+import io.github.iampopovich.aikit.core.ProviderInfo
 import io.github.iampopovich.myoframe.crash.CrashLog
 import io.github.iampopovich.myoframe.settings.AppSettings
 import io.github.iampopovich.myoframe.settings.DataExport
@@ -34,7 +34,7 @@ class SettingsViewModel @Inject constructor(
     private val settings: AppSettings,
     private val dataExport: DataExport,
 ) : ViewModel() {
-    val connection: StateFlow<LlmSettings?> = kit.settings.settings
+    val connection: StateFlow<ProviderInfo?> = kit.connection
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val wellbeingInExport: StateFlow<Boolean> = settings.wellbeingInExport
 

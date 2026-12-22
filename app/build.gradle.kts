@@ -49,6 +49,8 @@ android {
         }
     }
     packaging {
+        // Models run on the phone only on arm64: the emulator copies of the engine (~29 MB) are left out.
+        jniLibs.excludes += setOf("lib/x86_64/libLiteRt.so", "lib/x86_64/libLiteRtClGlAccelerator.so", "lib/x86_64/liblitertlm_jni.so")
         resources {
             // Desktop-only natives and GraalVM metadata pulled in by Koog's dependencies (jansi via
             // logging, native-image configs): never loaded on Android.
@@ -117,7 +119,7 @@ dependencies {
     ksp(libs.hilt.compiler)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(project(":pose:analysis"))
-    // AI: provider connection, streaming gateway, settings and chat UI (adapted from ECULense).
+    // The assistant: cloud providers and models on the phone, chat, experts, memory, settings.
     implementation("io.github.iampopovich:aikit")
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)

@@ -307,10 +307,11 @@
     <!-- Assistant tab (all AI features; prompts are internal and never shown) -->
     <string name="as_settings">Подключение ассистента</string>
     <string name="as_intro_title">Твой ИИ-ассистент</string>
-    <string name="as_intro_text">Подключи ИИ-провайдера своим ключом (OpenRouter, OpenAI, Anthropic, Google, DeepSeek, Mistral, Ollama или свой сервер). Потом одно нажатие отправляет ему твои записи, и ты получаешь разбор тренировок, восстановления, настроения и сна, а ещё можешь с ним переписываться. Само приложение выводов не делает.</string>
+    <string name="as_intro_text">Подключи ИИ-провайдера своим ключом (OpenRouter, OpenAI, Anthropic, Google, DeepSeek, Mistral, Ollama или свой сервер) или скачай модель, которая работает на телефоне без интернета. Потом одно нажатие передаёт твои записи, и ты получаешь разбор тренировок, восстановления, настроения и сна, а ещё можешь с ним переписываться. Само приложение выводов не делает.</string>
     <string name="as_connect">Подключить</string>
     <string name="as_period">Период</string>
     <string name="as_analysis_hint">Твои записи за период уйдут в %1$s (модель %2$s); ответ появится здесь и сохранится в истории.</string>
+    <string name="as_analysis_hint_local">Твои записи за период остаются на телефоне, отвечает %1$s. Она медленнее и ошибается чаще облачной модели. Ответ появится здесь и сохранится в истории.</string>
     <string name="as_analysis">Аналитика от ассистента</string>
     <string name="as_running">Ассистент анализирует…</string>
     <string name="as_stop">Остановить</string>
