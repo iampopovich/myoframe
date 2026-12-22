@@ -26,9 +26,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.iampopovich.aikit.agent.Agent
 import io.github.iampopovich.aikit.core.AiKit
-import io.github.iampopovich.aikit.memory.MemoryUpdater
+import io.github.iampopovich.aikit.ui.AiArtifactsScreen
 import io.github.iampopovich.aikit.ui.AiMemoryScreen
+import io.github.iampopovich.aikit.ui.AiSkillsScreen
+import io.github.iampopovich.aikit.ui.agentMemorySections
 import io.github.iampopovich.myoframe.R
 import io.github.iampopovich.myoframe.feature.wellbeing.BackHeader
 import io.github.iampopovich.myoframe.wellbeing.data.AthleteProfileEntity
@@ -96,10 +99,16 @@ private fun Field(value: String, onChange: (String) -> Unit, label: Int, hint: I
 }
 
 @HiltViewModel
-class MemoryViewModel @Inject constructor(val kit: AiKit, val updater: MemoryUpdater) : ViewModel()
+class LearnedViewModel @Inject constructor(val kit: AiKit, val agent: Agent) : ViewModel()
 
-/** aikit's "What the assistant remembers" screen. */
+/** "What the assistant remembers": about the user, its working notes and the notes of each expert. */
 @Composable
-fun MemoryRoute(onBack: () -> Unit, viewModel: MemoryViewModel = hiltViewModel()) {
-    AiMemoryScreen(kit = viewModel.kit, onBack = onBack, updater = viewModel.updater, intro = stringResource(R.string.memory_intro))
+fun MemoryRoute(onBack: () -> Unit, viewModel: LearnedViewModel = hiltViewModel()) {
+    AiMemoryScreen(kit = viewModel.kit, onBack = onBack, intro = stringResource(R.string.memory_intro), sections = agentMemorySections(viewModel.agent))
 }
+
+@Composable
+fun SkillsRoute(onBack: () -> Unit, viewModel: LearnedViewModel = hiltViewModel()) = AiSkillsScreen(viewModel.kit, onBack)
+
+@Composable
+fun ArtifactsRoute(onBack: () -> Unit, viewModel: LearnedViewModel = hiltViewModel()) = AiArtifactsScreen(viewModel.kit, onBack)

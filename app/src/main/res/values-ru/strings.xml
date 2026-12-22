@@ -473,8 +473,8 @@
     <string name="profile_equipment_hint">например, дома: турник, гантели до 20 кг</string>
     <string name="profile_notes">Что-то ещё</string>
     <string name="memory_entry_hint">Заметки, которые ассистент ведёт между ответами</string>
-    <string name="memory_intro">Ассистент пишет эти заметки после каждого анализа и ответа в чате (цели, травмы, как ты переносишь нагрузку, советы и помогли ли они). Хранятся на этом устройстве; уходят только провайдеру, которому ты разрешил получать твои данные.</string>
-    <string name="as_consent_profile">твой профиль спортсмена и заметки ассистента о тебе</string>
+    <string name="memory_intro">Ассистент сам пишет эти заметки по ходу разговора и после каждого анализа; у каждого эксперта есть и свои. Любую можно исправить или удалить. Хранятся на этом устройстве; уходят только провайдеру, которому ты разрешил получать твои данные.</string>
+    <string name="as_consent_profile">твой профиль спортсмена, заметки ассистента о тебе, сохранённые результаты и прошлые диалоги</string>
     <!-- v0.19.0 -->
     <string name="player_fullscreen">Во весь экран</string>
     <string name="player_fullscreen_exit">Выйти из полноэкранного режима</string>
@@ -484,4 +484,10 @@
     <string name="weight_empty_period">За этот период записей нет</string>
     <string name="weight_entries">Записи</string>
     <string name="weight_chart_desc">Записи веса тела по датам, кг</string>
+    <string name="expert_trauma">Травматолог</string>
+    <string name="expert_rehab">Реабилитолог</string>
+    <string name="expert_psychology">Спортивный психолог</string>
+    <string name="as_tool_exercises">Каталог упражнений</string>
+    <string name="as_skills_hint">Способы решать задачи, найденные вместе с тобой</string>
+    <string name="as_artifacts_hint">Планы и отчёты из чата</string>
 </resources>

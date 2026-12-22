@@ -83,6 +83,14 @@ data object ProfileKey : NavKey
 @Serializable
 data object MemoryKey : NavKey
 
+/** Skills the assistant learned. */
+@Serializable
+data object SkillsKey : NavKey
+
+/** Plans and reports the assistant saved. */
+@Serializable
+data object ArtifactsKey : NavKey
+
 /** App settings; [section] scrolls to one section (contextual deep link, e.g. the Assistant gear). */
 @Serializable
 data class SettingsKey(val section: String? = null) : NavKey {

@@ -19,7 +19,9 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Psychology
+import androidx.compose.material.icons.outlined.School
 import io.github.iampopovich.myoframe.wellbeing.PromptBudget
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +63,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.iampopovich.aikit.agent.Agent
 import io.github.iampopovich.aikit.core.AiKit
 import io.github.iampopovich.aikit.core.LlmSettings
 import io.github.iampopovich.aikit.ui.AiChatController
@@ -69,6 +72,7 @@ import io.github.iampopovich.aikit.ui.AiConsentDialog
 import io.github.iampopovich.aikit.ui.AiMarkdown
 import io.github.iampopovich.aikit.ui.AiSettingsScreen
 import io.github.iampopovich.aikit.ui.ChatContextOptions
+import io.github.iampopovich.aikit.ui.agentToolLabels
 import io.github.iampopovich.aikit.ui.aiErrorMessage
 import io.github.iampopovich.aikit.ui.aiProviderTitle
 import io.github.iampopovich.myoframe.R
@@ -95,6 +99,7 @@ class AssistantViewModel @Inject constructor(
     val kit: AiKit,
     val session: AssistantSession,
     val chat: AiChatController,
+    val agent: Agent,
     private val repo: WellbeingRepository,
 ) : ViewModel() {
     val connection: StateFlow<Connection> = kit.settings.settings
@@ -132,6 +137,8 @@ fun AssistantRoute(
     modifier: Modifier = Modifier,
     onProfile: () -> Unit = {},
     onMemory: () -> Unit = {},
+    onSkills: () -> Unit = {},
+    onArtifacts: () -> Unit = {},
     viewModel: AssistantViewModel = hiltViewModel(),
 ) {
     val connection by viewModel.connection.collectAsStateWithLifecycle()
@@ -175,6 +182,24 @@ fun AssistantRoute(
                 leadingContent = { Icon(Icons.Outlined.Psychology, contentDescription = null) },
                 trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
                 modifier = Modifier.clickable(onClick = onMemory),
+            )
+        }
+        item {
+            ListItem(
+                headlineContent = { Text(stringResource(io.github.iampopovich.aikit.R.string.aikit_skills_title)) },
+                supportingContent = { Text(stringResource(R.string.as_skills_hint)) },
+                leadingContent = { Icon(Icons.Outlined.School, contentDescription = null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onSkills),
+            )
+        }
+        item {
+            ListItem(
+                headlineContent = { Text(stringResource(io.github.iampopovich.aikit.R.string.aikit_artifacts_title)) },
+                supportingContent = { Text(stringResource(R.string.as_artifacts_hint)) },
+                leadingContent = { Icon(Icons.Outlined.Checklist, contentDescription = null) },
+                trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null) },
+                modifier = Modifier.clickable(onClick = onArtifacts),
             )
         }
         item { HorizontalDivider() }
@@ -382,6 +407,7 @@ fun AssistantSettingsRoute(onBack: () -> Unit, viewModel: AssistantViewModel = h
 
 @Composable
 fun AssistantChatRoute(onBack: () -> Unit, onSettings: () -> Unit, viewModel: AssistantViewModel = hiltViewModel()) {
+    val catalog = stringResource(R.string.as_tool_exercises)
     AiChatScreen(
         controller = viewModel.chat,
         onOpenSettings = onSettings,
@@ -391,5 +417,6 @@ fun AssistantChatRoute(onBack: () -> Unit, onSettings: () -> Unit, viewModel: As
             consentItems = consentItems(),
             hintWithData = stringResource(R.string.as_chat_hint_data),
         ),
+        toolLabel = agentToolLabels(viewModel.agent) { if (it == FIND_EXERCISES) catalog else it },
     )
 }

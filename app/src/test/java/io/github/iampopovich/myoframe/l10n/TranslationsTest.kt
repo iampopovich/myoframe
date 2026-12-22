@@ -5,12 +5,12 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Every shipped language has every string of values/ with the same format placeholders (app and :aikit).
+ * Every shipped language has every string of values/ with the same format placeholders (app and android-ai-kit).
  * Lint's MissingTranslation (an error here) catches missing keys too; this test also checks placeholders
  * and the Russian plural forms, and runs with the unit tests.
  */
 class TranslationsTest {
-    private val modules = listOf(File("src/main/res"), File("../aikit/src/main/res"))
+    private val modules = listOf(File("src/main/res"), File("../../android-ai-kit/aikit/src/main/res"))
     private val languages = listOf("values-ru")
     private val pluralForms = mapOf("values-ru" to setOf("one", "few", "many", "other"))
 

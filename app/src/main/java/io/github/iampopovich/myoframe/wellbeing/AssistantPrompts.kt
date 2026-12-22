@@ -1,8 +1,8 @@
 package io.github.iampopovich.myoframe.wellbeing
 
+import io.github.iampopovich.aikit.core.TokenEstimate
 import io.github.iampopovich.aikit.memory.ContextAssembler
 import io.github.iampopovich.aikit.memory.ContextSection
-import io.github.iampopovich.aikit.memory.MemoryUpdateTexts
 import io.github.iampopovich.myoframe.wellbeing.data.AthleteProfileEntity
 import io.github.iampopovich.myoframe.wellbeing.data.LlmReportEntity
 import io.github.iampopovich.myoframe.wellbeing.data.PromptData
@@ -39,6 +39,9 @@ data class AssistantContext(
 object AssistantPrompts {
     /** Period of records the chat gets with "use my data". */
     const val CHAT_DATA_DAYS = 30
+
+    /** The rest of [PromptBudget.MAX_TOKENS] is for instructions, profile, notes and the dialog. */
+    const val CHAT_RECORDS_TOKENS = 38_000
 
     /** Previous analyses attached to a new one. */
     const val PREVIOUS_REPORTS = 3
@@ -96,50 +99,24 @@ object AssistantPrompts {
     }
 
     /**
-     * Chat system prompt; [dataBlock] = the user's records when "use my data" is on. Profile and memory go
-     * only together with the data (the same consent). [trimmedDays] = the records were cut to the last N days
-     * (fewer than [CHAT_DATA_DAYS]) to fit the request: the prompt says so.
+     * Records for a chat question: the last [CHAT_DATA_DAYS] days when they fit [budgetTokens], else the longest
+     * last-N-days period that fits (said in the text), else none. [block] renders the last N days.
      */
-    fun chatSystem(
-        texts: PromptTexts,
-        dataBlock: String?,
-        ctx: AssistantContext = AssistantContext(),
-        zone: ZoneId = ZoneId.systemDefault(),
-        budgetTokens: Int = PromptBudget.MAX_TOKENS,
-        trimmedDays: Int? = null,
-    ): String = buildString {
-        appendLine(texts[PromptKey.ANSWER_LANGUAGE])
-        append(texts[PromptKey.CHAT_ROLE])
-        if (dataBlock != null) {
-            appendLine()
-            appendLine()
+    suspend fun chatRecords(texts: PromptTexts, budgetTokens: Int = CHAT_RECORDS_TOKENS, block: suspend (days: Int) -> String): ChatRecords {
+        suspend fun text(days: Int) = buildString {
             appendLine(texts[PromptKey.CHAT_DATA_INTRO])
-            trimmedDays?.let { appendLine(texts.format(PromptKey.CHAT_DATA_TRIMMED, it, CHAT_DATA_DAYS)) }
-            append(ContextAssembler(budgetTokens).assemble(toString(), sections(texts, ctx, dataBlock, zone)).context)
+            if (days < CHAT_DATA_DAYS) appendLine(texts.format(PromptKey.CHAT_DATA_TRIMMED, days, CHAT_DATA_DAYS))
+            append(block(days))
         }
-    }
-
-    /**
-     * The chat system prompt with data: the last [CHAT_DATA_DAYS] days when they fit [budgetTokens], else the
-     * longest last-N-days period that fits ([ChatPlan.days] < [CHAT_DATA_DAYS], said in the prompt), else no
-     * records at all ([ChatPlan.days] = 0). [block] renders the data block of the last N days.
-     */
-    suspend fun chatPlan(
-        texts: PromptTexts,
-        ctx: AssistantContext,
-        budgetTokens: Int = PromptBudget.MAX_TOKENS,
-        block: suspend (days: Int) -> String,
-    ): ChatPlan {
-        fun size(b: String) = io.github.iampopovich.aikit.core.TokenEstimate.of(chatSystem(texts, b, ctx, budgetTokens = budgetTokens))
-        val full = block(CHAT_DATA_DAYS)
-        if (size(full) <= budgetTokens) return ChatPlan(chatSystem(texts, full, ctx, budgetTokens = budgetTokens), CHAT_DATA_DAYS)
-        val fit = PromptBudget.fitDays(CHAT_DATA_DAYS, budgetTokens) { d -> size(block(d)) }
-            ?: return ChatPlan(chatSystem(texts, "", ctx, budgetTokens = budgetTokens), 0)
-        return ChatPlan(chatSystem(texts, block(fit), ctx, budgetTokens = budgetTokens, trimmedDays = fit), fit)
+        val full = text(CHAT_DATA_DAYS)
+        if (TokenEstimate.of(full) <= budgetTokens) return ChatRecords(full, CHAT_DATA_DAYS)
+        val fit = PromptBudget.fitDays(CHAT_DATA_DAYS, budgetTokens) { TokenEstimate.of(text(it)) }
+            ?: return ChatRecords(texts.format(PromptKey.CHAT_DATA_TRIMMED, 0, CHAT_DATA_DAYS), 0)
+        return ChatRecords(text(fit), fit)
     }
 
     /** [days] = days of records sent; fewer than [CHAT_DATA_DAYS] = trimmed to fit (0 = none fit). */
-    data class ChatPlan(val system: String, val days: Int) {
+    data class ChatRecords(val text: String, val days: Int) {
         val trimmed: Boolean get() = days < CHAT_DATA_DAYS
     }
 
@@ -148,14 +125,4 @@ object AssistantPrompts {
         val range = AnalysisPeriod.Days(days).range(today)
         return PromptBuilder.dataBlock(texts, range.from, range.to, data, PromptSections(), exerciseName, zone, PeriodLabels.days(texts, days, range))
     }
-
-    /** Texts of the memory update call (aikit MemoryUpdater). */
-    fun memoryTexts(texts: PromptTexts) = MemoryUpdateTexts(
-        instruction = texts[PromptKey.ANSWER_LANGUAGE] + "\n" + texts[PromptKey.MEMORY_INSTRUCTION],
-        currentHeader = texts[PromptKey.MEMORY_CURRENT],
-        emptyMemory = texts[PromptKey.MEMORY_EMPTY],
-        contextHeader = texts[PromptKey.MEMORY_CONTEXT],
-        requestHeader = texts[PromptKey.MEMORY_REQUEST],
-        answerHeader = texts[PromptKey.MEMORY_ANSWER],
-    )
 }

@@ -2,6 +2,7 @@ package io.github.iampopovich.myoframe.feature.assistant
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.iampopovich.aikit.agent.Agent
 import io.github.iampopovich.aikit.core.AiKit
 import io.github.iampopovich.aikit.core.ChatMessage
 import io.github.iampopovich.aikit.core.LlmException
@@ -10,8 +11,7 @@ import io.github.iampopovich.aikit.core.LlmProblem
 import io.github.iampopovich.aikit.core.LlmProviderKind
 import io.github.iampopovich.aikit.core.ProviderInfo
 import io.github.iampopovich.aikit.core.TokenEstimate
-import io.github.iampopovich.aikit.memory.MemoryExchange
-import io.github.iampopovich.aikit.memory.MemoryUpdater
+import io.github.iampopovich.aikit.memory.MemoryStore
 import io.github.iampopovich.myoframe.wellbeing.AssistantContext
 import io.github.iampopovich.myoframe.wellbeing.PromptKey
 import io.github.iampopovich.myoframe.wellbeing.data.ProfileRepository
@@ -69,26 +69,26 @@ class AssistantData @Inject constructor(
 
     suspend fun records(range: DayRange, zone: ZoneId = ZoneId.systemDefault()) = repo.between(range.from, range.to, zone)
 
-    /** Chat data: the records of the last [days] days, named as a day period. */
-    suspend fun chatDataBlock(days: Int, texts: PromptTexts = texts()): String {
+    /** Records for a chat question: the last 30 days, or fewer when they do not fit. */
+    suspend fun chatRecords(): AssistantPrompts.ChatRecords {
+        val texts = texts()
         val today = LocalDate.now()
-        val records = records(AnalysisPeriod.Days(days).range(today))
-        val names = exerciseNames()
-        return withContext(Dispatchers.Default) { AssistantPrompts.chatDataBlock(texts, days, today, records, names) }
-    }
-
-    /** The data block of an analysis period (also the context of its memory update). */
-    suspend fun dataBlock(period: AnalysisPeriod, texts: PromptTexts = texts()): String {
-        val range = period.range(LocalDate.now())
-        val records = records(range)
         val names = exerciseNames()
         return withContext(Dispatchers.Default) {
-            PromptBuilder.dataBlock(texts, range.from, range.to, records, PromptSections(), names, label = PeriodLabels.of(texts, period, range))
+            AssistantPrompts.chatRecords(texts) { days ->
+                AssistantPrompts.chatDataBlock(texts, days, today, records(AnalysisPeriod.Days(days).range(today)), names)
+            }
         }
     }
 
-    /** Profile + memory only (the chat). */
-    suspend fun chatContext(): AssistantContext = AssistantContext(profiles.get().takeUnless { it.isEmpty() }, kit.memory.current()?.text)
+    /** The athlete profile for a chat question; null when nothing is filled. */
+    suspend fun profileText(): String? = AssistantPrompts.profileText(texts(), profiles.get())
+
+    /** Profile and everything the assistant noted, for the analysis. */
+    private suspend fun context(): AssistantContext {
+        val notes = listOfNotNull(kit.memory.current(MemoryStore.USER)?.text, kit.memory.current()?.text)
+        return AssistantContext(profiles.get().takeUnless { it.isEmpty() }, notes.joinToString("\n").ifBlank { null })
+    }
 
     /**
      * The analysis request for [period]. [Prepared.coverage] tells whether it may be sent: no record in the
@@ -97,7 +97,7 @@ class AssistantData @Inject constructor(
     suspend fun analysis(period: AnalysisPeriod): Prepared {
         val range = period.range(LocalDate.now())
         val earliest = repo.earliestDay()
-        val ctx = chatContext().copy(reports = repo.latestReports(AssistantPrompts.PREVIOUS_REPORTS))
+        val ctx = context().copy(reports = repo.latestReports(AssistantPrompts.PREVIOUS_REPORTS))
         val texts = texts()
         val names = exerciseNames()
         return withContext(Dispatchers.Default) {
@@ -148,7 +148,7 @@ class AssistantSession @Inject constructor(
     private val gateway: LlmGateway,
     private val data: AssistantData,
     private val repo: WellbeingRepository,
-    private val memory: MemoryUpdater,
+    private val agent: Agent,
     @ApplicationScope private val scope: CoroutineScope,
 ) {
     private val _state = MutableStateFlow(AnalysisState())
@@ -240,16 +240,9 @@ class AssistantSession @Inject constructor(
                 if (answer.isBlank()) throw LlmException(LlmProblem.Other("empty answer"))
                 val id = repo.saveReport(providerLabel(provider), request.fullText, answer.toString())
                 if (gen == generation) _state.update { it.copy(running = false, savedId = id) }
-                // One memory update per analysis, in the background: its failure never touches the saved report.
-                val texts = data.texts()
-                memory.launch(
-                    MemoryExchange(
-                        request = texts.format(PromptKey.MEMORY_ANALYSIS_REQUEST, PeriodLabels.of(texts, prepared.period, prepared.range)),
-                        answer = answer.toString(),
-                        context = data.dataBlock(period, texts),
-                    ),
-                    AssistantPrompts.memoryTexts(texts),
-                )
+                // The assistant notes what it learned, in the background: its failure never touches the saved report.
+                val asked = data.texts().let { it.format(PromptKey.MEMORY_ANALYSIS_REQUEST, PeriodLabels.of(it, prepared.period, prepared.range)) }
+                agent.startReview(listOf(ChatMessage(ChatMessage.Role.USER, asked), ChatMessage(ChatMessage.Role.ASSISTANT, answer.toString())))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

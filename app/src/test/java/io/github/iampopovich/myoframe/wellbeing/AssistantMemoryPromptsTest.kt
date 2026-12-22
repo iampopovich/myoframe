@@ -1,8 +1,6 @@
 package io.github.iampopovich.myoframe.wellbeing
 
 import io.github.iampopovich.aikit.core.TokenEstimate
-import io.github.iampopovich.aikit.memory.MemoryExchange
-import io.github.iampopovich.aikit.memory.MemoryUpdater
 import io.github.iampopovich.myoframe.wellbeing.TestPrompts.data
 import io.github.iampopovich.myoframe.wellbeing.TestPrompts.en
 import io.github.iampopovich.myoframe.wellbeing.TestPrompts.names
@@ -100,48 +98,27 @@ class AssistantMemoryPromptsTest {
     }
 
     @Test
-    fun `chat sends profile and memory only together with the data, as a day period`() {
+    fun `chat records are named as a day period`() {
         val block = AssistantPrompts.chatDataBlock(en, 7, today, data, names, zone)
         assertTrue(block.startsWith("=== DATA: last 7 days: 2026-12-07 .. 2026-12-13"))
-        val with = AssistantPrompts.chatSystem(en, block, AssistantContext(profile, memory))
-        assertTrue(with.at(en[PromptKey.PROFILE_HEADER]) < with.at(en[PromptKey.MEMORY_HEADER]))
-        assertTrue(with.at(en[PromptKey.MEMORY_HEADER]) < with.at("=== DATA"))
-        val without = AssistantPrompts.chatSystem(en, null, AssistantContext(profile, memory))
-        assertFalse(without.contains("first pull-up") || without.contains(memory))
     }
 
     @Test
-    fun `chat data trimmed to fit - the prompt says how many days went`() = runBlocking {
-        val c = AssistantContext(profile, memory)
+    fun `chat records trimmed to fit - the text says how many days went`() = runBlocking {
         // Each day of records costs ~1000 tokens in this fake renderer.
         val block: suspend (Int) -> String = { d -> "=== DATA: last $d days ===\n" + "x".repeat(d * 4000) }
-        val fits = AssistantPrompts.chatPlan(en, c, budgetTokens = 40_000, block = block)
+        val fits = AssistantPrompts.chatRecords(en, 40_000, block)
         assertEquals(30, fits.days)
-        assertFalse(fits.trimmed)
-        assertFalse(fits.system.contains("Only the records of the last"))
-        val cut = AssistantPrompts.chatPlan(en, c, budgetTokens = 20_000, block = block)
-        assertTrue(cut.trimmed)
-        assertTrue(cut.days in 1..19)
-        assertTrue(cut.system.contains(en.format(PromptKey.CHAT_DATA_TRIMMED, cut.days, 30)))
-        assertTrue(cut.system.contains("=== DATA: last ${cut.days} days ==="))
-        assertTrue(TokenEstimate.of(cut.system) <= 20_000)
-        val none = AssistantPrompts.chatPlan(en, c, budgetTokens = 100, block = block)
-        assertEquals(0, none.days)
-        assertTrue(none.trimmed)
-        assertFalse(none.system.contains("=== DATA"))
-        val ruCut = AssistantPrompts.chatPlan(ru, c, budgetTokens = 20_000, block = block)
-        assertTrue(ruCut.system.contains(ru.format(PromptKey.CHAT_DATA_TRIMMED, ruCut.days, 30)))
-    }
-
-    @Test
-    fun `memory update texts are localized and the exchange goes in verbatim`() {
+        assertFalse(fits.trimmed || fits.text.contains("Only the records of the last"))
         listOf(en, ru).forEach { texts ->
-            val t = AssistantPrompts.memoryTexts(texts)
-            assertTrue(t.instruction.startsWith(texts[PromptKey.ANSWER_LANGUAGE]))
-            assertTrue(t.instruction.contains(texts[PromptKey.MEMORY_INSTRUCTION]))
-            val msg = MemoryUpdater.userMessage(null, MemoryExchange("q?", "a!"), t)
-            assertEquals("${texts[PromptKey.MEMORY_CURRENT]}\n${texts[PromptKey.MEMORY_EMPTY]}\n\n${texts[PromptKey.MEMORY_REQUEST]}\nq?\n\n${texts[PromptKey.MEMORY_ANSWER]}\na!", msg)
+            val cut = AssistantPrompts.chatRecords(texts, 20_000, block)
+            assertTrue(cut.trimmed && cut.days in 1..19)
+            assertTrue(cut.text.contains(texts.format(PromptKey.CHAT_DATA_TRIMMED, cut.days, 30)))
+            assertTrue(cut.text.contains("=== DATA: last ${cut.days} days ==="))
+            assertTrue(TokenEstimate.of(cut.text) <= 20_000)
         }
-        assertFalse(AssistantPrompts.memoryTexts(ru).instruction.contains("You keep"))
+        val none = AssistantPrompts.chatRecords(en, 100, block)
+        assertTrue(none.days == 0 && none.trimmed)
+        assertFalse(none.text.contains("=== DATA"))
     }
 }

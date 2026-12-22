@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Tune
@@ -43,7 +44,9 @@ import io.github.iampopovich.myoframe.feature.assistant.AssistantChatRoute
 import io.github.iampopovich.myoframe.feature.assistant.AssistantRoute
 import io.github.iampopovich.myoframe.feature.assistant.AssistantSettingsRoute
 import io.github.iampopovich.myoframe.feature.assistant.ReportRoute
+import io.github.iampopovich.myoframe.feature.assistant.ArtifactsRoute
 import io.github.iampopovich.myoframe.feature.assistant.MemoryRoute
+import io.github.iampopovich.myoframe.feature.assistant.SkillsRoute
 import io.github.iampopovich.myoframe.feature.assistant.ProfileRoute
 import io.github.iampopovich.myoframe.feature.diary.DiaryRoute
 import io.github.iampopovich.myoframe.feature.diary.SessionRoute
@@ -161,7 +164,7 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
         if (maxWidth > maxHeight) {
             // Landscape: a rail on the side keeps the height for content.
             Scaffold(topBar = topBar, floatingActionButton = fab) { padding ->
-                Row(Modifier.padding(padding)) {
+                Row(Modifier.padding(padding).consumeWindowInsets(padding)) {
                     if (!fullScreen) navigation(false)
                     Column(Modifier.weight(1f)) {
                         content(Modifier.weight(1f))
@@ -179,7 +182,10 @@ fun MyoframeNavHost(modifier: Modifier = Modifier, shell: ShellViewModel = hiltV
                         navigation(true)
                     }
                 },
-            ) { padding -> content(Modifier.padding(padding)) }
+            ) { padding ->
+                // Consumed, or a screen with a text field adds the height of the bottom bar to that of the keyboard.
+                content(Modifier.padding(padding).consumeWindowInsets(padding))
+            }
         }
     }
 
@@ -258,6 +264,8 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator, tabOwner: Vi
                 onOpenReport = { backStack.add(ReportKey(it)) },
                 onProfile = { backStack.add(ProfileKey) },
                 onMemory = { backStack.add(MemoryKey) },
+                onSkills = { backStack.add(SkillsKey) },
+                onArtifacts = { backStack.add(ArtifactsKey) },
             )
         }
     } }
@@ -309,6 +317,8 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator, tabOwner: Vi
     entry<ReportKey> { key -> ReportRoute(id = key.id, onBack = nav::back) }
     entry<ProfileKey> { ProfileRoute(onBack = nav::back) }
     entry<MemoryKey> { MemoryRoute(onBack = nav::back) }
+    entry<SkillsKey> { SkillsRoute(onBack = nav::back) }
+    entry<ArtifactsKey> { ArtifactsRoute(onBack = nav::back) }
     entry<SettingsKey> { key ->
         SettingsRoute(
             section = key.section,

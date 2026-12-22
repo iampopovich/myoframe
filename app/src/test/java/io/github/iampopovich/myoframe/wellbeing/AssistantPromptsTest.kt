@@ -38,17 +38,6 @@ class AssistantPromptsTest {
     }
 
     @Test
-    fun `chat system prompt carries the data block only when the toggle is on`() {
-        listOf(en to "=== DATA", ru to "=== ДАННЫЕ").forEach { (texts, header) ->
-            val block = PromptBuilder.dataBlock(texts, LocalDate.of(2026, 12, 7), LocalDate.of(2026, 12, 13), data, exerciseName = names, zone = zone)
-            val with = AssistantPrompts.chatSystem(texts, block)
-            val without = AssistantPrompts.chatSystem(texts, null)
-            assertTrue(with.startsWith(texts[PromptKey.ANSWER_LANGUAGE]) && with.contains(header) && with.contains(texts[PromptKey.CHAT_DATA_INTRO]))
-            assertTrue(without.startsWith(texts[PromptKey.ANSWER_LANGUAGE]) && !without.contains(header))
-        }
-    }
-
-    @Test
     fun `every prompt key exists in both languages and templates keep their placeholders`() {
         PromptKey.entries.forEach { key ->
             assertEquals(key.name, placeholders(en[key]), placeholders(ru[key]))

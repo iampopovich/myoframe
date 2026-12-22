@@ -457,8 +457,8 @@
     <string name="profile_equipment_hint">e.g. home: pull-up bar, dumbbells up to 20 kg</string>
     <string name="profile_notes">Anything else</string>
     <string name="memory_entry_hint">Notes the assistant keeps between answers</string>
-    <string name="memory_intro">The assistant writes these notes after each analysis and chat answer (goals, injuries, how you react to load, advice and whether it helped). Stored on this device; they go only to a provider you allowed to receive your data.</string>
-    <string name="as_consent_profile">your athlete profile and the assistant\'s notes about you</string>
+    <string name="memory_intro">The assistant writes these notes itself as you talk and after each analysis; every expert also keeps its own. You can correct or delete any of them. Stored on this device; they go only to a provider you allowed to receive your data.</string>
+    <string name="as_consent_profile">your athlete profile, the assistant\'s notes about you, saved results and earlier chats</string>
     <!-- v0.19.0 -->
     <string name="player_fullscreen">Full screen</string>
     <string name="player_fullscreen_exit">Exit full screen</string>
@@ -468,4 +468,10 @@
     <string name="weight_empty_period">No entries in this period</string>
     <string name="weight_entries">Entries</string>
     <string name="weight_chart_desc">Body weight entries by date, kg</string>
+    <string name="expert_trauma">Traumatologist</string>
+    <string name="expert_rehab">Rehabilitation specialist</string>
+    <string name="expert_psychology">Sports psychologist</string>
+    <string name="as_tool_exercises">Exercise catalog</string>
+    <string name="as_skills_hint">Ways of doing tasks it worked out with you</string>
+    <string name="as_artifacts_hint">Plans and reports from the chat</string>
 </resources>

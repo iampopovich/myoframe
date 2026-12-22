@@ -11,6 +11,8 @@ Landmarker on device. No account, no telemetry; video never leaves the phone.
 
 Requirements: JDK 17+, Android SDK with platform 37.
 
+The assistant library is a separate repository, expected next to this one (`../android-ai-kit`).
+
     ./gradlew :app:assembleDebug
 
 ## License
