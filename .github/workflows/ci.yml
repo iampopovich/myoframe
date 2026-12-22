@@ -9,10 +9,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # The assistant library is included as a build next to this repository (settings.gradle.kts).
-      - uses: actions/checkout@v4
-        with:
-          path: myoframe
+      # This repository uses the SHA-256 object format, which actions/checkout cannot fetch, so plain git does it.
+      - name: Check out the app
+        run: |
+          git clone --depth 1 https://github.com/$GITHUB_REPOSITORY myoframe
+          git -C myoframe fetch --depth 1 origin "$GITHUB_REF"
+          git -C myoframe checkout --detach FETCH_HEAD
+      # The assistant library is included as a build next to the app (settings.gradle.kts).
       - uses: actions/checkout@v4
         with:
           repository: iampopovich/android-ai-kit
