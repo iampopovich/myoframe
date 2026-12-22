@@ -104,11 +104,12 @@ class AssistantData @Inject constructor(
         val ctx = context().copy(reports = repo.latestReports(AssistantPrompts.PREVIOUS_REPORTS))
         val texts = texts()
         val names = exerciseNames()
-        val budget = PromptBudget.maxTokens(contextTokens())
+        val contextTokens = contextTokens()
+        val budget = PromptBudget.maxTokens(contextTokens)
         return withContext(Dispatchers.Default) {
             val records = records(range)
             val coverage = Coverage.of(range, earliest, !records.isEmpty())
-            Prepared(AssistantPrompts.analysis(texts, period, range, records, names, ctx = ctx, budgetTokens = budget), coverage, period, range, budget)
+            Prepared(AssistantPrompts.analysis(texts, period, range, records, names, ctx = ctx, budgetTokens = budget, small = contextTokens != null), coverage, period, range, budget)
         }
     }
 
@@ -207,11 +208,11 @@ class AssistantSession @Inject constructor(
     fun cancelConsent() = _state.update { it.copy(consent = null) }
 
     /** Sends at once when the request fits the budget, else shows the size warning. */
-    private suspend fun checkSize(provider: ProviderInfo) {
+    private suspend fun checkSize(provider: ProviderInfo, again: Boolean = false) {
         val period = _state.value.period
         val prepared = data.analysis(period)
         if (prepared.fits) {
-            run(provider, period)
+            run(provider, period, again)
             return
         }
         // A shorter period of the SAME unit: fewer days for a day period, fewer months for a month period.
@@ -231,7 +232,8 @@ class AssistantSession @Inject constructor(
 
     fun cancelLarge() = _state.update { it.copy(tooLarge = null) }
 
-    private fun run(provider: ProviderInfo, period: AnalysisPeriod) {
+    /** [again] = the model has just refused the request as too long and now knows its real limit. */
+    private fun run(provider: ProviderInfo, period: AnalysisPeriod, again: Boolean = false) {
         val gen = ++generation
         _state.update { it.copy(running = true, text = "", error = null, stopped = false, savedId = null, empty = false, notEnoughSince = null, tooLarge = null) }
         job = scope.launch {
@@ -252,7 +254,9 @@ class AssistantSession @Inject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (gen == generation) _state.update { it.copy(running = false, error = e) }
+                if (gen != generation) return@launch
+                _state.update { it.copy(running = false) }
+                if (!again && (e as? LlmException)?.problem is LlmProblem.TooLong) checkSize(provider, again = true) else _state.update { it.copy(error = e) }
             }
         }
     }

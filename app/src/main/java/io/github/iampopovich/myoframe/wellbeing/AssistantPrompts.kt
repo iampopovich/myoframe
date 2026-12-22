@@ -65,10 +65,10 @@ object AssistantPrompts {
         ).filter { it.second.isNotBlank() }.joinToString("\n") { (k, v) -> texts[k] + ": " + v.trim() }
     }
 
-    /** Context sections in the fixed order (see the class comment); empty parts are left out. */
-    fun sections(texts: PromptTexts, ctx: AssistantContext, dataBlock: String?, zone: ZoneId = ZoneId.systemDefault()): List<ContextSection> = buildList {
+    /** Context sections in the fixed order (see the class comment); empty parts are left out. [small] = the model has little room, so the notes may be dropped after the reports. */
+    fun sections(texts: PromptTexts, ctx: AssistantContext, dataBlock: String?, zone: ZoneId = ZoneId.systemDefault(), small: Boolean = false): List<ContextSection> = buildList {
         profileText(texts, ctx.profile)?.let { add(ContextSection("profile", texts[PromptKey.PROFILE_HEADER], it, droppable = false)) }
-        ctx.memory?.takeIf { it.isNotBlank() }?.let { add(ContextSection("memory", texts[PromptKey.MEMORY_HEADER], it.trim(), droppable = false)) }
+        ctx.memory?.takeIf { it.isNotBlank() }?.let { add(ContextSection("memory", texts[PromptKey.MEMORY_HEADER], it.trim(), priority = 2, droppable = small)) }
         if (ctx.reports.isNotEmpty()) {
             val body = ctx.reports.joinToString("\n\n") { r ->
                 texts.format(PromptKey.REPORT_ITEM, Instant.ofEpochMilli(r.at).atZone(zone).format(dayTime)) + "\n" + r.response.trim()
@@ -91,10 +91,12 @@ object AssistantPrompts {
         zone: ZoneId = ZoneId.systemDefault(),
         ctx: AssistantContext = AssistantContext(),
         budgetTokens: Int = PromptBudget.MAX_TOKENS,
+        /** A model on the phone: the notes may be dropped too. */
+        small: Boolean = false,
     ): Request {
         val system = texts[PromptKey.ANSWER_LANGUAGE] + "\n" + texts[PromptKey.ANALYSIS_INSTRUCTION]
         val block = PromptBuilder.dataBlock(texts, range.from, range.to, data, PromptSections(), exerciseName, zone, PeriodLabels.of(texts, period, range))
-        val a = ContextAssembler(budgetTokens).assemble(system, sections(texts, ctx, block, zone))
+        val a = ContextAssembler(budgetTokens).assemble(system, sections(texts, ctx, block, zone, small = small))
         return Request(system, a.context, a.dropped)
     }
 

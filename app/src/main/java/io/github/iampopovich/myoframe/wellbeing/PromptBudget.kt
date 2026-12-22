@@ -10,12 +10,12 @@ object PromptBudget {
 
     /**
      * The limit for the model in use; [contextTokens] = its whole context when it is small (a model on the phone).
-     * Half of it: the other half is for the answer and for Russian, which takes about twice the estimated tokens.
+     * A quarter of it is left for the answer.
      */
-    fun maxTokens(contextTokens: Int?): Int = contextTokens?.let { minOf(it / 2, MAX_TOKENS) } ?: MAX_TOKENS
+    fun maxTokens(contextTokens: Int?): Int = contextTokens?.let { minOf(it * 3 / 4, MAX_TOKENS) } ?: MAX_TOKENS
 
     /** The part of [maxTokens] for the records of a chat question. */
-    fun recordTokens(contextTokens: Int?): Int = contextTokens?.let { minOf(it / 4, AssistantPrompts.CHAT_RECORDS_TOKENS) } ?: AssistantPrompts.CHAT_RECORDS_TOKENS
+    fun recordTokens(contextTokens: Int?): Int = contextTokens?.let { minOf(it / 3, AssistantPrompts.CHAT_RECORDS_TOKENS) } ?: AssistantPrompts.CHAT_RECORDS_TOKENS
 
     /**
      * The longest period of at most [days] - 1 days whose request fits [budget] (binary search over the

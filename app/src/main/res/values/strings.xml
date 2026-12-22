@@ -409,7 +409,8 @@
     <!-- v0.17.2 -->
     <string name="as_empty_period">No records in this period: nothing was sent. Choose a longer period or add records first.</string>
     <string name="as_too_large_title">Large request</string>
-    <string name="as_too_large_text">This request is about %1$s tokens, more than the assistant sends at once (%2$s). A shorter period fits.</string>
+    <string name="as_too_large_text">This request is about %1$s tokens, more than the assistant sends at once (%2$s).</string>
+    <string name="as_too_large_fits">A shorter period fits.</string>
     <string name="as_too_large_none">Even a shorter period is too large to send.</string>
     <plurals name="as_too_large_send">
         <item quantity="one">Send the last %d day</item>

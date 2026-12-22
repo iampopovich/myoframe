@@ -345,7 +345,7 @@ private fun TooLargeDialog(large: TooLarge, onShorter: () -> Unit, onCancel: () 
         text = {
             Text(
                 stringResource(R.string.as_too_large_text, "%,d".format(locale, large.tokens), "%,d".format(locale, large.max)) +
-                    if (large.fit == null) "\n\n" + stringResource(R.string.as_too_large_none) else "",
+                    "\n\n" + stringResource(if (large.fit == null) R.string.as_too_large_none else R.string.as_too_large_fits),
             )
         },
         confirmButton = {
