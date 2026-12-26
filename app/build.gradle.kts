@@ -25,8 +25,8 @@ android {
         // 28: MediaPipe Tasks Vision 1.3 requires it (also gives getFramesAtIndex).
         minSdk = 28
         targetSdk = 37
-        versionCode = 25
-        versionName = "0.20.0"
+        versionCode = 26
+        versionName = "0.21.0"
 
         // 64-bit only: Xiaomi 14T Pro has no AArch32, MediaPipe ships native libs.
         ndk { abiFilters += setOf("arm64-v8a", "x86_64") }
@@ -40,7 +40,8 @@ android {
             versionNameSuffix = "-debug"
         }
         release {
-            // No release keystore yet: sign with the debug key so the APK still installs.
+            // Local builds only. CI signs the published APK again with the release key (.github/workflows/release.yml),
+            // and a local build does not install over that one.
             signingConfig = signingConfigs.getByName("debug")
             // R8: shrink, optimise and drop unused resources. Keep rules: proguard-rules.pro.
             isMinifyEnabled = true
@@ -120,7 +121,7 @@ dependencies {
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(project(":pose:analysis"))
     // The assistant: cloud providers and models on the phone, chat, experts, memory, settings.
-    implementation("io.github.iampopovich:aikit")
+    implementation(libs.aikit)
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.video)
