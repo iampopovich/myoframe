@@ -193,26 +193,48 @@ object SpecEngine {
     private const val MIN_SHARE = 0.05f
     private const val BOUT_GAP_MS = 1500L
     private const val MIN_BOUT_CYCLES = 5
+    /** Torso lengths a second; a hop peaks at about 3. */
+    private const val MAX_BODY_SPEED = 5f
+    private const val RHYTHM_TOLERANCE = 0.35f
+    private const val RHYTHM_SHARE = 0.7f
 
     /** Jump rope and the like: one segment per bout of continuous cycles, not one per jump. */
     private fun cycleBouts(features: List<FeatureFrame>, angle: Angle, side: Side?): List<Pair<IntRange, Side?>> {
-        val cycles = OscillationCounter().count(features, angle)
         val bouts = mutableListOf<MutableList<Rep>>()
-        for (c in cycles) {
-            val last = bouts.lastOrNull()?.last()
-            if (last != null && c.bottomMs - last.bottomMs <= BOUT_GAP_MS) bouts.last() += c else bouts += mutableListOf(c)
+        for (shot in shots(features, angle)) {
+            var bout: MutableList<Rep>? = null
+            for (c in OscillationCounter().count(shot, angle)) {
+                if (bout != null && c.bottomMs - bout.last().bottomMs <= BOUT_GAP_MS) bout += c
+                else bout = mutableListOf(c).also { bouts += it }
+            }
         }
         return bouts.filter { it.size >= MIN_BOUT_CYCLES && regular(it) }
             .map { indexRange(features, it.first().startMs, it.last().endMs) to side }
     }
 
-    /** Jumping is a steady rhythm (>= 60/min, intervals within 40 %); landmark noise is not. */
+    /** An edited video is cut into shots where the body moves faster than a person can: the count starts anew there. */
+    private fun shots(features: List<FeatureFrame>, angle: Angle): List<List<FeatureFrame>> {
+        val out = mutableListOf(mutableListOf<FeatureFrame>())
+        var last: FeatureFrame? = null
+        for (f in features) {
+            if (f[angle].isNaN()) continue
+            val prev = last
+            if (prev != null && abs(f[angle] - prev[angle]) * 1000 > MAX_BODY_SPEED * (f.timeMs - prev.timeMs)) out += mutableListOf<FeatureFrame>()
+            out.last() += f
+            last = f
+        }
+        return out
+    }
+
+    /**
+     * Jumping is a steady rhythm: >= 60/min and most intervals close to the median one, so a missed jump or a short
+     * stumble does not discard the bout. Landmark noise has no such rhythm.
+     */
     private fun regular(bout: List<Rep>): Boolean {
         val gaps = bout.zipWithNext { a, b -> (b.bottomMs - a.bottomMs).toFloat() }
         if (gaps.isEmpty()) return false
-        val m = gaps.average().toFloat()
-        val sd = sqrt(gaps.sumOf { ((it - m) * (it - m)).toDouble() } / gaps.size).toFloat()
-        return m <= 1000f && sd / m <= 0.4f
+        val median = gaps.sorted()[gaps.size / 2]
+        return median <= 1000f && gaps.count { abs(it - median) <= RHYTHM_TOLERANCE * median } >= RHYTHM_SHARE * gaps.size
     }
 
     /** Features without a side: torso, leg_lean, nose_rise, hip_lift. */

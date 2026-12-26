@@ -180,6 +180,38 @@ class M5cTest {
         }
     }
 
+    private fun hopping(fps: Float, seconds: Int, heightPx: Float, shiftPx: (Long) -> Float = { 0f }) =
+        SyntheticPose.frames(0, seconds * 1000L, fps) { ms ->
+            val dy = heightPx * sin(2 * PI * 2.5 * ms / 1000.0).toFloat() + shiftPx(ms)
+            SyntheticPose.standing(kneeLeft = 165f, kneeRight = 165f, jitter = 1.5f, seed = ms.toInt())
+                .map { it.copy(y = it.y - dy / SyntheticPose.SIZE) }
+        }
+
+    private fun jumps(frames: List<PoseFrame>, fps: Float): List<Float> {
+        val a = PoseAnalyzer().analyze(SyntheticPose.track(frames, fps))
+        return SpecEngine.evaluate(specs.getValue("rope_jumping"), a.features, a.holds)
+            .segments.map { s -> s.metrics.first { it.id == "jumps" }.value }
+    }
+
+    @Test
+    fun `low hops are not smoothed away`() {
+        val n = jumps(hopping(30f, 10, heightPx = 11f), 30f).sum()
+        assertEquals(25f, n, 1f)
+    }
+
+    /** A video edited from two shots: the person is suddenly at another height of the frame. */
+    @Test
+    fun `a cut in the video splits the bout and keeps the jumps`() {
+        val n = jumps(hopping(30f, 12, heightPx = 20f) { if (it < 6000) 0f else 300f }, 30f)
+        assertEquals("$n", 2, n.size)
+        assertEquals(30f, n.sum(), 2f)
+    }
+
+    @Test
+    fun `landmark noise of a standing person is not jumping`() {
+        assertEquals(emptyList<Float>(), jumps(hopping(30f, 20, heightPx = 0f), 30f))
+    }
+
     // ------------------------------------------------------------------ holds
 
     private fun pose(values: Map<Angle, Float>): Pair<List<FeatureFrame>, Hold> {
