@@ -23,6 +23,37 @@ object Strength {
         return e > prev + 1e-6
     }
 
+    /** A set with the workout it belongs to, for [recordSessions]. */
+    data class SessionSet(val sessionId: Long, val exerciseId: String, val weight: Double?, val reps: Int?, val warmup: Boolean)
+
+    /**
+     * Workouts that beat the best 1RM estimate of all earlier workouts in at least one exercise.
+     * [sets] go from the oldest workout to the newest, the sets of one workout together. The first
+     * workout with an exercise only sets the mark: there is nothing to beat yet.
+     */
+    fun recordSessions(sets: List<SessionSet>): Set<Long> {
+        val best = HashMap<String, Double>()
+        val records = HashSet<Long>()
+        var from = 0
+        while (from < sets.size) {
+            val session = sets[from].sessionId
+            var until = from
+            val here = HashMap<String, Double>()
+            while (until < sets.size && sets[until].sessionId == session) {
+                val s = sets[until++]
+                val e = if (s.warmup) null else oneRepMax(s.weight, s.reps)
+                if (e != null) here.merge(s.exerciseId, e, ::maxOf)
+            }
+            here.forEach { (exercise, e) ->
+                val prev = best[exercise]
+                if (prev != null && e > prev + 1e-6) records += session
+                if (prev == null || e > prev) best[exercise] = e
+            }
+            from = until
+        }
+        return records
+    }
+
     /** Next target and why, so the UI can explain it (spec 4.3). */
     data class Suggestion(val weight: Double?, val reps: Int, val reason: Reason)
     enum class Reason { FIRST_TIME, ADD_WEIGHT, ADD_REPS, REPEAT }

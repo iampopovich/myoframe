@@ -28,6 +28,10 @@ enum class TopLevel(@StringRes val label: Int, val icon: ImageVector) : NavKey {
 @Serializable
 data object ActiveWorkoutKey : NavKey
 
+/** All records of one day (a card of the Diary). */
+@Serializable
+data class DiaryDayKey(val epochDay: Long) : NavKey
+
 /** A finished workout from the Diary. */
 @Serializable
 data class SessionKey(val id: Long) : NavKey

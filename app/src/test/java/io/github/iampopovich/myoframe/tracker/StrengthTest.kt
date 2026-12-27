@@ -27,6 +27,21 @@ class StrengthTest {
     }
 
     @Test
+    fun `record workouts beat every earlier workout, the first one only sets the mark`() {
+        fun set(session: Long, exercise: String, kg: Double?, reps: Int?, warmup: Boolean = false) = Strength.SessionSet(session, exercise, kg, reps, warmup)
+        val sets = listOf(
+            set(1, "bench", 60.0, 8), set(1, "bench", 62.5, 8), // first time: growth inside the workout is no record
+            set(2, "bench", 62.5, 8), // equal
+            set(3, "bench", 100.0, 5, warmup = true), set(3, "squat", 80.0, 5), // warm-up, new exercise
+            set(4, "squat", 70.0, 5), set(4, "bench", 65.0, 8), // one exercise is enough
+            set(5, "bench", 64.0, 8), // below the mark of 4
+            set(6, "bench", 90.0, 20), set(6, "squat", null, 10), // no estimate
+        )
+        assertEquals(setOf(4L), Strength.recordSessions(sets))
+        assertEquals(emptySet<Long>(), Strength.recordSessions(emptyList()))
+    }
+
+    @Test
     fun `double progression`() {
         val top = listOf(SetResult(60.0, 12), SetResult(60.0, 12), SetResult(40.0, 10, warmup = true))
         assertEquals(Strength.Suggestion(62.5, 8, Strength.Reason.ADD_WEIGHT), Strength.suggest(top, 8, 12))

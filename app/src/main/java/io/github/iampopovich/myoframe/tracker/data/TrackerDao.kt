@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.Flow
 /** Set count of one session (a plain COUNT for the Diary row). */
 data class SessionSetCount(val sessionId: Long, val sets: Int)
 
+/** What a set needs for finding records over the whole history (Diary). */
+data class SessionSetLoad(val sessionId: Long, val exerciseId: String, val kind: String, val weight: Double?, val reps: Int?)
+
 /** An analysed video without its pose blob (Diary feed, export). */
 data class PoseTrackInfo(
     val videoUri: String,
@@ -51,6 +54,12 @@ interface TrackerDao {
     @Query("SELECT * FROM session WHERE id = :id") fun sessionFlow(id: Long): Flow<SessionEntity?>
     /** How many sets each session has (Diary rows). */
     @Query("SELECT sessionId, COUNT(*) AS sets FROM set_entry GROUP BY sessionId") fun setCounts(): Flow<List<SessionSetCount>>
+    /** Sets with a weight of finished workouts, oldest workout first, the sets of one workout together. */
+    @Query(
+        """SELECT e.sessionId, e.exerciseId, e.kind, e.weight, e.reps FROM set_entry e JOIN session s ON s.id = e.sessionId
+           WHERE s.endedAt IS NOT NULL AND e.weight IS NOT NULL AND e.reps IS NOT NULL ORDER BY s.startedAt, s.id, e.position"""
+    )
+    fun finishedLoads(): Flow<List<SessionSetLoad>>
     @Insert suspend fun insertSession(s: SessionEntity): Long
     @Update suspend fun updateSession(s: SessionEntity)
     @Query("DELETE FROM session WHERE id = :id") suspend fun deleteSession(id: Long)

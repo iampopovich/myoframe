@@ -48,6 +48,7 @@ import io.github.iampopovich.myoframe.feature.assistant.ArtifactsRoute
 import io.github.iampopovich.myoframe.feature.assistant.MemoryRoute
 import io.github.iampopovich.myoframe.feature.assistant.SkillsRoute
 import io.github.iampopovich.myoframe.feature.assistant.ProfileRoute
+import io.github.iampopovich.myoframe.feature.diary.DiaryDayRoute
 import io.github.iampopovich.myoframe.feature.diary.DiaryRoute
 import io.github.iampopovich.myoframe.feature.diary.SessionRoute
 import io.github.iampopovich.myoframe.feature.library.ExerciseDetailRoute
@@ -68,6 +69,7 @@ import io.github.iampopovich.myoframe.feature.wellbeing.Who5Route
 import io.github.iampopovich.myoframe.feature.workout.ForgottenWorkoutDialog
 import io.github.iampopovich.myoframe.feature.workout.WorkoutRoute
 import io.github.iampopovich.myoframe.wellbeing.data.MoodEntryEntity
+import java.time.LocalDate
 
 /**
  * App shell: top app bar with the overflow menu (top-level screens only), bottom bar or rail,
@@ -249,11 +251,7 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator, tabOwner: Vi
                 onOpenPlan = { nav.open(TopLevel.Plan) },
                 onOpenWeight = { backStack.add(WeightKey) },
             )
-            TopLevel.Diary -> DiaryRoute(
-                onOpenSession = { backStack.add(SessionKey(it)) },
-                onEditEntry = { id -> backStack.add(CheckInKey(kind = "", entryId = id)) },
-                onOpenVideo = { nav.openReview() },
-            )
+            TopLevel.Diary -> DiaryRoute(onOpenDay = { backStack.add(DiaryDayKey(it.toEpochDay())) })
             TopLevel.Plan -> PlanRoute(
                 onOpenRoutine = { backStack.add(RoutineKey(it)) },
                 onOpenLibrary = { m: Muscle? -> backStack.add(LibraryKey(m?.id)) },
@@ -282,6 +280,16 @@ private fun EntryProviderScope<NavKey>.destinations(nav: Navigator, tabOwner: Vi
             },
         )
     }
+    // The Diary's own ViewModel: the day opens at once from the records already loaded for the cards.
+    entry<DiaryDayKey> { key -> CompositionLocalProvider(LocalViewModelStoreOwner provides tabOwner) {
+        DiaryDayRoute(
+            date = LocalDate.ofEpochDay(key.epochDay),
+            onBack = { if (backStack.lastOrNull() == key) nav.back() },
+            onOpenSession = { backStack.add(SessionKey(it)) },
+            onEditEntry = { id -> backStack.add(CheckInKey(kind = "", entryId = id)) },
+            onOpenVideo = { nav.openReview() },
+        )
+    } }
     entry<SessionKey> { key -> SessionRoute(id = key.id, onBack = nav::back, onOpenVideo = { nav.openReview() }, onEditEntry = { backStack.add(CheckInKey(kind = "", entryId = it)) }) }
     entry<WeightKey> { WeightRoute(onBack = nav::back) }
     entry<ReviewKey> { key ->

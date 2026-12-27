@@ -270,7 +270,6 @@
     <string name="wb_note">Заметка</string>
     <string name="wb_note_hint">Своими словами. Можно надиктовать микрофоном клавиатуры.</string>
     <string name="wb_delete_q">Удалить запись?</string>
-    <string name="wb_journal_hint">Твои записи ровно так, как ты их ввёл. Приложение не делает выводов: за анализом открой Ассистент → Аналитика от ассистента.</string>
     <string name="wb_empty">Записей пока нет.</string>
     <string name="wb_who5_short">WHO-5</string>
     <string name="wb_reaction_short">Тест реакции</string>

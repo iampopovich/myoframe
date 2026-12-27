@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import javax.inject.Inject
 
@@ -37,7 +38,8 @@ sealed interface DiaryItem {
     val at: Long
     val key: String
 
-    data class Workout(val s: SessionEntity, val sets: Int) : DiaryItem {
+    /** [record] = beat the best 1RM estimate of all earlier workouts in some exercise. */
+    data class Workout(val s: SessionEntity, val sets: Int, val record: Boolean = false) : DiaryItem {
         override val at get() = s.startedAt
         override val key get() = "s${s.id}"
     }
@@ -74,6 +76,31 @@ fun DiaryItem.matches(f: DiaryFilter): Boolean = when (f) {
     DiaryFilter.Body -> this is DiaryItem.Weight
 }
 
+/** One pictogram of a day card; the order here is the order of the columns. [Record] = a workout of the day set a record. */
+enum class DiaryMark { Workout, Record, Video, CheckIn, Note, Weight, Who5, Reaction }
+
+fun DiaryItem.mark(): DiaryMark = when (this) {
+    is DiaryItem.Workout -> DiaryMark.Workout
+    is DiaryItem.Video -> DiaryMark.Video
+    is DiaryItem.Entry -> if (e.kind == MoodEntryEntity.KIND_ADHOC) DiaryMark.Note else DiaryMark.CheckIn
+    is DiaryItem.Weight -> DiaryMark.Weight
+    is DiaryItem.Check -> DiaryMark.Who5
+    is DiaryItem.Reaction -> DiaryMark.Reaction
+}
+
+/** A day card: what kinds of records the day has. */
+data class DiaryDay(val date: LocalDate, val marks: Set<DiaryMark>)
+
+fun dayCard(date: LocalDate, items: List<DiaryItem>) = DiaryDay(
+    date = date,
+    marks = buildSet {
+        items.forEach {
+            add(it.mark())
+            if (it is DiaryItem.Workout && it.record) add(DiaryMark.Record)
+        }
+    },
+)
+
 /** Items grouped by local day, newest day first. */
 fun group(items: List<DiaryItem>, zone: ZoneId = ZoneId.systemDefault()): List<Pair<LocalDate, List<DiaryItem>>> =
     items.sortedByDescending { it.at }
@@ -95,7 +122,9 @@ class DiaryViewModel @Inject constructor(
     val filter: StateFlow<DiaryFilter> = _filter.asStateFlow()
     fun setFilter(f: DiaryFilter) { _filter.value = f }
 
-    private val workouts = combine(tracker.finishedSessions, tracker.setCounts) { s, counts -> s.map { DiaryItem.Workout(it, counts[it.id] ?: 0) } }
+    private val workouts = combine(tracker.finishedSessions, tracker.setCounts, tracker.recordSessions) { s, counts, records ->
+        s.map { DiaryItem.Workout(it, counts[it.id] ?: 0, it.id in records) }
+    }
     private val videos = poses.infos().map { list -> list.map { DiaryItem.Video(it, it.displayName ?: displayName(it.videoUri)) } }.flowOn(Dispatchers.IO)
     private val records = combine(wellbeing.entries, wellbeing.checks, wellbeing.reactions, tracker.allBodyWeights) { e, c, r, w ->
         e.map(DiaryItem::Entry) + c.map(DiaryItem::Check) + r.map(DiaryItem::Reaction) + w.map(DiaryItem::Weight)
@@ -106,8 +135,15 @@ class DiaryViewModel @Inject constructor(
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The filtered feed grouped by day, built off the main thread; null while loading. */
-    val days: StateFlow<List<Pair<LocalDate, List<DiaryItem>>>?> = combine(items, _filter) { all, f -> all?.let { group(it.filter { i -> i.matches(f) }) } }
+    /** Day cards of the filtered records by month, newest first, built off the main thread; null while loading. */
+    val months: StateFlow<List<Pair<YearMonth, List<DiaryDay>>>?> = combine(items, _filter) { all, f ->
+        all?.let { group(it.filter { i -> i.matches(f) }).map { (date, items) -> dayCard(date, items) }.groupBy { d -> YearMonth.from(d.date) }.toList() }
+    }
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Every record of a day whatever the filter (the day screen); null while loading. */
+    val byDay: StateFlow<Map<LocalDate, List<DiaryItem>>?> = items.map { all -> all?.let { group(it).toMap() } }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

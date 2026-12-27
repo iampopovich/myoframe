@@ -113,6 +113,10 @@ class TrackerRepository @Inject constructor(
     // Diary
     val finishedSessions: Flow<List<SessionEntity>> = dao.finishedSessions()
     val setCounts: Flow<Map<Long, Int>> = dao.setCounts().map { list -> list.associate { it.sessionId to it.sets } }
+    /** Finished workouts with a new best 1RM estimate in some exercise. */
+    val recordSessions: Flow<Set<Long>> = dao.finishedLoads().map { list ->
+        Strength.recordSessions(list.map { Strength.SessionSet(it.sessionId, it.exerciseId, it.weight, it.reps, it.kind == SetEntity.KIND_WARMUP) })
+    }
     fun session(id: Long): Flow<SessionEntity?> = dao.sessionFlow(id)
     suspend fun putBodyWeight(kg: Double, day: LocalDate = LocalDate.now()) = dao.putBodyWeight(BodyWeightEntity(day.toEpochDay(), kg))
 

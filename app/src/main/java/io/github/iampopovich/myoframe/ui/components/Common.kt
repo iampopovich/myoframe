@@ -1,5 +1,6 @@
 package io.github.iampopovich.myoframe.ui.components
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -24,6 +25,7 @@ import io.github.iampopovich.myoframe.R
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
@@ -82,3 +84,19 @@ fun parseDecimal(s: String): Double? = s.trim().replace(',', '.').toDoubleOrNull
 /** Medium date in the given locale ("13 Dec 2026", "13 дек. 2026 г."). */
 fun formatDate(date: LocalDate, locale: Locale = Locale.getDefault()): String =
     date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale))
+
+/** Weekday and date in the given locale ("Sunday, December 27", "Воскресенье, 27 декабря"); the year only when it is not the current one. */
+class DayFormat(private val locale: Locale) {
+    // Finding the pattern of a locale is slow: once per list, not once per row.
+    private val thisYear = formatter("EEEEMMMMd")
+    private val otherYear = formatter("EEEEMMMMdyyyy")
+
+    private fun formatter(skeleton: String) = DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+
+    fun format(date: LocalDate, today: LocalDate = LocalDate.now()): String =
+        date.format(if (date.year == today.year) thisYear else otherYear).replaceFirstChar { it.titlecase(locale) }
+}
+
+/** Month as a list header ("December 2026", "Декабрь 2026"). */
+fun formatMonth(month: YearMonth, locale: Locale = Locale.getDefault()): String =
+    month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }

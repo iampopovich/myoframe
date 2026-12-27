@@ -273,7 +273,6 @@
     <string name="wb_note">Note</string>
     <string name="wb_note_hint">Anything in your own words. The keyboard microphone works here.</string>
     <string name="wb_delete_q">Delete this entry?</string>
-    <string name="wb_journal_hint">Your records exactly as you entered them. The app draws no conclusions: for an analysis, open Assistant → Analysis from the assistant.</string>
     <string name="wb_empty">No records yet.</string>
     <string name="wb_who5_short">WHO-5</string>
     <string name="wb_reaction_short">Reaction test</string>
